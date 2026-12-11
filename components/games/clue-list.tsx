@@ -1,10 +1,10 @@
 // G1: Guess the player's clues so far, one pill row each, a circle in front
 // (Futty Redesign 2, 12). While playing, the clues still to come are empty
-// numbered rows: their number is the count's own ("Clue 2 of 6"). Phone
-// test, 11 December: the flag colours are a round colours disc, named in
-// words beside it (never the flag: that would give away the nationality);
-// the nationality is its real round flag, as in the guess search list, and
-// the country's name. A row without a value shows its label alone.
+// numbered rows: their number is the count's own ("Clue 2 of 5"). Phone
+// test, 11 December: the nationality is its real round flag, as in the guess
+// search list, and the country's name. Five clues since 11 December (no
+// Flag colours); a puzzle played before keeps that clue, shown like any row
+// without a value: its label alone.
 import { View } from 'react-native';
 
 import { ICON } from '@/components/ui/foundation';
@@ -17,7 +17,6 @@ import { type Clue, clueText } from '@/lib/games';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
-import { ColoursDisc } from './colours-disc';
 import { useTextScale } from './use-text-scale';
 
 const CIRCLE = controlSize.circle.md;
@@ -48,9 +47,7 @@ export function ClueList({ clues, total = 0 }: { clues: Clue[]; /** While playin
             accessibilityLabel={value ? `${label}: ${value}` : label}
             testID={`guess-clue-${i + 1}`}
           >
-            {clue.kind === 'shirt' ? (
-              <ColoursDisc colours={clue.value} size={CIRCLE} testID={`guess-clue-colours-${i + 1}`} />
-            ) : flag ? (
+            {flag ? (
               <Flag code={flag} size={CIRCLE} accessibilityLabel={value} testID={`guess-clue-flag-${i + 1}`} />
             ) : (
               <View style={styles.circle}>

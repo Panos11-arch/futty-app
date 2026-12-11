@@ -51,7 +51,7 @@ jest.mock('@/components/games/leaderboard-card', () => {
 const guess = (over: Partial<GameSummary> = {}): GameSummary => ({
   id: 'guess_player',
   title: 'Guess the player',
-  subtitle: 'Six clues, one footballer',
+  subtitle: 'Five clues, one footballer',
   available: true,
   status: 'play',
   livesLeft: 3,
@@ -114,7 +114,7 @@ describe('Futty Games hub', () => {
     expect(screen.getByTestId('icon-flame.fill')).toBeTruthy();
     expect(screen.getByText('Resets 00:00')).toBeTruthy();
     expect(screen.getByText('Guess the player')).toBeTruthy();
-    expect(screen.getByText('Six clues, one footballer')).toBeTruthy();
+    expect(screen.getByText('Five clues, one footballer')).toBeTruthy();
     expect(screen.getByLabelText('3 of 3 lives')).toBeTruthy();
     expect(screen.getAllByTestId('life-left')).toHaveLength(3);
     expect(screen.getByTestId('games-ad')).toBeTruthy();
@@ -181,7 +181,7 @@ describe('Futty Games hub', () => {
     await render(<FuttyGamesScreen />);
     expect(screen.queryByTestId('games-done-guess_player')).toBeNull();
     expect(screen.getByText('Watch')).toBeTruthy();
-    expect(screen.getByLabelText('Guess the player, Six clues, one footballer, Watch')).toBeTruthy();
+    expect(screen.getByLabelText('Guess the player, Five clues, one footballer, Watch')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('games-watch-guess_player'));
     expect(router.push).toHaveBeenCalledWith('/games/guess-the-player');
   });
@@ -377,7 +377,7 @@ describe('Futty Games hub: ads switched off', () => {
     expect(screen.queryByText('Watch')).toBeNull();
     expect(screen.queryByTestId('games-watch-guess_player')).toBeNull();
     expect(screen.queryByTestId('games-done-guess_player')).toBeNull();
-    expect(screen.getByLabelText('Guess the player, Six clues, one footballer, Continue')).toBeTruthy();
+    expect(screen.getByLabelText('Guess the player, Five clues, one footballer, Continue')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('games-play-guess_player'));
     expect(router.push).toHaveBeenCalledWith('/games/guess-the-player');
   });

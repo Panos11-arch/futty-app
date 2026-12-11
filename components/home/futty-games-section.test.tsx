@@ -24,7 +24,7 @@ jest.mock('@/lib/use-games', () => ({ useGamesHub: () => ({ ...mockState, reload
 const game = {
   id: 'guess_player',
   title: 'Guess the player',
-  subtitle: 'Six clues, one footballer',
+  subtitle: 'Five clues, one footballer',
   available: true,
   status: 'play',
   livesLeft: 3,

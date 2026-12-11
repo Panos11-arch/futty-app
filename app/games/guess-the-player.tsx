@@ -1,4 +1,4 @@
-// G1: Guess the player. Six clues, one footballer, the same for everyone
+// G1: Guess the player. Five clues, one footballer, the same for everyone
 // today (components/games/game-screen.tsx plays it).
 import { ClueList } from '@/components/games/clue-list';
 import { GameScreen, type GameTestIDs } from '@/components/games/game-screen';

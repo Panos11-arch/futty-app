@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 
 import GuessThePlayerScreen from '@/app/games/guess-the-player';
 import type { Footballer } from '@/lib/dream-teams';
-import type { GamePlay } from '@/lib/games';
+import type { Clue, GamePlay } from '@/lib/games';
+import { i18n } from '@/lib/i18n';
 
 let mockState: Record<string, unknown>;
 const mockStart = jest.fn();
@@ -77,7 +78,7 @@ const play = (over: Partial<GamePlay> = {}): GamePlay => ({
     { kind: 'active', value: { from: 1998, to: 2019 } },
   ],
   cluesShown: 2,
-  cluesTotal: 6,
+  cluesTotal: 5,
   guesses: [],
   unlimitedLives: false,
   livesPerDay: 3,
@@ -86,10 +87,22 @@ const play = (over: Partial<GamePlay> = {}): GamePlay => ({
   ...over,
 });
 
+// Five clues since 11 December (no Flag colours), hardest first.
+const fiveClues: Clue[] = [
+  { kind: 'position', value: 'MID' },
+  { kind: 'active', value: { from: 1998, to: 2019 } },
+  { kind: 'born', value: 1980 },
+  { kind: 'nationality', value: 'Spain', code: 'ES' },
+  { kind: 'initial', value: 'X' },
+];
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockPicked = null;
   mockState = { status: 'ready', play: play(), busy: false, actionError: null };
+});
+afterEach(async () => {
+  await i18n.changeLanguage('en');
 });
 
 describe('Guess the player', () => {
@@ -129,22 +142,44 @@ describe('Guess the player', () => {
     expect(screen.getByText('Midfielder')).toBeTruthy();
     expect(screen.getByText('Years active')).toBeTruthy();
     expect(screen.getByText('1998–2019')).toBeTruthy();
-    expect(screen.getByText('Clue 2 of 6')).toBeTruthy();
+    expect(screen.getByText('Clue 2 of 5')).toBeTruthy();
     expect(screen.getByLabelText('3 of 3 lives')).toBeTruthy();
     expect(screen.queryByTestId('guess-result')).toBeNull();
   });
 
-  it('draws the flag colours clue as a colours disc, named in words (phone test, 11 December)', async () => {
+  it('five clues, the count and the bar from the server: «Στοιχείο 5 από 5» at the end (11 December)', async () => {
+    await i18n.changeLanguage('el');
+    mockState = { status: 'ready', play: play({ clues: fiveClues.slice(0, 1), cluesShown: 1, cluesTotal: 5 }), busy: false, actionError: null };
+    await render(<GuessThePlayerScreen />);
+    expect(screen.getByText('Στοιχείο 1 από 5')).toBeTruthy();
+    expect(screen.getAllByTestId(/^guess-clue-left-/, { includeHiddenElements: true })).toHaveLength(4);
+    expect(screen.getAllByTestId(/^segment-/, { includeHiddenElements: true })).toHaveLength(5);
+
+    mockState = { status: 'ready', play: play({ clues: fiveClues, cluesShown: 5, cluesTotal: 5 }), busy: false, actionError: null };
+    await render(<GuessThePlayerScreen />);
+    expect(screen.getByText('Στοιχείο 5 από 5')).toBeTruthy();
+    expect(screen.getAllByTestId(/^guess-clue-\d$/)).toHaveLength(5);
+    expect(screen.queryByTestId('guess-clue-6')).toBeNull();
+    expect(screen.queryAllByTestId(/^guess-clue-left-/, { includeHiddenElements: true })).toHaveLength(0);
+    expect(screen.getAllByTestId('segment-done', { includeHiddenElements: true })).toHaveLength(5);
+    expect(screen.getByTestId('guess-clue-4').props.accessibilityLabel).toBe('Εθνικότητα: Ισπανία');
+    expect(screen.getByTestId('guess-clue-5').props.accessibilityLabel).toBe('Πρώτο γράμμα: X');
+    await fireEvent.press(screen.getByTestId('guess-next-clue'));
+    expect(mockNext).not.toHaveBeenCalled();
+  });
+
+  it('a puzzle played before 11 December keeps its Flag colours clue: its label alone, no disc', async () => {
     mockState = {
       status: 'ready',
-      play: play({ clues: [{ kind: 'shirt', value: ['#FF0000', '#FFD700'] }], cluesShown: 1 }),
+      play: play({ clues: [{ kind: 'shirt', value: ['#FF0000', '#FFD700'] }], cluesShown: 1, cluesTotal: 6 }),
       busy: false,
       actionError: null,
     };
     await render(<GuessThePlayerScreen />);
-    expect(screen.getByLabelText('Flag colours: red and yellow')).toBeTruthy();
-    expect(screen.getAllByTestId('colours-band', { includeHiddenElements: true })).toHaveLength(2);
-    expect(screen.queryByTestId('shirt-stripe')).toBeNull();
+    expect(screen.getByTestId('guess-clue-1').props.accessibilityLabel).toBe('Flag colours');
+    expect(screen.queryByTestId('guess-clue-value-1')).toBeNull();
+    expect(screen.queryAllByTestId('colours-band', { includeHiddenElements: true })).toHaveLength(0);
+    expect(screen.getByText('Clue 1 of 6')).toBeTruthy();
   });
 
   it('Next clue asks the server; off at the last clue', async () => {
@@ -152,7 +187,7 @@ describe('Guess the player', () => {
     await fireEvent.press(screen.getByTestId('guess-next-clue'));
     expect(mockNext).toHaveBeenCalled();
 
-    mockState = { status: 'ready', play: play({ cluesShown: 6 }), busy: false, actionError: null };
+    mockState = { status: 'ready', play: play({ cluesShown: 5 }), busy: false, actionError: null };
     mockNext.mockClear();
     await render(<GuessThePlayerScreen />);
     await fireEvent.press(screen.getByTestId('guess-next-clue'));

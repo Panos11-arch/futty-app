@@ -21,17 +21,17 @@ declare
 begin
   -- 1. New puzzles.
   select public.games_guess_player_clues(f) into v_clues from public.footballers f where f.id = 'Q99001';
-  assert jsonb_array_length(v_clues) = 6, 'six clues';
-  assert v_clues->4 = '{"kind": "nationality", "value": "Argentina", "code": "AR"}'::jsonb,
-    format('clue 5 has the code: %s', v_clues->4);
-  assert v_clues->3 = '{"kind": "shirt", "value": ["#77B5FE", "#FFFFFF", "#FFFF00"]}'::jsonb,
-    format('clue 4 has no code: %s', v_clues->3);
+  -- Five clues since 20261211150000_match_guess_no_flag_colours.sql: the
+  -- nationality is clue 4.
+  assert jsonb_array_length(v_clues) = 5, 'five clues';
+  assert v_clues->3 = '{"kind": "nationality", "value": "Argentina", "code": "AR"}'::jsonb,
+    format('the nationality clue has the code: %s', v_clues->3);
   assert not exists (select 1 from jsonb_array_elements(v_clues) c where c->>'kind' <> 'nationality' and c ? 'code'),
     'only the nationality clue has a code';
 
   select public.games_guess_player_clues(f) into v_none from public.footballers f where f.id = 'Q99002';
-  assert v_none->4 = '{"kind": "nationality", "value": "Nowhere"}'::jsonb,
-    format('no code: no key at all: %s', v_none->4);
+  assert v_none->3 = '{"kind": "nationality", "value": "Nowhere"}'::jsonb,
+    format('no code: no key at all: %s', v_none->3);
 
   -- 2. Puzzles stored the old way, the nationality clue moved to another
   -- place so a back-fill by position would miss it.

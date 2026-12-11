@@ -87,7 +87,7 @@ const game = (over: Partial<GameSummary> = {}): GameSummary =>
   ({
     id: 'guess_player',
     title: 'Guess the player',
-    subtitle: 'Six clues, one footballer',
+    subtitle: 'Five clues, one footballer',
     available: true,
     status: 'play',
     livesLeft: 3,
@@ -206,14 +206,14 @@ describe.each(LARGEST)('200%% from %s', (_name, slider, phone) => {
     const open = jest.fn();
     await show(card(over as never, open), slider, phone);
     uncut(screen.getByText('Guess the player'));
-    uncut(screen.getByText('Six clues, one footballer'));
+    uncut(screen.getByText('Five clues, one footballer'));
     expect(within(screen.getByTestId('games-below-guess_player')).getByTestId(id)).toBeTruthy();
     const top = within(screen.getByTestId('games-top-guess_player'));
     expect(top.queryByTestId(id)).toBeNull();
     expect(top.getByText('Guess the player')).toBeTruthy();
     expect(screen.queryByTestId('games-lives-guess_player') === null).toBe(state === 'Done');
     const whole = screen.getByTestId('games-card-guess_player');
-    expect(whole.props.accessibilityLabel).toBe(`Guess the player, Six clues, one footballer, ${state}`);
+    expect(whole.props.accessibilityLabel).toBe(`Guess the player, Five clues, one footballer, ${state}`);
     await fireEvent.press(whole);
     expect(open).toHaveBeenCalledTimes(1);
   });
