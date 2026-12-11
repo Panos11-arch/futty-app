@@ -9,7 +9,6 @@
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { type Footballer, type Position, positionCode, positionName, yearsActive } from '@/lib/dream-teams';
 import { flagName, normalizeFlagCode } from '@/lib/flags';
-import { colourNamesText } from '@/lib/games-colours';
 import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { dateFormat, tCount } from '@/lib/i18n/format';
@@ -43,6 +42,8 @@ export type Clue =
   | { kind: 'position'; value: Position }
   | { kind: 'active'; value: { from: number | null; to: number | null } }
   | { kind: 'born'; value: number }
+  /** Flag colours: gone from new puzzles since 11 December (five clues); a
+   *  puzzle already played then keeps it, shown as its label alone. */
   | { kind: 'shirt'; value: string[] }
   /** The server's name, and (11 December) its flag code when it has one. */
   | { kind: 'nationality'; value: string; code?: string | null }
@@ -159,7 +160,7 @@ function nationalityText(name: string, code: string | null | undefined): string 
   return shown === known ? name : shown;
 }
 
-/** A clue's label and value. Flag colours are named in words (their disc is drawn beside them). */
+/** A clue's label and value. Flag colours (old puzzles only) have no value. */
 export function clueText(clue: Clue): { label: string; value: string } {
   switch (clue.kind) {
     case 'position':
@@ -169,7 +170,7 @@ export function clueText(clue: Clue): { label: string; value: string } {
     case 'born':
       return { label: t('games.clues.born'), value: String(clue.value) };
     case 'shirt':
-      return { label: t('games.clues.shirt'), value: colourNamesText(clue.value) };
+      return { label: t('games.clues.shirt'), value: '' };
     case 'nationality':
       return { label: t('games.clues.nationality'), value: nationalityText(clue.value, clue.code) };
     case 'initial':
@@ -179,7 +180,7 @@ export function clueText(clue: Clue): { label: string; value: string } {
   }
 }
 
-/** "Clue 2 of 6" (Guess the player), "Club 3 of 9" (Career path). */
+/** "Clue 2 of 5" (Guess the player), "Club 3 of 9" (Career path). */
 export function clueCountText(gameId: string, shown: number, total: number): string {
   return gameId === CAREER_PATH ? t('games.career.count', { shown, total }) : t('games.clues.count', { shown, total });
 }

@@ -187,10 +187,10 @@ begin
       select 1 from public.daily_puzzles d
       where d.game_id = 'career_path' and d.footballer_id = v_a
         and d.day <> v_day and abs(d.day - v_day) < 7), format('%s repeats within 7 days of %s', v_a, v_day);
-    -- Guess the player is unchanged: still six clues, and Q9009/Q9010 (the
+    -- Guess the player is unchanged: still five clues, and Q9009/Q9010 (the
     -- most famous, all clues known) are in its pool.
-    assert jsonb_array_length((select clues from public.daily_puzzles where game_id = 'guess_player' and day = v_day)) = 6,
-      'Guess the player keeps its six clues';
+    assert jsonb_array_length((select clues from public.daily_puzzles where game_id = 'guess_player' and day = v_day)) = 5,
+      'Guess the player keeps its five clues';
   end loop;
   assert exists (select 1 from public.daily_puzzles where game_id = 'guess_player' and footballer_id in ('Q9009', 'Q9010')),
     'Guess the player''s pool doesn''t need clubs';

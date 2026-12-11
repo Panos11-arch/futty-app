@@ -308,7 +308,7 @@ describe('Home (S3, image 01)', () => {
         streak: 2,
         livesPerDay: 3,
         games: [
-          { id: 'guess_player', title: 'Guess the player', subtitle: 'Six clues, one footballer', available: true, status: 'play', livesLeft: 3 },
+          { id: 'guess_player', title: 'Guess the player', subtitle: 'Five clues, one footballer', available: true, status: 'play', livesLeft: 3 },
         ],
       },
       yesterday: [],

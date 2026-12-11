@@ -1632,24 +1632,7 @@
       "count": "Clue {shown} of {total}",
       "numbered": "Clue {n}",
       "sinceNow": "{from}–now",
-      "until": "Until {to}",
-      "colours": {
-        "white": "white",
-        "black": "black",
-        "darkBlue": "dark blue",
-        "red": "red",
-        "maroon": "maroon",
-        "orange": "orange",
-        "yellow": "yellow",
-        "green": "green",
-        "lightBlue": "light blue",
-        "blue": "blue"
-      },
-      "colourList": {
-        "one": "{a}",
-        "two": "{a} and {b}",
-        "three": "{a}, {b} and {c}"
-      }
+      "until": "Until {to}"
     },
     "positionNames": {
       "gk": "Goalkeeper",

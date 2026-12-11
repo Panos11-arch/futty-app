@@ -1,10 +1,9 @@
-// Phone test, 11 December: Guess the player's flag clues. Clue 4 (Flag
-// colours) is a colours disc named in words, never the flag (that would give
-// away clue 5); clue 5 (Nationality) is the real round flag, the same Flag
-// as the guess search list, with the country's name. In light and dark, at
-// 100% and 200%, English and Greek.
+// Phone test, 11 December: Guess the player's nationality clue is the real
+// round flag, the same Flag as the guess search list, with the country's
+// name. The Flag colours clue is gone (Panos, 11 December): five clues; a
+// puzzle played before keeps it, shown as its label alone. In light and
+// dark, at 100% and 200%, English and Greek.
 import { render, screen } from '@testing-library/react-native';
-import { processColor } from 'react-native';
 
 import { flatStyle } from '@/components/ui/test-utils';
 import { radius } from '@/constants/futty-theme';
@@ -40,6 +39,14 @@ const CIRCLE = 44;
 const hidden = { includeHiddenElements: true };
 const messiColours = { kind: 'shirt' as const, value: ['#77B5FE', '#FFFFFF', '#FFFF00'] } satisfies Clue;
 const messiNation: Clue = { kind: 'nationality', value: 'Argentina', code: 'AR' };
+const messiBorn: Clue = { kind: 'born', value: 1987 };
+const five: Clue[] = [
+  { kind: 'position', value: 'FWD' },
+  { kind: 'active', value: { from: 2003, to: null } },
+  messiBorn,
+  messiNation,
+  { kind: 'initial', value: 'M' },
+];
 
 beforeEach(() => {
   flags.length = 0;
@@ -55,27 +62,42 @@ describe.each(['light', 'dark'] as const)('%s', (appearance) => {
     ['200% from the phone', 1, 2],
   ] as const)('%s', (_name, slider, phone) => {
     const large = slider * phone > 1;
-    const show = (clues: Clue[]) => {
+    const show = (clues: Clue[], total = 0) => {
       mockFontScale = phone;
       const { TestThemeProvider } = jest.requireActual<typeof import('@/lib/theme/theme-provider')>('@/lib/theme/theme-provider');
       return render(
         <TestThemeProvider settings={{ textScale: slider, appearance }} system={{ fontScale: phone }}>
-          <ClueList clues={clues} />
+          <ClueList clues={clues} total={total} />
         </TestThemeProvider>,
       );
     };
 
-    it('clue 4: a colours disc, never Flag; its colours named in words, also for screen readers', async () => {
+    it('five clues: five rows, none still to come, nationality fourth', async () => {
+      await show(five, 5);
+      for (const n of [1, 2, 3, 4, 5]) expect(screen.getByTestId(`guess-clue-${n}`)).toBeTruthy();
+      expect(screen.queryByTestId('guess-clue-6')).toBeNull();
+      expect(screen.queryAllByTestId(/^guess-clue-left-/, hidden)).toHaveLength(0);
+      expect(screen.getByTestId('guess-clue-4').props.accessibilityLabel).toBe('Nationality: Argentina');
+      expect(screen.getByTestId('guess-clue-5').props.accessibilityLabel).toBe('First letter: M');
+    });
+
+    it('one clue of five: four numbered rows still to come, 2 to 5', async () => {
+      await show(five.slice(0, 1), 5);
+      expect(screen.getAllByTestId(/^guess-clue-left-/, hidden).map((r) => r.props.testID)).toEqual([
+        'guess-clue-left-2',
+        'guess-clue-left-3',
+        'guess-clue-left-4',
+        'guess-clue-left-5',
+      ]);
+    });
+
+    it('a puzzle played before keeps its Flag colours clue: its label alone, no disc and no colour names', async () => {
       await show([messiColours]);
       expect(flags).toEqual([]);
-      expect(screen.queryByTestId('guess-clue-flag-1')).toBeNull();
-      const disc = screen.getByTestId('guess-clue-colours-1', hidden);
-      expect(disc.props.width ?? flatStyle(disc).width).toBe(CIRCLE);
-      expect(screen.getAllByTestId('colours-band', hidden).map((b) => [b.props.fill.payload, b.props.width])).toEqual(
-        messiColours.value.map((hex) => [(processColor(hex) as number) >>> 0, 100 / 3]),
-      );
-      expect(screen.getByTestId('guess-clue-value-1')).toHaveTextContent('light blue, white and yellow');
-      expect(screen.getByTestId('guess-clue-1').props.accessibilityLabel).toBe('Flag colours: light blue, white and yellow');
+      expect(screen.queryByTestId('guess-clue-colours-1', hidden)).toBeNull();
+      expect(screen.queryAllByTestId('colours-band', hidden)).toHaveLength(0);
+      expect(screen.queryByTestId('guess-clue-value-1')).toBeNull();
+      expect(screen.getByTestId('guess-clue-1').props.accessibilityLabel).toBe('Flag colours');
     });
 
     it('clue 5: the real round flag with Argentina\'s code, the size of the other rows\' circles, and the name', async () => {
@@ -94,18 +116,17 @@ describe.each(['light', 'dark'] as const)('%s', (appearance) => {
     });
 
     it('the value is never cut; from 120% it goes under its label', async () => {
-      await show([messiColours, messiNation]);
+      await show([messiBorn, messiNation]);
       for (const n of [1, 2]) {
         expect(screen.getByTestId(`guess-clue-value-${n}`).props.numberOfLines).toBeUndefined();
         expect(flatStyle(screen.getByTestId(`guess-clue-text-${n}`)).flexDirection).toBe(large ? undefined : 'row');
       }
     });
 
-    it('Greek: «Χρώματα σημαίας» with «λευκό»; Argentina in Greek', async () => {
+    it('Greek: «Χρώματα σημαίας» alone on an old puzzle; Argentina in Greek', async () => {
       await i18n.changeLanguage('el');
       await show([messiColours, messiNation]);
-      expect(screen.getByTestId('guess-clue-value-1')).toHaveTextContent('γαλάζιο, λευκό και κίτρινο');
-      expect(screen.getByTestId('guess-clue-1').props.accessibilityLabel).toBe('Χρώματα σημαίας: γαλάζιο, λευκό και κίτρινο');
+      expect(screen.getByTestId('guess-clue-1').props.accessibilityLabel).toBe('Χρώματα σημαίας');
       expect(flags).toEqual([{ code: 'AR', size: CIRCLE }]);
       expect(screen.getByTestId('guess-clue-value-2')).toHaveTextContent('Αργεντινή');
     });

@@ -33,7 +33,7 @@ describe('clueText', () => {
     [{ kind: 'active', value: { from: 1994, to: 2014 } }, { label: 'Years active', value: '1994–2014' }],
     [{ kind: 'active', value: { from: 2016, to: null } }, { label: 'Years active', value: '2016–now' }],
     [{ kind: 'born', value: 1977 }, { label: 'Born', value: '1977' }],
-    [{ kind: 'shirt', value: ['#002395', '#FFFFFF', '#ED2939'] }, { label: 'Flag colours', value: 'dark blue, white and red' }],
+    [{ kind: 'shirt', value: ['#002395', '#FFFFFF', '#ED2939'] }, { label: 'Flag colours', value: '' }],
     [{ kind: 'nationality', value: 'France' }, { label: 'Nationality', value: 'France' }],
     [{ kind: 'nationality', value: 'France', code: 'FR' }, { label: 'Nationality', value: 'France' }],
     [{ kind: 'nationality', value: 'England', code: 'GB-ENG' }, { label: 'Nationality', value: 'England' }],
@@ -154,7 +154,7 @@ describe('the games (G1, G2)', () => {
   });
 
   it('counts clues for Guess the player and clubs for Career path', () => {
-    expect(clueCountText(GUESS_PLAYER, 2, 6)).toBe('Clue 2 of 6');
+    expect(clueCountText(GUESS_PLAYER, 2, 5)).toBe('Clue 2 of 5');
     expect(clueCountText(CAREER_PATH, 3, 9)).toBe('Club 3 of 9');
   });
 });

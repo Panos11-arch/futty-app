@@ -130,10 +130,10 @@ begin
 
   select * into v_puzzle from public.daily_puzzles where day = '2026-12-10';
   assert v_puzzle.footballer_id <> 'Q8099', 'a footballer with a missing clue is never the answer';
-  assert jsonb_array_length(v_puzzle.clues) = 6, 'six clues';
+  assert jsonb_array_length(v_puzzle.clues) = 5, 'five clues (no Flag colours since 11 December)';
   assert (select array_agg(c->>'kind' order by o) from jsonb_array_elements(v_puzzle.clues) with ordinality t(c, o))
-    = array['position', 'active', 'born', 'shirt', 'nationality', 'initial'], 'the six clues in order';
-  assert v_puzzle.clues->5->>'value' = 'P', 'the first letter';
+    = array['position', 'active', 'born', 'nationality', 'initial'], 'the five clues in order';
+  assert v_puzzle.clues->4->>'value' = 'P', 'the first letter';
 
   -- The Cyprus day, not UTC: 00:30 in Cyprus on the 12th is still the 11th in UTC.
   perform tests.act_as_service_role();
@@ -305,7 +305,7 @@ begin
   end loop;
   assert v->>'status' = 'playing', 'Premium Plus keeps playing after 5 wrong guesses';
   assert v->'livesLeft' = 'null'::jsonb and (v->>'unlimitedLives')::boolean, 'unlimited lives';
-  assert jsonb_array_length(v->'clues') = 6, 'never more than six clues';
+  assert jsonb_array_length(v->'clues') = 5, 'never more than five clues';
 
   v := tests.g1_json(format($q$select public.games_today_for(%L, '2026-12-10 12:00+02')$q$, basic));
   assert (v->>'livesPerDay')::integer = 3 and not (v->>'unlimitedLives')::boolean, 'Basic: 3';
