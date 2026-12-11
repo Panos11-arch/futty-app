@@ -82,7 +82,7 @@ describe('words from the server\'s amounts', () => {
   it('no two pitches of the format here, in English and Greek', async () => {
     expect(laRouletaErrorLine('invalid_format')).toBe('This venue has no two pitches for this format.');
     await i18n.changeLanguage('el');
-    expect(laRouletaErrorLine('invalid_format')).toBe('Αυτό το γήπεδο δεν έχει δύο γήπεδα για αυτή τη μορφή.');
+    expect(laRouletaErrorLine('invalid_format')).toBe('Εδώ δεν υπάρχουν δύο γήπεδα για αυτή τη μορφή.');
   });
 });
 

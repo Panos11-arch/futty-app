@@ -168,7 +168,7 @@ describe('LaRouletaView', () => {
   it('the refusal in Greek', async () => {
     await i18n.changeLanguage('el');
     await render(<LaRouletaView {...props({ state: { status: 'ready', data: { available: false, error: 'invalid_format' } } })} />);
-    expect(screen.getByText('Αυτό το γήπεδο δεν έχει δύο γήπεδα για αυτή τη μορφή.')).toBeTruthy();
+    expect(screen.getByText('Εδώ δεν υπάρχουν δύο γήπεδα για αυτή τη μορφή.')).toBeTruthy();
     expect(screen.getByText('Πίσω')).toBeTruthy();
   });
 
