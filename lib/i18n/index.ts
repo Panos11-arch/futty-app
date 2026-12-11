@@ -4,10 +4,13 @@
 // {name}, as in the specs. Plurals use i18next's count forms
 // (key_one / key_other), never a plural built in code: Greek has its own.
 //
-// The language follows the phone (lib/language.ts, N4 decision 2): read once
-// here when the app starts, and again whenever the app comes back to the
-// front, so changing the phone's or Futty's language takes effect the next
-// time Futty opens or returns. There is no language switch in the app.
+// The language (lib/language.ts): the one fixed in Settings › Language, or
+// the phone's with «Όπως το τηλέφωνο» (Same as the phone, the default).
+// LANGUAGE (Panos, 11 December) replaces N4 decision 2, "no language switch in
+// the app". Read once here when the app starts, again whenever the app comes
+// back to the front (a fixed choice is never overwritten by the phone), and
+// at once when the player picks one in Settings (setLanguage below): the
+// whole app re-renders in it without a restart.
 // components/language-sync.tsx saves it on the player's profile.
 //
 // Plurals need Intl.PluralRules, which the phone's JavaScript engine (Hermes)
@@ -18,7 +21,7 @@ import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { AppState } from 'react-native';
 
-import { deviceLanguage, type Language } from '@/lib/language';
+import { deviceLanguage, languageChoice, setLanguageChoice, type Language, type LanguageChoice } from '@/lib/language';
 
 import el from './el.json';
 import en from './en.json';
@@ -48,11 +51,20 @@ export function currentLanguage(): Language {
   return i18n.language === 'el' ? 'el' : 'en';
 }
 
-/** Re-reads the phone's language and switches only when it changed. */
+/** Re-reads the language (a fixed choice wins over the phone) and switches only when it changed. */
 export function syncLanguageWithPhone(): Language {
   const next = deviceLanguage();
   if (i18n.language !== next) void i18n.changeLanguage(next);
   return next;
+}
+
+/** The choice in Settings › Language. */
+export { languageChoice, type LanguageChoice };
+
+/** Settings › Language: stores the choice on this phone and switches the app at once. */
+export function setLanguage(choice: LanguageChoice): Language {
+  setLanguageChoice(choice);
+  return syncLanguageWithPhone();
 }
 
 AppState.addEventListener('change', (state) => {

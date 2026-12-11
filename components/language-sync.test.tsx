@@ -4,7 +4,19 @@ import { act, render, screen } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import { LanguageSync } from '@/components/language-sync';
-import { i18n } from '@/lib/i18n';
+import { i18n, setLanguage } from '@/lib/i18n';
+
+jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'en-GB', languageCode: 'en' }] }));
+jest.mock('@/lib/auth-storage', () => {
+  const map = new Map<string, string>();
+  return {
+    authStorage: {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k),
+    },
+  };
+});
 
 const mockRpc = jest.fn();
 const mockUpdateUser = jest.fn();
@@ -165,6 +177,55 @@ describe('the language in user metadata', () => {
     await comeBackToFront();
     await flush();
     expect(mockUpdateUser).toHaveBeenCalledTimes(2);
+    await screen.unmount();
+  });
+});
+
+// LANGUAGE (Panos, 11 December): the choice in Settings › Language is the
+// profile's language, so emails and notifications follow it; with Same as the
+// phone it's the phone's again.
+describe('the choice in Settings › Language', () => {
+  afterEach(() => {
+    setLanguage('phone');
+  });
+
+  it('updates profiles.language and the user metadata each time', async () => {
+    await render(<LanguageSync />);
+    await flush();
+    expect(mockRpc).toHaveBeenLastCalledWith('set_my_language', { p_language: 'en' });
+
+    await act(async () => {
+      setLanguage('el');
+    });
+    await flush();
+    expect(mockRpc).toHaveBeenLastCalledWith('set_my_language', { p_language: 'el' });
+    expect(mockUpdateUser).toHaveBeenLastCalledWith({ data: { language: 'el' } });
+
+    await act(async () => {
+      setLanguage('en');
+    });
+    await flush();
+    expect(mockRpc).toHaveBeenLastCalledWith('set_my_language', { p_language: 'en' });
+
+    // The phone here is English: Same as the phone keeps English, so nothing new is sent.
+    await act(async () => {
+      setLanguage('phone');
+    });
+    await flush();
+    expect(mockRpc).toHaveBeenCalledTimes(3);
+    await screen.unmount();
+  });
+
+  it('keeps a fixed language on the profile when Futty comes back to the front', async () => {
+    await act(async () => {
+      setLanguage('el');
+    });
+    await render(<LanguageSync />);
+    await flush();
+    await comeBackToFront();
+    await flush();
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+    expect(mockRpc).toHaveBeenCalledWith('set_my_language', { p_language: 'el' });
     await screen.unmount();
   });
 });

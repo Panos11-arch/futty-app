@@ -215,6 +215,16 @@ Booking detail, debt and credit keep their section 5 rows, in the new look.
 1. **Banner ads.** Images 01, 14, 15, 18 and 19 show "Banner ad · Basic and Premium only", and image 22 shows a Premium Plus plan with no ads. No spec has a rule on ads or Premium Plus, so S0 records neither. P1 or its owner decides. Decided by Panos, 26 November: no banner ad on your own Profile (image 19's placeholder is not built).
 2. ~~**Team of the Week**~~: answered by Panos on 24 November, in `match-record.md` decision 1k.
 
+### 0.11 Language (decided by Panos, 11 December; replaces N4 decision 2)
+
+N4 decision 2 said "the language follows the phone; there is no language switch in the app". That is replaced:
+
+- **Settings → Language** is the first row in Settings (globe icon) and shows the current choice. It opens a sheet titled «Γλώσσα / Language», the same in both languages so anyone can find it, with three options: «Ελληνικά», «English» (each name in its own language in both languages) and «Όπως το τηλέφωνο» / "Same as the phone", with the line «Αλλάζει μαζί με τη γλώσσα του τηλεφώνου» / "Changes with the phone's language".
+- **Same as the phone is the default**, so nothing changes for anyone who never opens it. It works as N4 did: the phone's language, or Futty's own in the phone's settings; Greek when that is Greek, English otherwise.
+- **A choice applies at once:** the whole app re-renders in it without a restart. A fixed choice is never overwritten by the phone's language, including when Futty comes back to the front.
+- **Stored on this phone only** (Dimitris, 11 December): no profile column, so a new phone starts on Same as the phone.
+- **Emails and notifications follow the choice:** the profile's language (`profiles.language`, and the auth emails' `user_metadata.language`) is the language Futty shows, so it is the chosen one, or the phone's with Same as the phone. Under the options: «Αλλάζει αμέσως. Τα email και οι ειδοποιήσεις έρχονται κι αυτά στη γλώσσα που διαλέγεις.» / "Changes at once. Emails and notifications follow it too."
+
 ## 1. What Playtomic gets right (and what it doesn't)
 
 What its app and site show:

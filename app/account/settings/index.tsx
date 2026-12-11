@@ -3,24 +3,34 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { LanguageSheet, languageChoiceLabel } from '@/components/language-sheet';
 import { MenuRow, MenuSection } from '@/components/menu-row';
 import { Button } from '@/components/ui/button';
 import { type DeleteFailure, deleteMyAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
-import { useTranslation } from '@/lib/i18n';
+import { languageChoice, type LanguageChoice, setLanguage, useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 /** Settings. R5c part 2 (image 23, look only): the three groups are stacks
  *  of pill rows with night circles; Delete account in the danger tone, with
- *  the same confirmation. N4: every word is in lib/i18n (English and Greek). */
+ *  the same confirmation. N4: every word is in lib/i18n (English and Greek).
+ *  LANGUAGE (Panos, 11 December): the first row, Language, shows the current
+ *  choice and opens the language sheet; a choice applies at once. */
 export default function SettingsScreen() {
   const styles = useStyles();
   const { t } = useTranslation();
   const { signOut } = useAuth();
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<DeleteFailure | null>(null);
+  const [language, setLanguageState] = useState<LanguageChoice>(languageChoice);
+  const [languageOpen, setLanguageOpen] = useState(false);
+
+  function chooseLanguage(choice: LanguageChoice) {
+    setLanguage(choice);
+    setLanguageState(choice);
+  }
 
   async function runDelete() {
     setDeleting(true);
@@ -54,6 +64,17 @@ export default function SettingsScreen() {
           effect, replacing the layout's title in the same pass. */}
       <Stack.Screen options={{ title: t('settings.title') }} />
       <ScrollView contentContainerStyle={styles.content}>
+        <MenuSection>
+          <MenuRow
+            testID="settings-language"
+            tone="night"
+            icon="globe"
+            label={t('settings.language')}
+            value={languageChoiceLabel(language)}
+            onPress={() => setLanguageOpen(true)}
+          />
+        </MenuSection>
+
         <MenuSection>
           <MenuRow
             testID="settings-privacy"
@@ -119,6 +140,12 @@ export default function SettingsScreen() {
           />
         ) : null}
       </ScrollView>
+      <LanguageSheet
+        visible={languageOpen}
+        onClose={() => setLanguageOpen(false)}
+        choice={language}
+        onChoose={chooseLanguage}
+      />
     </SafeAreaView>
   );
 }

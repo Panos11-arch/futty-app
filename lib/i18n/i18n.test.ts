@@ -12,9 +12,20 @@ jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) =>
   return { remove: jest.fn() } as unknown as ReturnType<typeof AppState.addEventListener>;
 });
 
+jest.mock('@/lib/auth-storage', () => {
+  const map = new Map<string, string>();
+  return {
+    authStorage: {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k),
+    },
+  };
+});
+
 // Loaded after the mocks above, as the app loads it at start.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { currentLanguage, i18n, syncLanguageWithPhone, t } = require('@/lib/i18n') as typeof import('@/lib/i18n');
+const { currentLanguage, i18n, languageChoice, setLanguage, syncLanguageWithPhone, t } = require('@/lib/i18n') as typeof import('@/lib/i18n');
 
 const comeBackToFront = () => listeners.forEach((l) => l('active'));
 const goToBackground = () => listeners.forEach((l) => l('background'));
@@ -91,5 +102,54 @@ describe('following the phone’s language', () => {
     goToBackground();
     expect(change).not.toHaveBeenCalled();
     change.mockRestore();
+  });
+});
+
+// LANGUAGE (Panos, 11 December): Settings › Language. A fixed choice switches
+// the whole app at once and is never overwritten by the phone's language.
+describe('the choice in Settings › Language', () => {
+  afterEach(() => {
+    setLanguage('phone');
+  });
+
+  it('starts on Same as the phone', () => {
+    expect(languageChoice()).toBe('phone');
+  });
+
+  it('choosing English switches at once and sticks when Futty comes back to the front on a Greek phone', () => {
+    mockTag = 'el-GR';
+    syncLanguageWithPhone();
+    expect(currentLanguage()).toBe('el');
+
+    setLanguage('en');
+    expect(currentLanguage()).toBe('en');
+    expect(t('settings.title')).toBe('Settings');
+    expect(languageChoice()).toBe('en');
+
+    goToBackground();
+    comeBackToFront();
+    expect(syncLanguageWithPhone()).toBe('en');
+    expect(currentLanguage()).toBe('en');
+  });
+
+  it('choosing Greek on an English phone switches at once', () => {
+    setLanguage('el');
+    expect(currentLanguage()).toBe('el');
+    expect(t('settings.title')).toBe('Ρυθμίσεις');
+    comeBackToFront();
+    expect(currentLanguage()).toBe('el');
+  });
+
+  it('choosing Same as the phone follows the phone again, now and when it changes', () => {
+    mockTag = 'el-GR';
+    setLanguage('en');
+    setLanguage('phone');
+    expect(languageChoice()).toBe('phone');
+    expect(currentLanguage()).toBe('el');
+
+    goToBackground();
+    mockTag = 'en-GB';
+    comeBackToFront();
+    expect(currentLanguage()).toBe('en');
   });
 });

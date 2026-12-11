@@ -1,6 +1,7 @@
 {
   "settings": {
     "title": "Settings",
+    "language": "Language",
     "privacy": "Privacy",
     "notifications": "Notifications",
     "security": "Security",
@@ -38,6 +39,14 @@
     "biometrics": "biometrics",
     "webOnly": "App lock works on iOS and Android only.",
     "setUpBiometrics": "Set up biometrics on this phone to use app lock."
+  },
+  "language": {
+    "sheetTitle": "Γλώσσα / Language",
+    "el": "Ελληνικά",
+    "en": "English",
+    "phone": "Same as the phone",
+    "phoneHint": "Changes with the phone’s language",
+    "footer": "Changes at once. Emails and notifications follow it too."
   },
   "appearance": {
     "title": "Appearance",

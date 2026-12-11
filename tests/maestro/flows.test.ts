@@ -102,7 +102,7 @@ function appTestIds(): RegExp[] {
 }
 
 describe('.maestro', () => {
-  it('has the thirty-six journeys, the local posts and opponent journeys and their subflows', () => {
+  it('has the thirty-seven journeys, the local posts and opponent journeys and their subflows', () => {
     const names = flowFiles.map((f) => path.relative(maestroDir, f).replace(/\\/g, '/')).sort();
     expect(names).toEqual([
       'flows/appearance.yaml',
@@ -129,6 +129,7 @@ describe('.maestro', () => {
       'flows/home.yaml',
       'flows/invite-link.yaml',
       'flows/keyboard-sheet-search.yaml',
+      'flows/language.yaml',
       'flows/leagues.yaml',
       'flows/log-score.yaml',
       'flows/messages.yaml',
@@ -224,7 +225,7 @@ describe('.maestro', () => {
   });
 
   it('each journey ends with a screenshot', () => {
-    for (const name of ['sign-in', 'book-and-pay', 'cancel', 'appearance', 'navigation', 'home', 'messages', 'book-missing-venue', 'book-coming-soon', 'book-demo-venue', 'around-me', 'find-match', 'log-score', 'edit-avatar', 'player-card', 'block-clashes', 'community', 'teams', 'dream-team', 'career-path', 'grid', 'quiz', 'games-leaderboard', 'invite-link', 'next-game', 'notifications', 'venue-insights']) {
+    for (const name of ['sign-in', 'book-and-pay', 'cancel', 'appearance', 'navigation', 'home', 'messages', 'book-missing-venue', 'book-coming-soon', 'book-demo-venue', 'around-me', 'find-match', 'log-score', 'edit-avatar', 'player-card', 'block-clashes', 'community', 'teams', 'dream-team', 'career-path', 'grid', 'quiz', 'games-leaderboard', 'invite-link', 'next-game', 'notifications', 'venue-insights', 'language']) {
       const steps = loadAll(read(path.join(maestroDir, 'flows', `${name}.yaml`)))[1] as unknown[];
       expect(steps[steps.length - 1]).toEqual({ takeScreenshot: `${name}-\${PLATFORM}` });
     }
