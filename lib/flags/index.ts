@@ -93,3 +93,14 @@ export function flagName(code: string | null | undefined): string {
   }
   return displayNames.get(language)?.of(known) ?? known;
 }
+
+/** A footballer's nationality in the language shown now (WORDS-GREEK-GAMES):
+ *  flagName from the code, which the words files name for every ISO code even
+ *  where the phone has no Intl.DisplayNames; with no code, or one lib/flags
+ *  doesn't know, the server's English name, never the bare code. */
+export function countryText(name: string | null | undefined, code: string | null | undefined): string | null {
+  const known = normalizeFlagCode(code);
+  if (!known) return name ?? null;
+  const shown = flagName(known);
+  return shown === known ? (name ?? shown) : shown;
+}

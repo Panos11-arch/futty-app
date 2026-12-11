@@ -25,6 +25,7 @@ import { usePlayerLevel } from '@/lib/match/use-levels';
 import { useMyTeammates } from '@/lib/match/use-profile-matches';
 import { useMyProfileRecent, useMyProfileSeason, useMyProfileSummary, useMyVenues } from '@/lib/match/use-profile-summary';
 import { useTranslation } from '@/lib/i18n';
+import { byFormatSize } from '@/lib/i18n/game-format';
 import { cardLink, fetchMyPlayerCard, positionLabel } from '@/lib/player-card';
 import { type Profile, useProfile } from '@/lib/use-profile';
 import { useDreamTeamSummary } from '@/lib/use-dream-team';
@@ -161,10 +162,11 @@ function ProfileScreenContent() {
   const dreamTeams = useDreamTeamSummary(userId);
 
   // The picker keeps every format played, even while one is picked. Keyed
-  // on the list's text: the hook's object is new on every render.
+  // on the list's text: the hook's object is new on every render. The server
+  // sorts them as text (11-a-side first): by player count here (WORDS-GREEK-GAMES).
   const playedKey = format === null && season.status === 'ready' ? season.season.formats.join('|') : null;
   useEffect(() => {
-    if (playedKey !== null) setFormats(playedKey ? playedKey.split('|') : []);
+    if (playedKey !== null) setFormats(playedKey ? playedKey.split('|').sort(byFormatSize) : []);
   }, [playedKey]);
 
   // Share follows the player card: off for a minor or a player without a

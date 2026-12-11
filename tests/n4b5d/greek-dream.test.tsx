@@ -54,7 +54,7 @@ jest.mock('@/lib/dream-teams', () => ({
 
 const GREEK = /[Ͱ-Ͽ]/;
 const ENGLISH =
-  /\b(Dream team|Your \d|a-side|Try again|Team not found|Go back|No team yet|Build team|Share|Edit|Players|Formation|Auto-fill|Save|Sign in|Guess|Pick|Search|Show all|Hide keyboard|No players|Guessed|In team|Nationality|Position|Years active|Replace|Remove|Bench|empty|Dream teams|couldn’t|now|Until|Goalkeeper|Defender|Midfielder|Forward)\b/;
+  /\b(Dream team|Your \d|a-side|Try again|Team not found|Go back|No team yet|Build team|Share|Edit|Players|Formation|Auto-fill|Save|Sign in|Guess|Pick|Search|Show all|Hide keyboard|No players|Guessed|In team|Nationality|Position|Years active|Replace|Remove|Bench|empty|Dream teams|couldn’t|now|Until|Goalkeeper|Defender|Midfielder|Forward|Spain|Argentina|Brazil)\b/;
 
 type Node = { type: string; props: Record<string, unknown>; children: (Node | string)[] | null };
 function words(): string[] {
@@ -83,6 +83,7 @@ const valdes: Footballer = {
   id: 'Q1',
   name: 'Víctor Valdés',
   nationality: 'Spain',
+  countryCode: 'ES',
   position: 'GK',
   birthYear: 1982,
   activeFrom: 2002,
@@ -173,13 +174,33 @@ describe.each(CASES)('Dream Team in Greek, %s, %s', (scheme, _label, slider, pho
     );
     expect(await screen.findByText('Víctor Valdés')).toBeTruthy();
     expectGreekOnly(['Διάλεξε αλλαγή', 'Στην ομάδα', 'Διάλεξε', 'GK', '2002–σήμερα']);
-    expect(screen.getByLabelText('Víctor Valdés, Spain · GK · 2002–σήμερα · Στην ομάδα')).toBeTruthy();
+    expect(screen.getByLabelText('Víctor Valdés, Ισπανία · GK · 2002–σήμερα · Στην ομάδα')).toBeTruthy();
+  });
+
+  it('the search sheet: countries named in Greek from their codes (WORDS-GREEK-GAMES)', async () => {
+    const original = Intl.DisplayNames;
+    // @ts-expect-error: removed for this test, as on a phone that lacks it (Hermes on Android).
+    delete Intl.DisplayNames;
+    try {
+      mockSearch = {
+        data: [
+          { ...valdes, id: 'Q2', name: 'Lionel Messi', nationality: 'Argentina', countryCode: 'AR', position: 'FWD' },
+          { ...valdes, id: 'Q3', name: 'Ronaldinho', nationality: 'Brazil', countryCode: 'BR', position: 'MID' },
+        ],
+        error: null,
+      };
+      await show(<FootballerSearchSheet visible position={null} inTeam={[]} onPick={jest.fn()} onClose={jest.fn()} />, scheme, slider, phone);
+      expect(await screen.findByText('Lionel Messi')).toBeTruthy();
+      expectGreekOnly(['Αργεντινή', 'Βραζιλία']);
+    } finally {
+      Object.defineProperty(Intl, 'DisplayNames', { value: original, configurable: true, writable: true });
+    }
   });
 
   it('the footballer sheet: facts in Greek, Replace and Remove, the flag by nationality', async () => {
     await show(<FootballerSheet footballer={valdes} onClose={jest.fn()} onReplace={jest.fn()} onRemove={jest.fn()} />, scheme, slider, phone);
     expectGreekOnly(['Εθνικότητα', 'Θέση', 'Τέρμα', 'Χρόνια καριέρας', 'Αντικατάσταση', 'Αφαίρεση']);
-    expect(screen.getByLabelText('Εθνικότητα: Spain')).toBeTruthy();
+    expect(screen.getByLabelText('Εθνικότητα: Ισπανία')).toBeTruthy();
   });
 
   it('the profile’s row: heading, each format, and the error', async () => {

@@ -132,10 +132,26 @@ describe.each(CASES)('Team of the Week in Greek, %s, %s', (scheme, _label, slide
     expectGreek(['Απόκτησε Premium για να μπεις', 'Δες τα πακέτα', 'Αστέρι της εβδομάδας', 'Καμία διαθέσιμη επιλογή', 'Κοινοποίηση']);
     expect(screen.getByLabelText('Προηγούμενη εβδομάδα')).toBeTruthy();
     expect(screen.getByLabelText('Επόμενη εβδομάδα')).toBeTruthy();
-    expect(screen.getByLabelText('Περιοχή: Limassol')).toBeTruthy();
+    expect(screen.getByLabelText('Περιοχή: Λεμεσός')).toBeTruthy();
     expect(screen.getByText('Panos Alepis')).toBeTruthy();
     // N4b-5c: stats-api's week range, caption, kind, slot names and stat line.
     expectGreek(['16–22 Νοε', '7x7', 'αγώνες εκτός πρωταθλήματος', 'Γενική', 'Επίθεση', '4 Γκ · 1 Ασ', 'Τέρμα', 'Άμυνα', 'Κέντρο']);
+  });
+
+  it('the area in Greek: All Cyprus, a season, a division and a city; a typed name stays (WORDS-GREEK-GAMES)', async () => {
+    const areas: [Partial<TeamOfTheWeek>, string][] = [
+      [{ area: 'all', area_key: '', area_name: 'All Cyprus' }, 'Όλη η Κύπρος'],
+      [{ kind: 'league', area: 'league', area_key: 'l1', league_id: 'l1', area_name: 'Season 1' }, 'Σεζόν 1'],
+      [{ kind: 'league', area: 'league', area_key: 'l2', league_id: 'l2', area_name: 'Division 2' }, 'Κατηγορία 2'],
+      [{ area: 'city', area_key: 'limassol', area_name: 'Limassol' }, 'Λεμεσός'],
+      [{ kind: 'league', area: 'league', area_key: 'l3', league_id: 'l3', area_name: 'Kamares Winter League' }, 'Kamares Winter League'],
+    ];
+    for (const [over, shown] of areas) {
+      mockTeams = { status: 'ready', teams: [team(over)], reload: jest.fn() };
+      await show(view(), scheme, slider, phone);
+      expect(screen.getByLabelText(`Περιοχή: ${shown}`)).toBeTruthy();
+      expect(screen.getByTestId('totw-area')).toHaveTextContent(shown);
+    }
   });
 
   it('errors and empty weeks', async () => {

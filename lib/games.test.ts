@@ -15,8 +15,12 @@ import {
   fetchGamesYesterday,
   resetsText,
   streakText,
+  categoryText,
+  gameSubtitle,
+  gameTitle,
   type Clue,
 } from '@/lib/games';
+import { i18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: jest.fn() } }));
@@ -46,6 +50,64 @@ describe('clueText', () => {
   ];
   it.each(cases)('%j', (clue, expected) => {
     expect(clueText(clue)).toEqual(expected);
+  });
+});
+
+describe('countries in Greek, without Intl.DisplayNames (WORDS-GREEK-GAMES)', () => {
+  const original = Intl.DisplayNames;
+  beforeEach(async () => {
+    // @ts-expect-error: removed for this test, as on a phone that lacks it (Hermes on Android).
+    delete Intl.DisplayNames;
+    await i18n.changeLanguage('el');
+  });
+  afterEach(async () => {
+    Object.defineProperty(Intl, 'DisplayNames', { value: original, configurable: true, writable: true });
+    await i18n.changeLanguage('en');
+  });
+
+  it('clue 5 names the country from its code', () => {
+    expect(clueText({ kind: 'nationality', value: 'Germany', code: 'DE' }).value).toBe('Γερμανία');
+    expect(clueText({ kind: 'nationality', value: 'Uruguay', code: 'UY' }).value).toBe('Ουρουγουάη');
+    expect(clueText({ kind: 'nationality', value: 'Atlantis', code: 'ZZ' }).value).toBe('Atlantis');
+  });
+
+  it('a Grid nation header names the country from its code', () => {
+    expect(categoryText({ kind: 'nation', id: 'n1', name: 'Brazil', code: 'BR' })).toBe('Βραζιλία');
+    expect(categoryText({ kind: 'nation', id: 'n2', name: 'Croatia', code: null })).toBe('Croatia');
+    expect(categoryText({ kind: 'club', id: 'c1', name: 'Real Madrid Club de Fútbol', shortName: 'Real Madrid' })).toBe('Real Madrid');
+  });
+});
+
+describe('game names and lines in the language shown (WORDS-GREEK-GAMES)', () => {
+  const SERVER = [
+    { id: 'guess_player', title: 'Guess the player', subtitle: 'Five clues, one footballer' },
+    { id: 'career_path', title: 'Career path', subtitle: 'Clubs in order' },
+    { id: 'grid', title: 'Grid', subtitle: 'Club × nation 3×3' },
+    { id: 'quiz', title: 'Quiz', subtitle: 'Ten questions, four options' },
+  ];
+  afterEach(() => i18n.changeLanguage('en'));
+
+  it('English: word for word the server’s', () => {
+    expect(SERVER.map(gameTitle)).toEqual(SERVER.map((g) => g.title));
+    expect(SERVER.map(gameSubtitle)).toEqual(SERVER.map((g) => g.subtitle));
+  });
+
+  it('Greek: from the words files, by game id', async () => {
+    await i18n.changeLanguage('el');
+    expect(SERVER.map(gameTitle)).toEqual(['Μάντεψε το όνομα', 'Καριέρα', 'Πλέγμα', 'Κουίζ']);
+    expect(SERVER.map(gameSubtitle)).toEqual([
+      'Πέντε στοιχεία, ένα όνομα',
+      'Οι ομάδες με τη σειρά',
+      '3×3: ομάδα και χώρα',
+      'Δέκα ερωτήσεις, τέσσερις επιλογές',
+    ]);
+  });
+
+  it('a game the app doesn’t know yet: the server’s words', async () => {
+    await i18n.changeLanguage('el');
+    const next = { id: 'penalties', title: 'Penalties', subtitle: 'Five kicks' };
+    expect(gameTitle(next)).toBe('Penalties');
+    expect(gameSubtitle(next)).toBe('Five kicks');
   });
 });
 

@@ -7,6 +7,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { type Footballer, positionName, yearsActive } from '@/lib/dream-teams';
+import { countryText } from '@/lib/flags';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
@@ -25,7 +26,7 @@ export function FootballerSheet({ footballer, onClose, onReplace, onRemove }: Fo
   // [id, label, value]: the id (never the words) says where the flag goes.
   const rows: [string, string, string | null][] = footballer
     ? [
-        ['nationality', t('games.clues.nationality'), footballer.nationality],
+        ['nationality', t('games.clues.nationality'), countryText(footballer.nationality, footballer.countryCode)],
         ['position', t('games.clues.position'), positionName(footballer.position)],
         ['active', t('games.clues.active'), years],
       ]

@@ -4,7 +4,7 @@
 import * as RECT_SET from 'country-flag-icons/string/3x2';
 import * as SQUARE_SET from 'country-flag-icons/string/1x1';
 
-import { flagName, flagSvg, normalizeFlagCode } from '@/lib/flags';
+import { countryText, flagName, flagSvg, normalizeFlagCode } from '@/lib/flags';
 import { i18n } from '@/lib/i18n';
 
 const SQUARE: Record<string, string> = SQUARE_SET;
@@ -146,5 +146,36 @@ describe('flagName on a Greek phone', () => {
   it('a country Intl knows: its Greek name', () => {
     expect(['Κύπρος', 'CY']).toContain(flagName('cy'));
     expect(flagName('gr')).not.toBe('Greece');
+  });
+});
+
+describe('countryText (a footballer’s nationality, WORDS-GREEK-GAMES)', () => {
+  const original = Intl.DisplayNames;
+  afterEach(async () => {
+    Object.defineProperty(Intl, 'DisplayNames', { value: original, configurable: true, writable: true });
+    await i18n.changeLanguage('en');
+  });
+
+  it('names the country in the language shown, from its code', async () => {
+    expect(countryText('Argentina', 'AR')).toBe('Argentina');
+    await i18n.changeLanguage('el');
+    expect(countryText('Argentina', 'AR')).toBe('Αργεντινή');
+    expect(countryText('England', 'GB-ENG')).toBe('Αγγλία');
+  });
+
+  it('works without Intl.DisplayNames (Hermes on Android)', async () => {
+    // @ts-expect-error: removed for this test, as on a phone that lacks it.
+    delete Intl.DisplayNames;
+    await i18n.changeLanguage('el');
+    expect(['DE', 'AR', 'BR'].map((code) => countryText('x', code))).toEqual(['Γερμανία', 'Αργεντινή', 'Βραζιλία']);
+  });
+
+  it('no code, or one lib/flags doesn’t know: the server’s name; nothing at all: null', async () => {
+    await i18n.changeLanguage('el');
+    expect(countryText('Atlantis', 'ZZ')).toBe('Atlantis');
+    expect(countryText('France', null)).toBe('France');
+    expect(countryText('France', undefined)).toBe('France');
+    expect(countryText(null, null)).toBeNull();
+    expect(countryText(null, 'FR')).toBe('Γαλλία');
   });
 });

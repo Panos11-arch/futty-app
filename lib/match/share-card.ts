@@ -10,6 +10,7 @@
 import genMatrix from 'react-native-qrcode-svg/src/genMatrix';
 import transformMatrixIntoPath from 'react-native-qrcode-svg/src/transformMatrixIntoPath';
 
+import { totwAreaText } from '@/lib/match/area-name';
 import { formatMatchWhen } from '@/lib/match/format';
 import type { MatchLog } from '@/lib/match/log-score';
 import { playedMatch, playerName, sideOf, type MatchPage } from '@/lib/match/page';
@@ -134,7 +135,7 @@ export function totwTeamCardData(team: TotwTeam | null, players: TotwPlayer[]): 
   if (!team || players.length === 0) return null;
   const sorted = [...players].sort((x, y) => x.sort - y.sort);
   const rows = SLOT_ORDER.map((slot) => sorted.filter((p) => p.slot === slot).map((p) => p.name)).filter((r) => r.length > 0);
-  return { format: team.format, week: weekRangeLabel(team.week_start), area: team.area_name, venueId: venueOf(team), rows };
+  return { format: team.format, week: weekRangeLabel(team.week_start), area: totwAreaText(team), venueId: venueOf(team), rows };
 }
 
 export type TotwPlayerCardData = { name: string; format: string; week: string; area: string; venueId: string | null };
@@ -144,5 +145,5 @@ export function totwPlayerCardData(team: TotwTeam | null, players: TotwPlayer[],
   if (!team || !viewerId) return null;
   const me = players.find((p) => p.profile_id === viewerId);
   if (!me) return null;
-  return { name: me.name, format: team.format, week: weekRangeLabel(team.week_start), area: team.area_name, venueId: venueOf(team) };
+  return { name: me.name, format: team.format, week: weekRangeLabel(team.week_start), area: totwAreaText(team), venueId: venueOf(team) };
 }

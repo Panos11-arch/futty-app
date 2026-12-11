@@ -30,7 +30,7 @@ import { Text } from '@/components/ui/text';
 import { controlSize, space } from '@/constants/futty-theme';
 import { useAdsLive } from '@/lib/ads';
 import { normalizeFlagCode } from '@/lib/flags';
-import { GAME_ROUTES, premiumPlusLine, resetsText, type YesterdayAnswer } from '@/lib/games';
+import { GAME_ROUTES, gameTitle, premiumPlusLine, resetsText, type YesterdayAnswer } from '@/lib/games';
 import { t, useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useGamesHub } from '@/lib/use-games';
@@ -159,7 +159,7 @@ function FuttyGamesScreenContent() {
                     : undefined
                 }
                 title={row.answer.name}
-                subtitle={row.title}
+                subtitle={gameTitle({ id: row.gameId, title: row.title })}
                 trailing={
                   <View>
                     <StatusPill label={yesterdayHow(row)} tone={yesterdayTone(row)} />

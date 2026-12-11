@@ -4,6 +4,7 @@
 // three. Everything here mirrors the server (supabase/migrations/
 // 20261128191628_match_s21_dream_teams.sql), which checks it all again; the
 // app never sends anything the server trusts.
+import { countryText } from '@/lib/flags';
 import { t } from '@/lib/i18n';
 import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { supabase } from '@/lib/supabase';
@@ -251,7 +252,7 @@ export function yearsActive(from: number | null, to: number | null): string | nu
 }
 
 export function footballerLine(f: Footballer): string {
-  return [f.nationality, positionCode(f.position), yearsActive(f.activeFrom, f.activeTo)].filter(Boolean).join(' · ');
+  return [countryText(f.nationality, f.countryCode), positionCode(f.position), yearsActive(f.activeFrom, f.activeTo)].filter(Boolean).join(' · ');
 }
 
 export function dreamTeamLink(username: string, format: DreamFormat): string {

@@ -30,6 +30,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { hairline, radius, space } from '@/constants/futty-theme';
+import { totwAreaText } from '@/lib/match/area-name';
 import {
   areaOptions,
   cityKey,
@@ -269,8 +270,8 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
               />
               <PickerButton
                 testID="totw-area"
-                label={shown.area_name}
-                accessibilityLabel={t('games.totw.areaPicker', { area: shown.area_name })}
+                label={totwAreaText(shown)}
+                accessibilityLabel={t('games.totw.areaPicker', { area: totwAreaText(shown) })}
                 onPress={() => setPicker('area')}
               />
             </View>
@@ -302,7 +303,7 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
                 <OptionRow
                   key={option.id}
                   testID={`totw-area-option-${option.id}`}
-                  label={option.area_name}
+                  label={totwAreaText(option)}
                   selected={sameScope(option, shown)}
                   onPress={() => chooseArea(option)}
                 />

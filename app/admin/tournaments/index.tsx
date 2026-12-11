@@ -13,9 +13,17 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ListRow } from '@/components/ui/list-row';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { space } from '@/constants/futty-theme';
-import { teamsCountLabel, tournamentDates, tournamentStatusLabel } from '@/lib/match/tournament-api';
+import { teamsCountLabel, tournamentDates, tournamentStatusLabel, type TournamentHeader } from '@/lib/match/tournament-api';
 import { useTournaments } from '@/lib/match/use-tournament';
 import { makeStyles } from '@/lib/theme';
+
+/** Status · dates · teams. Without dates the dates part would say "Coming
+ *  soon" again (tournamentDates), so it is left out: the status says it once
+ *  (WORDS-GREEK-GAMES, phone test 11 December). */
+function adminTournamentLine(item: TournamentHeader): string {
+  const parts = [tournamentStatusLabel(item), ...(item.startDate ? [tournamentDates(item)] : []), teamsCountLabel(item)];
+  return parts.join(' · ');
+}
 
 export default function AdminTournamentsScreen() {
   const styles = useStyles();
@@ -62,7 +70,7 @@ export default function AdminTournamentsScreen() {
               <ListRow
                 testID={`admin-tournament-${item.id}`}
                 title={item.name}
-                subtitle={`${tournamentStatusLabel(item)} · ${tournamentDates(item)} · ${teamsCountLabel(item)}`}
+                subtitle={adminTournamentLine(item)}
                 chevron
                 onPress={() => router.push({ pathname: '/admin/tournaments/[id]', params: { id: item.id } })}
               />

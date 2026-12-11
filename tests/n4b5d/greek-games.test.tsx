@@ -2,9 +2,10 @@
 // player, Career path, Grid, Quiz, the Grid for two and the leaderboard.
 // Greek words present, no English left (only names), light and dark, at
 // 100% and 200% (the app's slider and the phone's text size), and nothing
-// cut. The game titles and subtitles come from the server (N4c), so these
-// fixtures give them in Greek; names stay as they are. English is pinned by
-// tests/games/*.
+// cut. The server's games table is English only: the fixtures send its words
+// and the app names the games from the words files (WORDS-GREEK-GAMES), as it
+// names footballers' countries from their codes. Names stay as they are.
+// English is pinned by tests/games/*.
 import { screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 
@@ -80,7 +81,7 @@ jest.mock('@/lib/use-grid-duo', () => ({ useGridDuo: () => mockDuo }));
 const GREEK = /[Ͱ-Ͽ]/;
 /** The English these screens used to show (names and the server's text aside). */
 const ENGLISH =
-  /\b(Try again|Play|Continue|Done|Watch|Streak|Resets|lives|Clue|Club|Next|Guess|Wrong|Out of lives|Got it|Show answer|Go to games|Full grid|Quiz|Question|Answers|Right|Grid|Level|Your mark|Player|Start game|Leaderboard|All games|Today|This week|No scores|Friends|Yesterday|Premium Plus: unlimited|Missed|seconds|empty|Period|See all|Position|Years active|Nationality|Midfielder|Goalkeeper|Forward|Defender)\b/;
+  /\b(Try again|Play|Continue|Done|Watch|Streak|Resets|lives|Clue|Club|Next|Guess|Wrong|Out of lives|Got it|Show answer|Go to games|Full grid|Quiz|Question|Answers|Right|Grid|Level|Your mark|Player|Start game|Leaderboard|All games|Today|This week|No scores|Friends|Yesterday|Premium Plus: unlimited|Missed|seconds|empty|Period|See all|Position|Years active|Nationality|Midfielder|Goalkeeper|Forward|Defender|Guess the player|Career path|Five clues|footballer|Clubs in order|nation|Ten questions|options|Spain|Germany|Argentina|Brazil)\b/;
 
 type Node = { type: string; props: Record<string, unknown>; children: (Node | string)[] | null };
 
@@ -118,9 +119,18 @@ function cutGreek(): string[] {
  *  measured below to be no wider than the English it replaces, or a name. */
 const ONE_LINE_OK = /^(Φίλοι|Άτομο [12]|Εσύ|Η\/Υ|Σειρά σου|\d+δ|Λάθος: .+|Ήδη χρησιμοποιήθηκε: .+|Τέλος χρόνου|Ο υπολογιστής αστόχησε|.+ \(εσύ\))$/;
 
-/** The server's game titles and subtitles (Greek in these fixtures; N4c's):
- *  the game card keeps them to one line at 100%, as before this step. */
-const SERVER_TEXT = new Set(['Μάντεψε το όνομα', 'Καριέρα', 'Κουίζ', 'Έξι στοιχεία, ένας παίκτης']);
+/** The game titles and subtitles (words files, by game id): the game card
+ *  keeps them to one line at 100%, as before this step. */
+const SERVER_TEXT = new Set([
+  'Μάντεψε το όνομα',
+  'Καριέρα',
+  'Πλέγμα',
+  'Κουίζ',
+  'Πέντε στοιχεία, ένα όνομα',
+  'Οι ομάδες με τη σειρά',
+  '3×3: ομάδα και χώρα',
+  'Δέκα ερωτήσεις, τέσσερις επιλογές',
+]);
 
 function expectGreekOnly(present: string[]) {
   // Two-line limits (pills, hero titles) wrap; a one-line Greek word is one we measured.
@@ -135,6 +145,7 @@ const footballer = (id: string, name: string, over: Partial<Footballer> = {}): F
   id,
   name,
   nationality: 'Spain',
+  countryCode: 'ES',
   position: 'MID',
   birthYear: 1980,
   activeFrom: 1998,
@@ -143,10 +154,18 @@ const footballer = (id: string, name: string, over: Partial<Footballer> = {}): F
   ...over,
 });
 
-const summary = (id: string, title: string, over: Partial<GameSummary> = {}): GameSummary => ({
+/** The server's English, as its games table holds it. */
+const SERVER: Record<string, [string, string]> = {
+  guess_player: ['Guess the player', 'Five clues, one footballer'],
+  career_path: ['Career path', 'Clubs in order'],
+  grid: ['Grid', 'Club × nation 3×3'],
+  quiz: ['Quiz', 'Ten questions, four options'],
+};
+
+const summary = (id: string, over: Partial<GameSummary> = {}): GameSummary => ({
   id,
-  title,
-  subtitle: 'Έξι στοιχεία, ένας παίκτης',
+  title: SERVER[id][0],
+  subtitle: SERVER[id][1],
   available: true,
   status: 'play',
   livesLeft: 3,
@@ -161,9 +180,10 @@ const today = (over: Partial<GamesToday> = {}): GamesToday => ({
   streak: 6,
   playedToday: false,
   games: [
-    summary('guess_player', 'Μάντεψε το όνομα'),
-    summary('career_path', 'Καριέρα', { status: 'playing', livesLeft: 2 }),
-    summary('quiz', 'Κουίζ', { status: 'won' }),
+    summary('guess_player'),
+    summary('career_path', { status: 'playing', livesLeft: 2 }),
+    summary('grid'),
+    summary('quiz', { status: 'won' }),
   ],
   ...over,
 });
@@ -175,7 +195,7 @@ const play = (over: Partial<GamePlay> = {}): GamePlay => ({
   clues: [
     { kind: 'position', value: 'MID' },
     { kind: 'active', value: { from: 1998, to: null } },
-    { kind: 'nationality', value: 'Spain' },
+    { kind: 'nationality', value: 'Germany', code: 'DE' },
   ],
   cluesShown: 3,
   cluesTotal: 6,
@@ -226,12 +246,20 @@ describe.each(CASES)('Futty Games in Greek, %s, %s', (scheme, _label, slider, ph
       status: 'ready',
       today: today(),
       yesterday: [
-        { gameId: 'guess_player', title: 'Μάντεψε το όνομα', day: '2026-12-09', answer: footballer('a', 'Xavi Hernández'), yourStatus: 'lost' },
+        { gameId: 'guess_player', title: 'Guess the player', day: '2026-12-09', answer: footballer('a', 'Xavi Hernández'), yourStatus: 'lost' },
       ],
     };
     mockBoard = { status: 'ready', board: { gameId: null, period: 'day', scope: 'friends', from: '', to: '', rows: [row({ isMe: true })] } };
     await at(<FuttyGamesScreen />, scheme, slider, phone);
     expectGreekOnly([
+      'Μάντεψε το όνομα',
+      'Πέντε στοιχεία, ένα όνομα',
+      'Καριέρα',
+      'Οι ομάδες με τη σειρά',
+      'Πλέγμα',
+      '3×3: ομάδα και χώρα',
+      'Κουίζ',
+      'Δέκα ερωτήσεις, τέσσερις επιλογές',
       'Σερί 6 μέρες',
       'Ανανέωση στις 00:00',
       'Παίξε',
@@ -260,7 +288,7 @@ describe.each(CASES)('Futty Games in Greek, %s, %s', (scheme, _label, slider, ph
   it('Guess the player while playing: clues, wrong guesses, next clue and Guess', async () => {
     await at(<GuessThePlayerScreen />, scheme, slider, phone);
     expect(mockTitles).toContain('Μάντεψε το όνομα');
-    expectGreekOnly(['Θέση', 'Κέντρο', 'Χρόνια καριέρας', '1998–σήμερα', 'Εθνικότητα', 'Λάθος μαντεψιές', 'Επόμενο στοιχείο', 'Μάντεψε']);
+    expectGreekOnly(['Θέση', 'Κέντρο', 'Χρόνια καριέρας', '1998–σήμερα', 'Εθνικότητα', 'Γερμανία', 'Λάθος μαντεψιές', 'Επόμενο στοιχείο', 'Μάντεψε']);
   });
 
   it('Guess the player, found: the answer and Go to games', async () => {

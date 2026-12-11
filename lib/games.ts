@@ -8,7 +8,7 @@
 // it returns and never sends a time, a result or a life count.
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { type Footballer, type Position, positionCode, positionName, yearsActive } from '@/lib/dream-teams';
-import { flagName, normalizeFlagCode } from '@/lib/flags';
+import { countryText } from '@/lib/flags';
 import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { dateFormat, tCount } from '@/lib/i18n/format';
@@ -135,6 +135,27 @@ export const GUESS_PLAYER = 'guess_player';
 export const CAREER_PATH = 'career_path';
 export const GRID = 'grid';
 export const QUIZ = 'quiz';
+/** Each game's name and line in the words files: the server's games table
+ *  holds English only (WORDS-GREEK-GAMES). */
+const GAME_WORDS: Record<string, { title: string; subtitle: string }> = {
+  [GUESS_PLAYER]: { title: 'games.guessPlayer.title', subtitle: 'games.guessPlayer.subtitle' },
+  [CAREER_PATH]: { title: 'games.career.title', subtitle: 'games.career.subtitle' },
+  [GRID]: { title: 'games.grid.title', subtitle: 'games.grid.subtitle' },
+  [QUIZ]: { title: 'games.quiz.title', subtitle: 'games.quiz.subtitle' },
+};
+
+/** The game's name in the language shown; the server's for a game the app doesn't know yet. */
+export function gameTitle(game: { id: string; title: string }): string {
+  const words = GAME_WORDS[game.id];
+  return words ? t(words.title) : game.title;
+}
+
+/** The game's one line ("Five clues, one footballer"), as gameTitle. */
+export function gameSubtitle(game: { id: string; subtitle: string }): string {
+  const words = GAME_WORDS[game.id];
+  return words ? t(words.subtitle) : game.subtitle;
+}
+
 /** Futty Games v2: the Grid for two (not a daily game; never on the leaderboard). */
 export const GRID_DUO_ROUTE = '/games/grid-duo';
 
@@ -150,14 +171,9 @@ export const GAME_ROUTES: Record<string, GameRoute> = {
 
 const POSITION_IDS = new Set<string>(['GK', 'DEF', 'MID', 'FWD']);
 
-/** The nationality in the language shown now: the words files, then the
- *  phone's Intl; without either (Hermes on Android has no
- *  Intl.DisplayNames), the server's English name, never the bare code. */
+/** The nationality in the language shown now (lib/flags countryText). */
 function nationalityText(name: string, code: string | null | undefined): string {
-  const known = normalizeFlagCode(code);
-  if (!known) return name;
-  const shown = flagName(known);
-  return shown === known ? name : shown;
+  return countryText(name, code) ?? name;
 }
 
 /** A clue's label and value. Flag colours (old puzzles only) have no value. */
@@ -190,7 +206,7 @@ export function clueCountText(gameId: string, shown: number, total: number): str
 export function categoryText(category: GridCategory): string {
   if (category.kind === 'position') return POSITION_IDS.has(category.id) ? positionName(category.id as Position) : category.name;
   if (category.kind === 'club') return category.shortName ?? category.name;
-  return category.name;
+  return countryText(category.name, category.code) ?? category.name;
 }
 
 /** A Grid header's label (SofaScore-style): a position short (GK, DEF, MID,
