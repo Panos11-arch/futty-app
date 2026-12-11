@@ -13,7 +13,7 @@ export default function PrivacyPolicyScreen() {
 
 function PrivacyPolicyEn() {
   return (
-    <DocScreen updated="November 2026">
+    <DocScreen updated="December 2026">
       <DocParagraph>
         Futty (&quot;the app&quot;, &quot;we&quot;, &quot;us&quot;) is a pitch-booking and
         5-a-side-to-11-a-side football community app for Cyprus. This page explains what
@@ -34,6 +34,10 @@ function PrivacyPolicyEn() {
       <DocBullet>
         City, gender, position, preferred foot, bio (optional): shown on your player profile so
         teammates and opponents know who they&apos;re playing with.
+      </DocBullet>
+      <DocBullet>
+        Language: your choice in Settings is kept on your phone only. The language the app uses is
+        saved on your profile, so emails and notifications come in that language.
       </DocBullet>
 
       <DocHeading>Information created by using the app</DocHeading>
@@ -91,12 +95,18 @@ function PrivacyPolicyEn() {
       <DocBullet>
         Levels, season stats, leaderboards and team of the week are seen by everyone signed in.
       </DocBullet>
+      <DocBullet>
+        Awards lists (the Golden Boot, and Player and Team of the tournament or season) are seen by
+        everyone signed in, and show whether each player has Premium: a player without it is marked
+        &quot;No Premium&quot;.
+      </DocBullet>
       <DocBullet>Your answers to the level questions are seen only by you.</DocBullet>
 
       <DocHeading>What venues see</DocHeading>
       <DocParagraph>A venue&apos;s staff see, for their own venue only:</DocParagraph>
       <DocBullet>your bookings at that venue, and the players in them;</DocBullet>
       <DocBullet>what you paid at that venue and how;</DocBullet>
+      <DocBullet>your food and drink orders at that venue;</DocBullet>
       <DocBullet>anything you owe that venue;</DocBullet>
       <DocBullet>
         whether you checked in, and how many times you held a spot and didn&apos;t show up.
@@ -165,8 +175,8 @@ function PrivacyPolicyEn() {
 
       <DocHeading>Payments</DocHeading>
       <DocParagraph>
-        Futty Premium (personal and team) is bought through Apple&apos;s App Store. Pitch bookings
-        are paid by card through Stripe. In both cases the payment provider handles your card
+        Futty Premium is bought through Apple&apos;s App Store. Pitch bookings, La Rouleta and food
+        and drink orders from a venue&apos;s menu are paid by card through Stripe. In both cases the payment provider handles your card
         details; Futty never sees or stores your full card number. We keep a record of what you
         paid for, how much, and its status (held, charged, refunded).
       </DocParagraph>
@@ -293,7 +303,7 @@ function PrivacyPolicyEn() {
 /** The Greek policy. Same sections, in the same order, as the English. */
 function PrivacyPolicyEl() {
   return (
-    <DocScreen updated="Νοέμβριος 2026" updatedLabel="Τελευταία ενημέρωση">
+    <DocScreen updated="Δεκέμβριος 2026" updatedLabel="Τελευταία ενημέρωση">
       <DocParagraph>
         Το Futty («η εφαρμογή», «εμείς») είναι εφαρμογή για κρατήσεις γηπέδων και κοινότητα
         ποδοσφαίρου, από 5x5 έως 11x11, στην Κύπρο. Αυτή η σελίδα εξηγεί ποιες πληροφορίες
@@ -317,6 +327,11 @@ function PrivacyPolicyEl() {
       <DocBullet>
         Πόλη, φύλο, θέση, πόδι, βιογραφικό (προαιρετικά): εμφανίζονται στο προφίλ σας, ώστε
         συμπαίκτες και αντίπαλοι να ξέρουν με ποιον παίζουν.
+      </DocBullet>
+      <DocBullet>
+        Γλώσσα: η επιλογή σας στις Ρυθμίσεις κρατιέται μόνο στο κινητό σας. Η γλώσσα που
+        χρησιμοποιεί η εφαρμογή αποθηκεύεται στο προφίλ σας, ώστε τα email και οι ειδοποιήσεις να
+        έρχονται σε αυτή τη γλώσσα.
       </DocBullet>
 
       <DocHeading>Πληροφορίες που δημιουργούνται όταν χρησιμοποιείτε την εφαρμογή</DocHeading>
@@ -385,12 +400,18 @@ function PrivacyPolicyEl() {
         Τα επίπεδα, τα στατιστικά σεζόν, τις κατατάξεις και την ομάδα της εβδομάδας τα βλέπουν όλοι
         οι συνδεδεμένοι χρήστες.
       </DocBullet>
+      <DocBullet>
+        Τις λίστες των βραβείων (Χρυσό παπούτσι, Αστέρι και Ομάδα του τουρνουά ή της σεζόν) τις
+        βλέπουν όλοι οι συνδεδεμένοι χρήστες, και δείχνουν αν κάθε μέλος έχει Premium: όποιο δεν
+        έχει σημειώνεται «Χωρίς Premium».
+      </DocBullet>
       <DocBullet>Τις απαντήσεις σας στις ερωτήσεις επιπέδου τις βλέπετε μόνο εσείς.</DocBullet>
 
       <DocHeading>Τι βλέπουν τα γήπεδα</DocHeading>
       <DocParagraph>Το προσωπικό ενός γηπέδου βλέπει, μόνο για το δικό του γήπεδο:</DocParagraph>
       <DocBullet>τις κρατήσεις σας σε αυτό το γήπεδο και τους παίκτες τους·</DocBullet>
       <DocBullet>τι πληρώσατε σε αυτό το γήπεδο και πώς·</DocBullet>
+      <DocBullet>τις παραγγελίες φαγητού και ποτού σας σε αυτό το γήπεδο·</DocBullet>
       <DocBullet>ό,τι οφείλετε σε αυτό το γήπεδο·</DocBullet>
       <DocBullet>
         αν κάνατε check-in, και πόσες φορές είχατε θέση σε κράτηση και δεν εμφανιστήκατε.
@@ -468,8 +489,9 @@ function PrivacyPolicyEl() {
 
       <DocHeading>Πληρωμές</DocHeading>
       <DocParagraph>
-        Το Futty Premium (προσωπικό και ομάδας) αγοράζεται μέσω του App Store της Apple. Οι
-        κρατήσεις γηπέδων πληρώνονται με κάρτα μέσω της Stripe. Και στις δύο περιπτώσεις τα
+        Το Futty Premium αγοράζεται μέσω του App Store της Apple. Οι κρατήσεις γηπέδων, τα La
+        Rouleta και οι παραγγελίες φαγητού και ποτού από το μενού ενός γηπέδου πληρώνονται με κάρτα
+        μέσω της Stripe. Και στις δύο περιπτώσεις τα
         στοιχεία της κάρτας σας τα χειρίζεται ο πάροχος πληρωμών· το Futty δεν βλέπει και δεν
         αποθηκεύει ποτέ ολόκληρο τον αριθμό της κάρτας σας. Κρατάμε αρχείο για το τι πληρώσατε,
         πόσα, και σε τι κατάσταση είναι η πληρωμή (δεσμευμένη, χρεωμένη, επιστραμμένη).

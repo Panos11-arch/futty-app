@@ -86,6 +86,10 @@ describe('parseRules', () => {
     expect(parseRules({ ...SPEC_RULES, refund_cutoff_hours: undefined })).toBeNull();
     // LR-FIX: La Rouleta's hold lead is a rule like any other.
     expect(parseRules({ ...SPEC_RULES, rouleta_hold_lead_days: undefined })).toBeNull();
+    // Terms (Panos, 11 December): La Rouleta's sign-up deadline and warning too.
+    expect(parseRules({ ...SPEC_RULES, rouleta_signup_close_hours: undefined })).toBeNull();
+    expect(parseRules({ ...SPEC_RULES, rouleta_warning_minutes: 30.5 })).toBeNull();
+    expect([SPEC_RULES.rouleta_signup_close_hours, SPEC_RULES.rouleta_warning_minutes]).toEqual([24, 30]);
     // P1a: the cutoffs a venue may choose are a list of whole hours.
     expect(parseRules({ ...SPEC_RULES, refund_cutoff_choices: [] })).toBeNull();
     expect(parseRules({ ...SPEC_RULES, refund_cutoff_choices: [6, 12.5] })).toBeNull();
