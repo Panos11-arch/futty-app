@@ -12,6 +12,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { PitchRow } from '@/components/booking/checkout-choice';
 import { Banner, Chip, ListRow, SectionHeader, SegmentedControl, SkeletonBlock, Text } from '@/components/ui';
 import { DISABLED_OPACITY, MIN_TOUCH } from '@/components/ui/foundation';
+import { IconCircle } from '@/components/venue/icon-circle';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
@@ -233,7 +234,7 @@ function LaRouletaRow({ onPress }: { onPress: () => void }) {
       variant="pill"
       title={t('laRouleta.entry')}
       subtitle={t('laRouleta.entryHint')}
-      leading={{ icon: 'trophy' }}
+      leading={{ circle: <IconCircle icon="trophy" tone="events" testID="venue-la-rouleta-icon" /> }}
       chevron
       onPress={onPress}
       testID="venue-la-rouleta"

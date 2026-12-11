@@ -64,7 +64,7 @@ import { WalkInSheet } from '@/components/venue/walk-in-sheet';
 import { WeatherNudgesList } from '@/components/venue/weather-nudges';
 import { InsightsCard } from '@/components/venue/insights-card';
 import { VenueReviewsCard } from '@/components/venue/venue-reviews-card';
-import { FactPill, FactRow, NightHero, VenueCircle } from '@/components/venue/venue-parts';
+import { FactPill, FactRow, IconCircle, NightHero, VenueCircle } from '@/components/venue/venue-parts';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import type { CancellationQuote } from '@/lib/booking-actions';
@@ -151,7 +151,8 @@ const SETUP = [
     icon: 'creditcard.fill',
     pathname: '/venue-prices',
   },
-  { label: 'venueToday.dashboard.setup.pitches', icon: 'sportscourt.fill', pathname: '/venue-pitches' },
+  // 9D, Futty Night (spec 15 section 0.2.1): the pitches feature colour.
+  { label: 'venueToday.dashboard.setup.pitches', icon: 'sportscourt.fill', tone: 'pitches', pathname: '/venue-pitches' },
   { label: 'venueToday.dashboard.setup.photos', icon: 'photo', pathname: '/venue-photos' },
   { label: 'venueToday.dashboard.setup.amenities', icon: 'checkmark.circle.fill', pathname: '/venue-amenities' },
   { label: 'venueToday.dashboard.setup.contact', icon: 'phone.fill', pathname: '/venue-contact' },
@@ -670,7 +671,11 @@ export default function VenueDashboardScreen() {
                   key={row.pathname}
                   title={t(row.label)}
                   subtitle={'subtitle' in row ? t(row.subtitle) : undefined}
-                  leading={{ icon: row.icon }}
+                  leading={
+                    'tone' in row
+                      ? { circle: <IconCircle icon={row.icon} tone={row.tone} testID={`venue-setup-${row.pathname.replace('/venue-', '')}-icon`} /> }
+                      : { icon: row.icon }
+                  }
                   chevron
                   onPress={() => router.push({ pathname: row.pathname, params: { venueId: venue.id } })}
                 />

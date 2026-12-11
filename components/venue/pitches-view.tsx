@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { Banner, EmptyState, IconButton, ListRow, SectionHeader } from '@/components/ui';
 import { CombinationSheet } from '@/components/venue/combination-sheet';
+import { IconCircle } from '@/components/venue/icon-circle';
 import { PitchSheet } from '@/components/venue/pitch-sheet';
 import { SetupFrame } from '@/components/venue/setup-parts';
 import { t, useTranslation } from '@/lib/i18n';
@@ -78,7 +79,7 @@ export function PitchesView({ venueId }: { venueId: string }) {
                 testID={`pitch-${p.id}`}
                 title={p.name}
                 subtitle={pitchLine(p)}
-                leading={{ icon: 'sportscourt.fill' }}
+                leading={{ circle: <IconCircle icon="sportscourt.fill" tone="pitches" testID={`pitch-${p.id}-icon`} /> }}
                 chevron
                 onPress={() => setEditing(p.id)}
               />

@@ -52,7 +52,7 @@ export function VenueFacilitiesTab({ data, photoUrls }: { data: VenuePageData; p
         <SectionCard title={t('venueToday.dashboard.setup.pitches')}>
           {data.pitches.map((p) => (
             <View key={p.id} testID={`venue-pitch-${p.id}`} style={styles.pitch} accessible accessibilityLabel={t('venuePage.facilities.pitchLabel', { name: p.name, line: pitchLine(p) })}>
-              <IconCircle icon="sportscourt.fill" />
+              <IconCircle icon="sportscourt.fill" tone="pitches" testID={`venue-pitch-${p.id}-icon`} />
               <View style={styles.flex}>
                 <Text variant="body">{p.name}</Text>
                 <Text variant="callout" tone="inkMuted">

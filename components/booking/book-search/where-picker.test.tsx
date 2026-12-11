@@ -8,9 +8,13 @@ jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 47, right: 0, bottom: 34, left: 0 }),
 }));
-jest.mock('@/components/ui/icon-symbol', () =>
-  jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
-);
+// The icon as a Text carrying its colour, so a test can read which token it uses (9D).
+jest.mock('@/components/ui/icon-symbol', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    IconSymbol: ({ name, color }: { name: string; color?: string }) => <Text testID={`icon-${name}`} style={{ color }} />,
+  };
+});
 
 const venues = [
   { id: 'v1', name: 'Kamares Sports Centre', city: 'Limassol (Kamares)' },
@@ -144,5 +148,40 @@ describe('WherePicker: coming soon', () => {
     await renderPicker();
     await fireEvent.changeText(screen.getByTestId('book-where-input'), 'alpha');
     expect(screen.getByText('No venues found')).toBeTruthy();
+  });
+});
+
+// 9D, Futty Night (spec 15 section 0.2.1): a venue's small pitch icon wears
+// featurePitches. Towns stay neutral; a coming-soon venue stays muted, as it
+// can't be chosen (my call).
+describe('WherePicker: Futty Night feature colours (9D)', () => {
+  const { withTheme } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  const { lightPalette, darkPalette } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+  const iconColour = (row: string, icon: string) =>
+    StyleSheet.flatten(within(within(screen.getByTestId(row)).getByTestId('list-row-leading-icon')).getByTestId(icon).props.style).color;
+
+  it.each([
+    ['light', lightPalette],
+    ['dark', darkPalette],
+  ] as const)('%s: venue rows have a featurePitches icon; towns and coming-soon venues do not', async (appearance, palette) => {
+    const picker = (
+      <WherePicker
+        visible
+        onClose={jest.fn()}
+        towns={['Limassol', 'Nicosia']}
+        venues={venues}
+        recents={[]}
+        onPick={jest.fn()}
+        onMissingVenue={jest.fn()}
+        comingSoon={[{ id: 's2', name: 'Campo Nuevo Two', city: 'Nicosia' }]}
+      />
+    );
+    await render(withTheme(picker, { appearance }));
+    await fireEvent.changeText(screen.getByTestId('book-where-input'), 'campo');
+    expect(iconColour('book-where-venue-v2', 'icon-sportscourt.fill')).toBe(palette.featurePitches);
+    expect(iconColour('book-where-soon-s2', 'icon-sportscourt.fill')).toBe(palette.inkMuted);
+
+    await fireEvent.changeText(screen.getByTestId('book-where-input'), 'lim');
+    expect(iconColour('book-where-town-Limassol', 'icon-mappin.and.ellipse')).toBe(palette.inkMuted);
   });
 });

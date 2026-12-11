@@ -9,7 +9,8 @@ import { FlatList, Modal, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, IconButton, ListRow, SectionHeader, Text } from '@/components/ui';
-import { DISABLED_OPACITY, MIN_TOUCH } from '@/components/ui/foundation';
+import { DISABLED_OPACITY, ICON, MIN_TOUCH } from '@/components/ui/foundation';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { radius, space } from '@/constants/futty-theme';
 import { filterPlaces, placeLabel, type BookPlace, type PlaceVenue } from '@/lib/booking-search';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -151,7 +152,19 @@ export function WherePicker({
                   <ListRow
                     testID={item.testID}
                     title={item.title}
-                    leading={{ icon: item.icon }}
+                    leading={
+                      place.kind === 'venue'
+                        ? {
+                            // 9D, Futty Night (spec 15 section 0.2.1): a venue's
+                            // pitch icon wears the pitches feature colour.
+                            circle: (
+                              <View testID="list-row-leading-icon">
+                                <IconSymbol name={item.icon} size={ICON.regular} color={colors.featurePitches} />
+                              </View>
+                            ),
+                          }
+                        : { icon: item.icon }
+                    }
                     onPress={() => onPick(place)}
                   />
                 );

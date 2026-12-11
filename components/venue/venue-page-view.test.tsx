@@ -726,3 +726,38 @@ describe('VenuePageView, the menu (P3b)', () => {
     expect(screen.queryByTestId('the-card')).toBeNull();
   });
 });
+
+// 9D, Futty Night (spec 15 section 0.2.1): pitch icons wear featurePitches on
+// featurePitchesSoft, La Rouleta featureEvents on featureEventsSoft; the
+// cards around them stay neutral.
+describe('VenuePageView: Futty Night feature colours (9D)', () => {
+  const { flatStyle, withTheme } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  const { lightPalette, darkPalette } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+  const hidden = { includeHiddenElements: true };
+
+  describe.each([
+    ['light', lightPalette],
+    ['dark', darkPalette],
+  ] as const)('%s', (appearance, palette) => {
+    it('Facilities: each pitch has its icon on a featurePitchesSoft circle; the card stays neutral', async () => {
+      await render(withTheme(<VenuePageView {...props(ready(full), { tab: 'facilities' })} />, { appearance }));
+      const circle = screen.getByTestId('venue-pitch-p1-icon', hidden);
+      expect(flatStyle(circle).backgroundColor).toBe(palette.featurePitchesSoft);
+      expect(within(circle).getByTestId('icon-sportscourt.fill', hidden)).toBeTruthy();
+      expect(flatStyle(screen.getByTestId('venue-pitch-p1')).backgroundColor).toBeUndefined();
+    });
+
+    it('Book: the La Rouleta row has its trophy on a featureEventsSoft circle', async () => {
+      const base = props(ready(full), { tab: 'book' });
+      await render(
+        withTheme(
+          <VenuePageView {...base} book={{ ...base.book, selection: { ...selection, start: '20:00' }, pitches, onLaRouleta: jest.fn(), laRouleta: rouletaOk }} />,
+          { appearance },
+        ),
+      );
+      const circle = within(screen.getByTestId('venue-la-rouleta')).getByTestId('venue-la-rouleta-icon', hidden);
+      expect(flatStyle(circle).backgroundColor).toBe(palette.featureEventsSoft);
+      expect(within(circle).getByTestId('icon-trophy', hidden)).toBeTruthy();
+    });
+  });
+});
