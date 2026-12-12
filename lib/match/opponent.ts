@@ -318,6 +318,13 @@ export async function fetchTeamLevel(teamId: string, format: string): Promise<{ 
   return row ? { level: num(row.level), provisional: row.provisional === true } : null;
 }
 
+/** The format a team has played most (re-check, 12 December), or null when it has played no games. */
+export async function fetchTeamLevelFormat(teamId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('team_level_format', { p_team_id: teamId });
+  if (error) throw new Error(opponentErrorLine(error.message));
+  return typeof data === 'string' && data ? data : null;
+}
+
 export async function fetchLookingForGames(teamId: string): Promise<LookingForGames | null> {
   const { data, error } = await supabase
     .from('team_looking_for_games')

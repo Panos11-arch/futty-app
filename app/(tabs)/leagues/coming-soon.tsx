@@ -15,10 +15,11 @@ import { makeStyles, useTheme } from '@/lib/theme';
 
 type Params = { kind?: string; name?: string; scope?: string; format?: string; teams?: string };
 
-/** Back to the Leagues screen, or open it when this was the first screen. */
+// Android re-check (12 December): opened from Home, the page sits alone in the
+// hidden leagues stack, so back went Home. dismissTo goes back to the Leagues
+// screen when it is in the stack and otherwise opens it in this page's place.
 function backToLeagues() {
-  if (router.canGoBack()) router.back();
-  else router.replace('/leagues');
+  router.dismissTo('/leagues');
 }
 
 /**

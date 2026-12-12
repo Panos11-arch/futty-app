@@ -167,7 +167,7 @@ describe.each(CASES)('Team of the Week in Greek, %s, %s', (scheme, _label, slide
     expectGreek(['Δεν ήταν δυνατή η φόρτωση αυτής της ομάδας.']);
     mockPlayers = { status: 'ready', players: [], shape: null, reload: jest.fn() };
     await show(view(), scheme, slider, phone);
-    expectGreek(['Καμία ομάδα αυτή την εβδομάδα']);
+    expectGreek(['Καμία ομάδα εκείνη την εβδομάδα']);
   });
 
   it('the share sheet: title, each card’s button and its spoken title', async () => {
@@ -192,12 +192,12 @@ describe.each(CASES)('Team of the Week in Greek, %s, %s', (scheme, _label, slide
 
 describe('Team of the Week words follow a language change', () => {
   it('reads the empty lines and the pitch label when shown', async () => {
-    expect(noTeamThisWeek()).toBe('Καμία ομάδα αυτή την εβδομάδα');
+    expect(noTeamThisWeek()).toBe('Καμία ομάδα εκείνη την εβδομάδα');
     expect(noEligiblePlayer()).toBe('Καμία διαθέσιμη επιλογή');
     expect(pitchPlayerLabel(potw)).toContain('βαθμολογία 8,9');
     expect(pitchPlayerLabel(potw)).toContain('Αστέρι της εβδομάδας');
     await i18n.changeLanguage('en');
-    expect(noTeamThisWeek()).toBe('No team this week');
+    expect(noTeamThisWeek()).toBe('No team that week');
     expect(noEligiblePlayer()).toBe('No eligible player');
     expect(pitchPlayerLabel(potw)).toContain('rating 8.9');
   });

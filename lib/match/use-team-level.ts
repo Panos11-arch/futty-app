@@ -3,11 +3,12 @@
 // regular players. The server's team_level (S20C) works it out for a format:
 // regulars, provisional and one decimal are its rules. The Team tab asks for
 // the team's first saved format (Looking for games), as the captain's
-// section does (Anghelo, 12 December); no saved format, no level. Both
-// reads already exist (team members may read their team's saved formats).
+// section does (Anghelo, 12 December). No saved format: the format the team
+// has played most, from team_level_format (Panos, 12 December, after the
+// Android re-check). No level only when the team has played no matches.
 import { useCallback } from 'react';
 
-import { fetchLookingForGames, fetchTeamLevel } from '@/lib/match/opponent';
+import { fetchLookingForGames, fetchTeamLevel, fetchTeamLevelFormat } from '@/lib/match/opponent';
 import { useLoad } from '@/lib/match/use-match-result';
 
 export type TeamLevel = { format: string | null; level: number | null; provisional: boolean };
@@ -18,7 +19,7 @@ export function useTeamLevel(teamId: string) {
   const load = useCallback(async (): Promise<{ value: TeamLevel } | { error: string }> => {
     try {
       const saved = await fetchLookingForGames(teamId);
-      const format = saved?.formats[0] ?? null;
+      const format = saved?.formats[0] ?? (await fetchTeamLevelFormat(teamId));
       if (!format) return { value: NONE };
       const level = await fetchTeamLevel(teamId, format);
       return { value: { format, level: level?.level ?? null, provisional: level?.provisional ?? false } };

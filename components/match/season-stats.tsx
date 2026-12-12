@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { StatRing, type StatRingTone } from '@/components/ui/stat-ring';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { formatRating, type PlayerSeasonStats, type TeamSeasonStats } from '@/lib/match/stats-api';
@@ -223,12 +224,31 @@ export function TeamSeasonStatsView({
   );
 }
 
-/** S22: P W D L in one row, for the team page. */
+/** Android re-check (12 December): what each letter of the record means,
+ *  one small grey pill per letter (one fact each, never joined). */
+const RECORD_LEGEND = ['played', 'won', 'drawn', 'lost'] as const;
+
+/** S22: P W D L in one row, for the team page. Android re-check (12
+ *  December): the letters stay, with a legend under them. Screen readers
+ *  skip the legend: each ring already says its word. */
 export function TeamRecordView({ state, onRetry }: { state: SeasonStatsState<TeamSeasonStats>; onRetry: () => void }) {
   useTranslation();
   return (
     <Shell state={state} onRetry={onRetry} empty={t('stats.rankings.season.empty')}>
-      {(stats) => <Tiles tiles={teamRecordTiles(stats)} testID="team-record-tiles" />}
+      {(stats) => (
+        <View style={styles.stack}>
+          <Tiles tiles={teamRecordTiles(stats)} testID="team-record-tiles" />
+          <View
+            style={styles.legend}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            testID="team-record-legend">
+            {RECORD_LEGEND.map((key) => (
+              <StatusPill key={key} size="sm" label={t(`stats.rankings.season.legend.${key}`)} testID={`team-record-legend-${key}`} />
+            ))}
+          </View>
+        </View>
+      )}
     </Shell>
   );
 }
@@ -237,4 +257,5 @@ const styles = StyleSheet.create({
   stack: { gap: space.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', rowGap: space.md },
   ring: { flexBasis: '25%', alignItems: 'center' },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs },
 });

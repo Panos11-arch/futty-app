@@ -21,6 +21,7 @@ import { t, useTranslation } from '@/lib/i18n';
 import type { MatchPage } from '@/lib/match/page';
 import { canShareMotm, shareCardData } from '@/lib/match/share-card';
 import { useHatTrickCard, useVenueInstagram } from '@/lib/match/use-share-cards';
+import { useTextScale } from '@/lib/use-text-scale';
 
 /** Each preview's on-screen width; they sit side by side in the sheet. */
 export const PREVIEW = space.xxl * 4;
@@ -28,9 +29,14 @@ export const PREVIEW = space.xxl * 4;
 type CardKind = 'result' | 'motm' | 'hattrick';
 
 /** N4b-5a: each card's words, read when shown, in the language shown then. */
-const CARDS: Record<CardKind, { readonly button: string; readonly title: string; testID: string }> = {
+const CARDS: Record<CardKind, { readonly button: string; readonly spoken: string; readonly title: string; testID: string }> = {
   result: {
+    // Android re-check (12 December): the verb alone on the button, which
+    // wrapped in its column; the whole phrase for screen readers.
     get button() {
+      return t('match.share.resultShort');
+    },
+    get spoken() {
       return t('match.share.resultButton');
     },
     get title() {
@@ -42,6 +48,9 @@ const CARDS: Record<CardKind, { readonly button: string; readonly title: string;
     get button() {
       return t('match.share.motmButton');
     },
+    get spoken() {
+      return t('match.share.motmButton');
+    },
     get title() {
       return t('match.share.motmTitle');
     },
@@ -49,6 +58,9 @@ const CARDS: Record<CardKind, { readonly button: string; readonly title: string;
   },
   hattrick: {
     get button() {
+      return t('match.share.hatTrickButton');
+    },
+    get spoken() {
       return t('match.share.hatTrickButton');
     },
     get title() {
@@ -82,6 +94,9 @@ export function MatchShareSheet({ page, visible, onClose }: MatchShareProps & { 
   const instagram = useVenueInstagram(data?.venueId, visible);
   const refs = { result: useRef<View>(null), motm: useRef<View>(null), hattrick: useRef<View>(null) };
   const cards = useCardShare<CardKind>(onClose);
+  // Android re-check (12 December): from 120% the cards stack and each button
+  // spans the sheet, so its word stays on one line at 200%.
+  const { large } = useTextScale();
 
   if (!data) return null;
 
@@ -119,12 +134,13 @@ export function MatchShareSheet({ page, visible, onClose }: MatchShareProps & { 
         </FullSizeCopies>
         <View style={styles.cards} testID="share-card-previews">
           {kinds.map((kind) => (
-            <View key={kind} style={styles.card} accessible={false}>
+            <View key={kind} style={large ? styles.cardWide : styles.card} accessible={false} testID={`share-card-column-${kind}`}>
               <View accessible accessibilityRole="image" accessibilityLabel={CARDS[kind].title}>
                 {card(kind, PREVIEW)}
               </View>
               <Button
                 label={CARDS[kind].button}
+                accessibilityLabel={CARDS[kind].spoken}
                 variant="secondary"
                 onPress={() => share(kind)}
                 loading={cards.busy === kind}
@@ -155,5 +171,6 @@ export function MatchShareSheet({ page, visible, onClose }: MatchShareProps & { 
 export const shareSheetStyles = StyleSheet.create({
   cards: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, justifyContent: 'center' },
   card: { width: PREVIEW + space.xxl * 2, gap: space.sm, alignItems: 'center' },
+  cardWide: { width: '100%', gap: space.sm, alignItems: 'center' },
 });
 const styles = shareSheetStyles;

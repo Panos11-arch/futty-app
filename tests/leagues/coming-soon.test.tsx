@@ -26,7 +26,8 @@ describe('Coming soon', () => {
     expect(screen.getByText('Coming soon')).toBeTruthy();
     expect(screen.getByText('This league hasn’t started yet.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('coming-soon-back'));
-    expect(router.back).toHaveBeenCalledTimes(1);
+    // Android re-check (12 December): straight to the Leagues screen.
+    expect(router.dismissTo).toHaveBeenCalledWith('/leagues');
   });
 
   it('without a name, names it "<City> <format> League"; island-wide is the Cyprus Open', async () => {
@@ -51,14 +52,17 @@ describe('Coming soon', () => {
     expect(screen.getAllByTestId(/^night-hero-facts-\d$/).map((p) => p.props.accessibilityLabel)).toEqual(['Limassol', '5-a-side tournament', '16 teams']);
   });
 
-  it('the header back link goes back too; opened first, Back opens the Leagues screen', async () => {
+  // Android re-check (12 December): opened from Home, back went Home. Both
+  // go to the Leagues screen: back to it in the stack, or in place of this one.
+  it('the header back link and Back both open the Leagues screen', async () => {
     g.mockSearchParams = { scope: 'nicosia', format: '7-a-side' };
     await render(<ComingSoonScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Back to Leagues' }));
-    expect(router.back).toHaveBeenCalledTimes(1);
-    (router.canGoBack as jest.Mock).mockReturnValue(false);
+    expect(router.dismissTo).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByTestId('coming-soon-back'));
-    expect(router.replace).toHaveBeenCalledWith('/leagues');
+    expect(router.dismissTo).toHaveBeenCalledTimes(2);
+    expect(router.dismissTo).toHaveBeenLastCalledWith('/leagues');
+    expect(router.back).not.toHaveBeenCalled();
   });
 
   it('labels: the button is 1-3 words', async () => {

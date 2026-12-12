@@ -26,8 +26,9 @@ import {
   SAFE_TOP,
   TotwPlayerCard,
   TotwTeamCard,
+  wrapName,
 } from '@/components/match/share-card';
-import { darkPalette, kitColours, lightPalette } from '@/constants/futty-theme';
+import { darkPalette, kitColours, lightPalette, type } from '@/constants/futty-theme';
 import { mockMatchPage, mockPagePlayer } from '@/lib/match/mock';
 import {
   shareCardData,
@@ -400,10 +401,91 @@ describe('ResultCard', () => {
   });
 
   it('with no man of the match the panel alone is centred; a pickup with no scorers is a short panel', async () => {
-    await render(<ResultCard data={data({ motm: [], goals: [] })} width={360} />);
+    const pickup = { sides: [{ side: 'a' as const, label: 'Bibs', teamId: null, score: 2 }, { side: 'b' as const, label: 'Non-bibs', teamId: null, score: 1 }] };
+    await render(<ResultCard data={data({ motm: [], goals: [], ...pickup })} width={360} />);
     const panel = rect('card-panel');
     expect(Math.abs(panel.top - CONTENT_TOP - (CONTENT_BOTTOM - panel.bottom))).toBeLessThanOrEqual(1);
     expect(panel.bottom - panel.top).toBeLessThan((CONTENT_BOTTOM - CONTENT_TOP) / 2);
+  });
+
+  // Android re-check (12 December): the panel was limited by its width, so a
+  // large empty band stayed above and below it. With room, the score has its
+  // own line at full size and each name wraps under its own avatar.
+  describe('the tall card (room to spare)', () => {
+    const longNames = (over: Parameters<typeof data>[0] = {}) =>
+      data({
+        motm: [],
+        sides: [
+          { side: 'a', label: 'Limassol Lions Football Club', teamId: 't1', score: 3 },
+          { side: 'b', label: 'Nicosia Nomads Athletic Union', teamId: 't2', score: 1 },
+        ],
+        // One scorer a side, as on the re-check's card.
+        goals: [
+          { side: 'a', scorer: mockPagePlayer('p-booker'), assist: null },
+          { side: 'b', scorer: mockPagePlayer('p-nikos'), assist: null },
+        ],
+        ...over,
+      });
+
+    it.each([
+      ['100%', 360],
+      ['the full-size copy', 1080],
+    ])('at %s: the score one line at full size, each name wrapped between words under its avatar, no empty band', async (_n, width) => {
+      await render(<ResultCard data={longNames()} width={width} />);
+      const panel = rect('card-panel');
+      // The score: one line across the panel, at the full size it is drawn at.
+      expect(lines('card-score')).toHaveLength(1);
+      expect(prop('card-score', 'fontSize')).toBe(type.display.fontSize * 2);
+      expect(prop('card-score', 'x')).toBe(CARD.width / 2);
+      // Above the avatars, which sit side by side under it.
+      const scale = width / CARD.width;
+      const a = box('card-avatar-a');
+      expect(prop('card-score', 'y') as number).toBeLessThan(a.top / scale);
+      // Each name in whole words, under its own avatar, never cut.
+      const nameA = texts('card-side-a');
+      const nameB = texts('card-side-b');
+      expect(nameA.length).toBeGreaterThan(1);
+      expect(nameA.join(' ')).toBe('Limassol Lions Football Club');
+      expect(nameB.join(' ')).toBe('Nicosia Nomads Athletic Union');
+      for (const line of [...nameA, ...nameB]) expect(line).not.toMatch(/…|\.\.\./);
+      for (const l of lines('card-side-a')) expect(l.props.x).toBe((a.left + a.width / 2) / scale);
+      // No word alone on a last line.
+      expect(nameA.at(-1)!.split(' ').length).toBeGreaterThan(1);
+      // No large empty band: the panel fills most of the room, centred.
+      const room = CONTENT_BOTTOM - CONTENT_TOP;
+      expect(panel.bottom - panel.top).toBeGreaterThan(room * 0.8);
+      expect(Math.abs(panel.top - CONTENT_TOP - (CONTENT_BOTTOM - panel.bottom))).toBeLessThanOrEqual(1);
+      // Everything stays inside the panel.
+      const last = lines('card-scorer-a').at(-1)!.props.y as number;
+      expect(last).toBeLessThan(panel.bottom);
+      expect(prop('card-score', 'y') as number).toBeGreaterThan(panel.top);
+    });
+
+    it('the same card in Greek, at 200% text: the card is an image and doesn’t change with the text size', async () => {
+      const { TestThemeProvider } = jest.requireActual<typeof import('@/lib/theme/theme-provider')>('@/lib/theme/theme-provider');
+      await render(
+        <TestThemeProvider settings={{ textScale: 2 }} system={{ colorScheme: 'dark' }}>
+          <ResultCard data={longNames()} width={360} />
+        </TestThemeProvider>,
+      );
+      expect(prop('card-score', 'fontSize')).toBe(type.display.fontSize * 2);
+      expect(texts('card-side-a').join(' ')).toBe('Limassol Lions Football Club');
+    });
+
+    it('with a man of the match and no room for the tall card, it is the side-by-side card as before', async () => {
+      await render(<ResultCard data={longNames({ motm: [{ ...mockPagePlayer('p-booker'), votes: 4 }] })} width={360} />);
+      const a = box('card-avatar-a');
+      const score = prop('card-score', 'y') as number;
+      expect(score).toBeGreaterThan(a.top);
+      expect(score).toBeLessThanOrEqual(a.top + a.height);
+    });
+  });
+
+  it('wrapName: whole words, balanced, a long word on its own line', () => {
+    expect(wrapName('Limassol Lions', 12)).toEqual(['Limassol', 'Lions']);
+    expect(wrapName('E2E Android 1 FC', 12)).toEqual(['E2E Android', '1 FC']);
+    expect(wrapName('AEK', 12)).toEqual(['AEK']);
+    expect(wrapName('Supercalifragilistic FC', 12)).toEqual(['Supercalifragilistic', 'FC']);
   });
 
   it('the team avatars move with the panel', async () => {

@@ -68,7 +68,7 @@ const LINES = [
   [2, 4, 6],
 ] as const;
 
-export type MoveResult = 'right' | 'wrong' | 'used' | 'timeout' | 'bot_miss';
+export type MoveResult = 'right' | 'wrong' | 'timeout' | 'bot_miss';
 export type DuoMove = { mark: Mark; square: number | null; result: MoveResult; name?: string };
 export type Outcome = { kind: 'win'; mark: Mark; line: number[] } | { kind: 'draw'; reason: 'full' | 'misses' } | null;
 
@@ -195,8 +195,6 @@ export function duoMoveText(move: DuoMove): string {
       return `${markText(move.mark)}: ${move.name ?? ''}`;
     case 'wrong':
       return t('games.duo.wrong', { name: move.name ?? '' });
-    case 'used':
-      return t('games.duo.used', { name: move.name ?? '' });
     case 'timeout':
       return t('games.duo.timeout');
     case 'bot_miss':
@@ -224,6 +222,8 @@ export function duoOutcomeSpoken(result: Exclude<Outcome, null>, mode: DuoMode, 
 export function duoErrorMessage(message: string): string {
   if (message.includes('no_puzzle')) return t('games.duo.errors.noBoard');
   if (message.includes('square_filled') || message.includes('invalid_square')) return t('games.duo.errors.squareTaken');
+  // Android re-check (12 December): refused, not a miss; the turn stays.
+  if (message.includes('name_on_board')) return t('games.errors.nameOnBoard');
   if (message.includes('game_not_found')) return t('games.duo.errors.gameNotFound');
   if (message.includes('unknown_footballer')) return t('games.errors.unknownFootballer');
   if (message.includes('no_answer')) return t('games.duo.errors.noAnswer');
@@ -244,12 +244,12 @@ export type DuoGame = {
   marks: DuoBoard;
 };
 
-export type DuoAnswer = { right: boolean; reason: 'wrong' | 'used' | null; footballer: Footballer; game: DuoGame };
+export type DuoAnswer = { right: boolean; reason: 'wrong' | null; footballer: Footballer; game: DuoGame };
 export type DuoBotAnswer = { footballer: Footballer; game: DuoGame };
 
 export type DuoResult<T> = { data: T; error: null } | { data: null; error: string; code: string };
 
-const CODES = ['no_puzzle', 'square_filled', 'invalid_square', 'game_not_found', 'unknown_footballer', 'no_answer', 'too_young', 'invalid_mode', 'invalid_mark', 'not_bot_game'];
+const CODES = ['no_puzzle', 'square_filled', 'name_on_board', 'invalid_square', 'game_not_found', 'unknown_footballer', 'no_answer', 'too_young', 'invalid_mode', 'invalid_mark', 'not_bot_game'];
 
 async function call<T>(fn: string, args: Record<string, unknown>): Promise<DuoResult<T>> {
   try {

@@ -344,14 +344,14 @@ describe('the week arrows', () => {
     await fireEvent.press(screen.getByTestId('totw-kind'));
     await fireEvent.press(screen.getByTestId('totw-kind-option-league'));
     await fireEvent.press(screen.getByTestId('totw-week-prev'));
-    expect(screen.getByText('No team this week')).toBeTruthy();
+    expect(screen.getByText('No team that week')).toBeTruthy();
     expect(screen.getAllByTestId('totw-fact').map((p) => p.props.accessibilityLabel)).toEqual(['7-a-side', 'league games']);
     expect(screen.queryByTestId('totw-pitch')).toBeNull();
     expect(screen.getByTestId('totw-kind')).toHaveTextContent('League');
     expect(screen.getByTestId('totw-area')).toHaveTextContent('Limassol League');
     await fireEvent.press(screen.getByTestId('totw-kind'));
     await fireEvent.press(screen.getByTestId('totw-kind-option-general'));
-    expect(screen.queryByText('No team this week')).toBeNull();
+    expect(screen.queryByText('No team that week')).toBeNull();
     expect(lastPlayersTeam().id).toBe('lim-2026-11-16');
   });
 
@@ -362,7 +362,7 @@ describe('the week arrows', () => {
     await fireEvent.press(screen.getByTestId('totw-area'));
     await fireEvent.press(screen.getByTestId('totw-area-option-kam-2026-11-23'));
     await fireEvent.press(screen.getByTestId('totw-week-prev'));
-    expect(screen.getByText('No team this week')).toBeTruthy();
+    expect(screen.getByText('No team that week')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('totw-area'));
     expect(screen.getAllByLabelText('Kamares')).toHaveLength(1);
     expect(screen.getByLabelText('Kamares').props.accessibilityState.selected).toBe(true);
@@ -375,7 +375,7 @@ describe('the week arrows', () => {
     mockTeamsByWeek!['2026-11-16'] = [];
     await view();
     await fireEvent.press(screen.getByTestId('totw-week-prev'));
-    expect(screen.getByText('No team this week')).toBeTruthy();
+    expect(screen.getByText('No team that week')).toBeTruthy();
     expect(screen.queryByTestId('totw-pitch')).toBeNull();
     // Bug hunt 12 Dec (bug 17): the pickers stay, on General · All Cyprus.
     expect(screen.getByTestId('totw-kind')).toHaveTextContent('General');
@@ -394,7 +394,7 @@ describe('a format with no team that week', () => {
     ready();
     mockTeams = { status: 'ready', teams: [], reload: jest.fn() };
     await view();
-    expect(screen.getByText('No team this week')).toBeTruthy();
+    expect(screen.getByText('No team that week')).toBeTruthy();
     expect(screen.getByTestId('totw-kind')).toHaveTextContent('General');
     expect(screen.getByTestId('totw-area')).toHaveTextContent('All Cyprus');
     expect(screen.getAllByTestId('totw-fact').length).toBeGreaterThan(0);
@@ -431,7 +431,7 @@ describe('an empty week', () => {
     ready();
     mockPlayers = { status: 'ready', players: [], shape, reload: jest.fn() };
     await view();
-    expect(screen.getAllByText('No team this week')).toHaveLength(1);
+    expect(screen.getAllByText('No team that week')).toHaveLength(1);
     expect(screen.queryByText('No eligible player')).toBeNull();
     for (const id of ['totw-pitch', 'potw-card', 'totw-share', 'rankings-totw-ad']) expect(screen.queryByTestId(id)).toBeNull();
     expect(screen.getByTestId('totw-kind')).toBeTruthy();
@@ -440,7 +440,7 @@ describe('an empty week', () => {
   it('a partly filled team still shows, with its empty spots (decision 1k item 4.4)', async () => {
     ready();
     await view();
-    expect(screen.queryByText('No team this week')).toBeNull();
+    expect(screen.queryByText('No team that week')).toBeNull();
     expect(screen.getAllByText('No eligible player')).toHaveLength(6);
   });
 });

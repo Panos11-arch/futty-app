@@ -1,7 +1,7 @@
 // G3: the Grid's 3×3 board. Futty Games v2 (decided by Panos, 30 November
 // 2026; Futty Redesign 2, 14): each row a club badge with the club's short
-// name under it, each column a nation's round flag with a white ring (or a
-// position's circle: GK, DEF, MID, FWD); each square a footballer who fits
+// name under it, each column a nation's round flag with a white ring and its name
+// (or a position's circle: GK, DEF, MID, FWD, written out under it); each square a footballer who fits
 // both: night, with his flag and name. While playing, an empty square is
 // tapped to answer. Once finished, an empty square shows an answer from the
 // server, muted. Only the Grid for two passes each square's mark (X on night
@@ -19,7 +19,6 @@ import { controlSize, radius, space } from '@/constants/futty-theme';
 import type { Footballer } from '@/lib/dream-teams';
 import { type DuoBoard, type Mark, markText } from '@/lib/games-duo';
 import {
-  categoryShortText,
   categoryText,
   footballerName,
   gridSquareLabel,
@@ -35,20 +34,21 @@ const PLUS = space.xxl + space.sm;
 const MARK = space.xl - 2;
 const SQUARES = [0, 1, 2] as const;
 
-/** The circle; a club's short name under it. */
+/**
+ * The circle, with the category written out under it: a club's short name,
+ * a nation's name, a position in full. Android re-check (Panos, 12
+ * December): «ΤΕΡ» alone was unclear and flags had no name. The position
+ * circle keeps its short form (no position icons exist); the words wrap
+ * between words, never cut.
+ */
 function Header({ category, testID }: { category: GridCategory; testID: string }) {
   const styles = useStyles();
-  const circle = <CategoryCircle category={category} size={CIRCLE} testID={testID} />;
-  // The flag reads its own name.
-  if (category.kind === 'nation') return <View testID={testID}>{circle}</View>;
   return (
     <View style={styles.header} accessible accessibilityLabel={categoryText(category)} testID={testID}>
-      {circle}
-      {category.kind === 'club' ? (
-        <Text variant="caption" numberOfLines={2} style={styles.center}>
-          {categoryShortText(category)}
-        </Text>
-      ) : null}
+      <CategoryCircle category={category} size={CIRCLE} testID={testID} />
+      <Text variant="caption" style={styles.center} testID={`${testID}-name`}>
+        {categoryText(category)}
+      </Text>
     </View>
   );
 }

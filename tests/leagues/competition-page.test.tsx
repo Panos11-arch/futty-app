@@ -306,7 +306,10 @@ describe('competition page', () => {
     await render(<CompetitionPage />);
     expect(screen.getByText('League not found')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Back to leagues' }));
-    expect(router.back).toHaveBeenCalled();
+    // Android re-check (12 December): straight to the Leagues screen, even when
+    // the page was opened from Home (back went Home).
+    expect(router.dismissTo).toHaveBeenCalledWith('/leagues');
+    expect(router.back).not.toHaveBeenCalled();
   });
 
   it('any other error: one line and Try again', async () => {
@@ -326,7 +329,10 @@ describe('competition page', () => {
     expect(screen.queryByLabelText(/share/i)).toBeNull();
     expect(screen.queryByLabelText(/bell|alerts/i)).toBeNull();
     await fireEvent.press(screen.getByTestId('league-page-back'));
-    expect(router.back).toHaveBeenCalled();
+    // Android re-check (12 December): straight to the Leagues screen, even when
+    // the page was opened from Home (back went Home).
+    expect(router.dismissTo).toHaveBeenCalledWith('/leagues');
+    expect(router.back).not.toHaveBeenCalled();
   });
 
   it('island-wide leagues say Cyprus', () => {

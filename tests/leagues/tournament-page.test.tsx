@@ -289,7 +289,10 @@ describe('Tournament page: states', () => {
     await openPage();
     expect(screen.getByText('Tournament not found')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Back to leagues' }));
-    expect(router.back).toHaveBeenCalled();
+    // Android re-check (12 December): straight to the Leagues screen, even when
+    // the page was opened from Home (back went Home).
+    expect(router.dismissTo).toHaveBeenCalledWith('/leagues');
+    expect(router.back).not.toHaveBeenCalled();
   });
 
   it('an error: one line and Try again', async () => {

@@ -101,6 +101,8 @@ describe('Quiz words', () => {
 describe('errors: what happened and what to do', () => {
   it.each([
     ['square_filled', 'That square is filled. Pick another.'],
+    // Android re-check (12 December): refused, no life lost.
+    ['name_on_board', 'That name is already on the board'],
     ['invalid_square', 'That square is filled. Pick another.'],
     ['already_answered', 'Already answered. Carry on.'],
     ['invalid_option', 'Something went wrong. Try again.'],

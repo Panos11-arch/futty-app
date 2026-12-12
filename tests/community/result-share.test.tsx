@@ -98,7 +98,7 @@ describe('Share on the feed result card', () => {
     mockGetMatchPage.mockResolvedValue({ page: page(), error: null });
     await render(<ResultShare matchId="m1" />);
     await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Share result card' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Share the result' }));
     await waitFor(() => expect(mockShare).toHaveBeenCalled());
     const card = mockCapture.mock.calls[0][0];
     expect(card.props.testID).toBe('result-card');

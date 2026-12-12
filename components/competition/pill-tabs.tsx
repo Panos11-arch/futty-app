@@ -9,6 +9,8 @@
 // scrolls. While tabs are hidden past the right edge, a 44 pt circle chevron
 // lies over the row's end (absolute, so nothing moves); a tap scrolls on and
 // it hides at the end. Choosing a tab scrolls it fully into view.
+// Android re-check (12 December): it stayed at the end over the last tab;
+// the offset where a scroll stops now counts, within a few points.
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
@@ -38,6 +40,9 @@ export type PillTabsProps<T extends string> = {
 
 /** The row's own padding, either side of the track. */
 const EDGE = space.lg;
+/** Android re-check (12 December): Android rounds the scroll offset, so the end
+ *  is reached within this much. */
+const END_SLACK = space.xs;
 
 export function PillTabs<T extends string>({ tabs, value, onChange, accessibilityLabel, testID }: PillTabsProps<T>) {
   const styles = useStyles();
@@ -46,7 +51,7 @@ export function PillTabs<T extends string>({ tabs, value, onChange, accessibilit
   const scroll = useRef<ScrollView>(null);
   const [view, setView] = useState({ x: 0, width: 0, content: 0 });
   const places = useRef(new Map<T, { x: number; width: number }>());
-  const more = view.width > 0 && view.content - (view.x + view.width) > 1;
+  const more = view.width > 0 && view.content - (view.x + view.width) > END_SLACK;
 
   // A chosen tab that is partly hidden scrolls fully into view.
   useEffect(() => {
@@ -85,6 +90,10 @@ export function PillTabs<T extends string>({ tabs, value, onChange, accessibilit
         }}
         onContentSizeChange={(content: number) => setView((v) => (v.content === content ? v : { ...v, content }))}
         onScroll={onScroll}
+        // Android re-check (12 December): the offset where a fling, a drag or the
+        // animated scroll stops counts, so the arrow hides at the end.
+        onMomentumScrollEnd={onScroll}
+        onScrollEndDrag={onScroll}
         scrollEventThrottle={64}
         contentContainerStyle={styles.content}>
         <View style={styles.track}>

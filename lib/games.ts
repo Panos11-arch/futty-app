@@ -348,6 +348,8 @@ export function gamesErrorMessage(message: string): string {
   if (message.includes('no_puzzle')) return t('games.errors.noPuzzle');
   if (message.includes('not_started')) return t('games.errors.notStarted');
   if (message.includes('square_filled') || message.includes('invalid_square')) return t('games.errors.squareFilled');
+  // Android re-check (12 December): a name on the board is refused, no life lost.
+  if (message.includes('name_on_board')) return t('games.errors.nameOnBoard');
   if (message.includes('already_answered')) return t('games.errors.alreadyAnswered');
   if (message.includes('daily_limit')) return t('games.errors.dailyLimit');
   if (message.includes('answer_shown') || message.includes('game_over')) return t('games.errors.gameOver');

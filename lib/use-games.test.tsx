@@ -177,6 +177,22 @@ describe('useGamePlay: Grid and Quiz', () => {
     expect(haptic.error).toHaveBeenCalledTimes(1);
   });
 
+  // Android re-check (Panos, 12 December): a name already on the board is
+  // refused by the server; its line shows and the lives stay as they were.
+  it('a name on the board: its line, and the play (lives) unchanged', async () => {
+    const before = play({ gameId: 'grid', grid: grid(1), livesLeft: 3 });
+    m.fetchGameState.mockResolvedValue({ data: before, error: null });
+    m.guessGrid.mockResolvedValueOnce({ data: null, error: 'That name is already on the board' });
+    const { result } = await renderHook(() => useGamePlay('grid'));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    await act(async () => {
+      await result.current.guessSquare(2, 'Q1');
+    });
+    expect(result.current.actionError).toBe('That name is already on the board');
+    expect(result.current).toMatchObject({ play: { livesLeft: 3, grid: { filled: 1 } } });
+    expect(haptic.success).not.toHaveBeenCalled();
+  });
+
   it('a right answer celebrates; a wrong one buzzes', async () => {
     m.fetchGameState.mockResolvedValue({ data: play({ gameId: 'quiz', quiz: quiz(0, 0) }), error: null });
     m.answerQuiz.mockResolvedValueOnce({ data: play({ gameId: 'quiz', quiz: quiz(1, 1) }), error: null });
