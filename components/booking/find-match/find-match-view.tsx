@@ -1,7 +1,8 @@
 // Find a match (S6; image 05; Playtomic 15, 16): "Search for a venue or
 // town", one filter chip "Format | Places | Dates and times", then the open
-// games by Cyprus day. With no filters yet: an illustration, "No filters
-// yet", one line and "Set filters". "Start a match" opens Book a pitch.
+// games by Cyprus day. With no filters chosen the open games show at once and
+// filters narrow them (bug hunt 22: "No filters yet" read like an error).
+// "Start a match" opens Book a pitch.
 import { useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, RefreshControl, SectionList, View } from 'react-native';
 
@@ -17,6 +18,7 @@ import type { BookPlace, LoadState, PlaceVenue } from '@/lib/booking-search';
 import { capsTitle, filtersChipLabel, type MatchCard as MatchCardData, type MatchFilters, type MatchSection } from '@/lib/find-match';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
+import { useTextScale } from '@/lib/use-text-scale';
 
 export type FindMatchViewProps = {
   /** The server's today (Cyprus) and booking window; null until loaded. */
@@ -25,10 +27,10 @@ export type FindMatchViewProps = {
   towns: string[];
   venues: PlaceVenue[];
   recents: BookPlace[];
-  /** Null: no filters yet. */
+  /** Null: none chosen yet (the chip shows its placeholders; the games are
+   *  every open one). */
   filters: MatchFilters | null;
-  /** Null while there are no filters. */
-  results: LoadState<MatchSection[]> | null;
+  results: LoadState<MatchSection[]>;
   refreshing: boolean;
   onRefresh: () => void;
   onRetry: () => void;
@@ -58,19 +60,6 @@ function Skeletons() {
   );
 }
 
-/** The empty-filters picture: built from tokens and an icon, no image file. */
-function Illustration() {
-  const styles = useStyles();
-  const { colors } = useTheme();
-  return (
-    <View style={styles.art} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={styles.artPitch}>
-        <IconSymbol name="soccerball" size={ICON.regular * 3} color={colors.ink} />
-      </View>
-    </View>
-  );
-}
-
 export function FindMatchView({
   today,
   windowDays,
@@ -95,12 +84,13 @@ export function FindMatchView({
   const styles = useStyles();
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const { large } = useTextScale();
   const [open, setOpen] = useState<Open>(null);
   const [sent, setSent] = useState(false);
   const missingAfterPicker = useRef(false);
   const close = () => setOpen(null);
   const chip = filtersChipLabel(filters, today ?? '');
-  const sections = results?.status === 'ready' ? results.data : [];
+  const sections = results.status === 'ready' ? results.data : [];
 
   const header = (
     <View style={styles.top}>
@@ -129,13 +119,22 @@ export function FindMatchView({
           <IconSymbol name="chevron.down" size={ICON.small} color={colors.ink} />
         </Pressable>
       </View>
-      {/* S20C (image 05): automatic matching and Browse teams. */}
-      <View style={styles.opponentRow}>
-        <View style={styles.grow}>
-          <Button testID="find-match-find-opponent" label={t('bookSearch.findMatch.findOpponent')} onPress={onFindOpponent} fullWidth />
+      {/* S20C (image 05): automatic matching and Browse teams. Two equal
+          buttons, neither looking selected: they open other screens, they
+          aren't modes of this list (bug hunt 22, my call). One a row from
+          120% text. */}
+      <View testID="find-match-top-actions" style={[styles.opponentRow, large && styles.opponentStack]}>
+        <View style={large ? undefined : styles.grow}>
+          <Button
+            testID="find-match-find-opponent"
+            label={t('bookSearch.findMatch.findOpponent')}
+            variant="secondary"
+            onPress={onFindOpponent}
+            fullWidth
+          />
         </View>
-        <View style={styles.grow}>
-          <Button testID="find-match-browse-teams" label={t('stats.opponent.browse.title')} variant="dark" onPress={onBrowseTeams} fullWidth />
+        <View style={large ? undefined : styles.grow}>
+          <Button testID="find-match-browse-teams" label={t('stats.opponent.browse.title')} variant="secondary" onPress={onBrowseTeams} fullWidth />
         </View>
       </View>
       {sent ? <Banner tone="info" message={t('bookSearch.venueSent')} /> : null}
@@ -143,23 +142,13 @@ export function FindMatchView({
   );
 
   let body: ReactNode;
-  if (!filters) {
-    body = (
-      <View testID="find-match-no-filters" style={styles.noFilters}>
-        <Illustration />
-        <Text variant="title" accessibilityRole="header" style={styles.centre}>
-          {t('bookSearch.findMatch.noFilters')}
-        </Text>
-        <Button testID="find-match-set-filters" label={t('bookSearch.findMatch.setFilters')} onPress={() => setOpen('filters')} disabled={!today} />
-      </View>
-    );
-  } else if (results?.status === 'error') {
+  if (results.status === 'error') {
     body = (
       <View testID="find-match-error">
         <EmptyState icon="exclamationmark.circle.fill" message={results.message} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
       </View>
     );
-  } else if (!results || (results.status === 'loading' && !refreshing)) {
+  } else if (results.status === 'loading' && !refreshing) {
     body = <Skeletons />;
   }
 
@@ -262,7 +251,6 @@ const useStyles = makeStyles(({ colors, hairline }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   grow: { flex: 1 },
-  centre: { textAlign: 'center' },
   top: {
     backgroundColor: colors.surface,
     paddingHorizontal: space.lg,
@@ -282,6 +270,7 @@ const useStyles = makeStyles(({ colors, hairline }) => ({
   },
   chipRow: { flexDirection: 'row' },
   opponentRow: { flexDirection: 'row', gap: space.sm },
+  opponentStack: { flexDirection: 'column' },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -299,21 +288,4 @@ const useStyles = makeStyles(({ colors, hairline }) => ({
   day: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm },
   item: { paddingHorizontal: space.lg, paddingBottom: space.md },
   skeletons: { padding: space.lg, gap: space.md },
-  noFilters: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.xl },
-  art: {
-    width: space.xxl * 4,
-    height: space.xxl * 3,
-    borderRadius: radius.card,
-    backgroundColor: colors.greenSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  artPitch: {
-    width: space.xxl * 2,
-    height: space.xxl * 2,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 }));

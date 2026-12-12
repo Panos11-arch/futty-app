@@ -1,24 +1,38 @@
 // S6 Find a match (app/squads.tsx): the filters kept on the phone, the
 // server's games for them, and where each tap goes.
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { BackHandler } from 'react-native';
 
 import FindMatchScreen from '@/app/squads';
-import type { MatchCard, MatchFilters } from '@/lib/find-match';
+import { emptyFilters, type MatchCard, type MatchFilters } from '@/lib/find-match';
 import { takeStartMatch } from '@/lib/start-match';
 
 import { openedProfiles } from '../profile-sheet-mock';
 
 const mockPush = jest.fn();
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
+let mockCanGoBack = true;
 const mockFetchMatches = jest.fn();
 const mockSaveFilters = jest.fn();
 let mockSaved: MatchFilters | null = null;
 let mockNow = new Date('2026-11-24T10:00:00Z');
 
-jest.mock('expo-router', () => ({
-  router: { push: (...a: unknown[]) => mockPush(...a) },
-  useLocalSearchParams: () => ({}),
-  Stack: { Screen: () => null },
-}));
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return {
+    router: {
+      push: (...a: unknown[]) => mockPush(...a),
+      back: () => mockBack(),
+      replace: (...a: unknown[]) => mockReplace(...a),
+      canGoBack: () => mockCanGoBack,
+    },
+    useLocalSearchParams: () => ({}),
+    // The screen is focused while it is mounted.
+    useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
+    Stack: { Screen: () => null },
+  };
+});
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
@@ -85,6 +99,7 @@ function card(over: Partial<MatchCard> = {}): MatchCard {
 beforeEach(() => {
   jest.clearAllMocks();
   mockSaved = null;
+  mockCanGoBack = true;
   mockNow = new Date('2026-11-24T10:00:00Z');
   takeStartMatch();
 });
@@ -111,10 +126,16 @@ describe('Find a match: a kept day that has passed (community polish)', () => {
 });
 
 describe('Find a match screen', () => {
-  it('with no filters kept: "No filters yet", and no games are loaded', async () => {
+  // Bug hunt 22: «No filters yet» showed although games were open.
+  it('with no filters kept: the open games load at once (any format, all places, any day)', async () => {
+    mockFetchMatches.mockResolvedValue([card()]);
     await render(<FindMatchScreen />);
-    await waitFor(() => expect(screen.getByText('No filters yet')).toBeTruthy());
-    expect(mockFetchMatches).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByTestId('find-match-card-p1')).toBeTruthy());
+    expect(mockFetchMatches).toHaveBeenCalledWith(emptyFilters());
+    expect(screen.queryByText('No filters yet')).toBeNull();
+    expect(screen.getByTestId('find-match-filters')).toHaveTextContent('Format | Places | Dates and times');
+    // Nothing is kept on the phone until the player picks filters.
+    expect(mockSaveFilters).not.toHaveBeenCalled();
   });
 
   it('loads the games for the kept filters, without days already gone, grouped by day', async () => {
@@ -167,8 +188,8 @@ describe('Find a match screen', () => {
   it('setting filters keeps them on the phone and loads the games', async () => {
     mockFetchMatches.mockResolvedValue([]);
     await render(<FindMatchScreen />);
-    await waitFor(() => expect(screen.getByTestId('find-match-set-filters')).toBeTruthy());
-    await fireEvent.press(screen.getByTestId('find-match-set-filters'));
+    await waitFor(() => expect(mockFetchMatches).toHaveBeenCalled());
+    await fireEvent.press(screen.getByTestId('find-match-filters'));
     await fireEvent.press(screen.getByTestId('find-match-format-7-a-side'));
     await fireEvent.press(screen.getByTestId('find-match-filter-next-format'));
     await fireEvent.press(screen.getByTestId('find-match-filter-next-places'));
@@ -191,5 +212,51 @@ describe('Find a match screen', () => {
     await render(<FindMatchScreen />);
     await fireEvent.press(screen.getByTestId('find-match-start'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/book', params: { startMatch: '1' } });
+  });
+
+  // Bug hunt 21: Android Back did nothing here; only the header arrow worked.
+  describe('Android Back', () => {
+    let spy: jest.SpyInstance;
+    const removed = jest.fn();
+    beforeEach(() => {
+      removed.mockClear();
+      spy = jest.spyOn(BackHandler, 'addEventListener').mockImplementation(() => ({ remove: removed }));
+    });
+    afterEach(() => spy.mockRestore());
+
+    async function press(): Promise<boolean> {
+      const handler = spy.mock.calls.filter(([name]) => name === 'hardwareBackPress').at(-1)?.[1] as (() => boolean) | undefined;
+      expect(handler).toBeDefined();
+      let handled = false;
+      await act(async () => {
+        handled = handler!();
+      });
+      return handled;
+    }
+
+    it('goes back like the header arrow', async () => {
+      mockFetchMatches.mockResolvedValue([]);
+      await render(<FindMatchScreen />);
+      expect(await press()).toBe(true);
+      expect(mockBack).toHaveBeenCalledTimes(1);
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it('with nothing to go back to, goes Home', async () => {
+      mockFetchMatches.mockResolvedValue([]);
+      mockCanGoBack = false;
+      await render(<FindMatchScreen />);
+      expect(await press()).toBe(true);
+      expect(mockBack).not.toHaveBeenCalled();
+      expect(mockReplace).toHaveBeenCalledWith('/');
+    });
+
+    it('stops listening once the screen is left', async () => {
+      mockFetchMatches.mockResolvedValue([]);
+      await render(<FindMatchScreen />);
+      expect(removed).not.toHaveBeenCalled();
+      await screen.unmount();
+      expect(removed).toHaveBeenCalled();
+    });
   });
 });
