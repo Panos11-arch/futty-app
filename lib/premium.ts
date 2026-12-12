@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { readFunctionError, wordsForReason } from '@/lib/edge-functions';
 import { t } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
@@ -113,7 +115,7 @@ export function premiumPlans({
       id: 'premium_plus',
       sku: PREMIUM_PLUS_SKU,
       title: t('premium.plan.plus'),
-      price: t('premium.perMonth', { price: plusPrice }),
+      price: t('premium.perMonth', { price: priceInAppFormat(plusPrice) }),
       // "No ads" is the plan's label only: there are no ads yet (G4), so nothing more is promised.
       perks: [t('premium.plan.everything'), t('premium.plan.noAds')],
       current: tier === 'premium_plus',
@@ -138,11 +140,32 @@ export function defaultPlan(plans: PremiumPlanCard[], tier: PremiumTier): Premiu
   return higher.length > 0 ? higher[higher.length - 1].id : tier;
 }
 
+/** Bug hunt bug 3: Premium can be bought on iOS only for now. Elsewhere
+ *  the app never asks the store for anything (no products, no connection),
+ *  so no raw store error can show. */
+export function premiumStoreAvailable(os: string = Platform.OS): boolean {
+  return os === 'ios';
+}
+
+const EURO_BEFORE = /^\s*€\s*(\d{1,4})(?:[.,](\d{2}))?\s*$/;
+const EURO_AFTER = /^\s*(\d{1,4})(?:[.,](\d{2}))?\s*€\s*$/;
+
+/** Bug hunt bug 3: a euro price in the app's money format («4,99 €» in
+ *  Greek, "€4.99" in English), whether it came as "€4.99" or "4,99 €".
+ *  Only the look changes: the amount is the label's own. Any other currency
+ *  (an App Store elsewhere) is shown as the store wrote it. */
+export function priceInAppFormat(price: string): string {
+  const match = EURO_BEFORE.exec(price) ?? EURO_AFTER.exec(price);
+  if (!match) return price;
+  return eurosText(Number(match[1]) * 100 + Number(match[2] ?? 0));
+}
+
 /** "€4.99/mo": the store's live price once it has loaded, otherwise the
- *  label in the rules; empty (a placeholder) when neither is there yet. */
+ *  label in the rules; empty (a placeholder) when neither is there yet.
+ *  In the app's money format (bug hunt bug 3). */
 export function personalPremiumPriceLabel(rules: AppRules | null, livePrice?: string | null): string {
   const price = livePrice ?? rules?.premium_price_label;
-  return price ? t('premium.perMonth', { price }) : '';
+  return price ? t('premium.perMonth', { price: priceInAppFormat(price) }) : '';
 }
 
 /** Whether the store's live price and the rules' label are different

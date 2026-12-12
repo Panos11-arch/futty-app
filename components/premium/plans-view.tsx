@@ -95,12 +95,17 @@ export function PlansView(props: PlansViewProps) {
             {props.error}
           </Text>
         ) : null}
-        {!props.purchasable ? (
-          <Text variant="callout" tone="inkMuted">
-            {t('premium.plans.iosOnly')}
-          </Text>
-        ) : null}
       </ScrollView>
+
+      {/* Bug hunt bug 3: no purchases on Android yet. The perks stay; this
+          line stands where the buy button would be. */}
+      {!props.purchasable ? (
+        <View style={styles.footer}>
+          <Text testID="premium-android-soon" variant="callout" tone="inkMuted" style={styles.soon}>
+            {t('premium.plans.androidSoon')}
+          </Text>
+        </View>
+      ) : null}
 
       {props.purchasable && action && plan ? (
         <View style={styles.footer}>
@@ -234,6 +239,7 @@ const useStyles = makeStyles(({ colors }) => ({
   radioSelected: { borderColor: colors.green, borderWidth: 2 },
   radioDot: { width: space.md, height: space.md, borderRadius: radius.pill, backgroundColor: colors.green },
   perk: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  soon: { textAlign: 'center' },
   check: {
     width: ICON.small,
     height: ICON.small,

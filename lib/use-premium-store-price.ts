@@ -11,7 +11,7 @@
 import { fetchProducts } from 'expo-iap';
 import { useEffect, useSyncExternalStore } from 'react';
 
-import { PERSONAL_PREMIUM_SKU, warnIfPremiumPriceDiffers } from '@/lib/premium';
+import { PERSONAL_PREMIUM_SKU, premiumStoreAvailable, warnIfPremiumPriceDiffers } from '@/lib/premium';
 import { holdStore, noteStorePrices, startStore, storePriceFor, subscribeStorePrices } from '@/lib/premium-store';
 
 const personalPrice = () => storePriceFor(PERSONAL_PREMIUM_SKU);
@@ -20,6 +20,8 @@ export function usePremiumStorePrice(rulesLabel: string | null | undefined): str
   const livePrice = useSyncExternalStore(subscribeStorePrices, personalPrice, personalPrice);
 
   useEffect(() => {
+    // Bug hunt bug 3: no store off iOS, so no «Failed to query product».
+    if (!premiumStoreAvailable()) return;
     const release = holdStore();
     let live = true;
     (async () => {

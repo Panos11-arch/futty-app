@@ -3,17 +3,18 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/ui/card';
-import { DISABLED_OPACITY } from '@/components/ui/foundation';
+import { DISABLED_OPACITY, ICON } from '@/components/ui/foundation';
 import { FuttyLogo } from '@/components/ui/futty-logo';
-import type { IconSymbol } from '@/components/ui/icon-symbol';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ListRow } from '@/components/ui/list-row';
+import { Text } from '@/components/ui/text';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { StatusPill } from '@/components/ui/status-pill';
 import { IconCircle } from '@/components/venue/venue-parts';
-import { space } from '@/constants/futty-theme';
+import { radius, space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
-import { makeStyles } from '@/lib/theme';
-import { isPremiumPlayer, personalPremiumPriceLabel } from '@/lib/premium';
+import { makeStyles, useTheme } from '@/lib/theme';
+import { isPremiumPlayer, personalPremiumPerks, personalPremiumPriceLabel } from '@/lib/premium';
 import { usePremiumStorePrice } from '@/lib/use-premium-store-price';
 import { useRules } from '@/lib/use-rules';
 import { useProfile } from '@/lib/use-profile';
@@ -32,6 +33,7 @@ type PlanRow = {
  *  anything inline here. Team Premium is dropped (Panos, 7 December). */
 export default function GoPremiumScreen() {
   const styles = useStyles();
+  const { colors } = useTheme();
   const { t } = useTranslation();
   const profile = useProfile();
   // The Premium price label is a rule (P10); blank until the rules are loaded.
@@ -52,6 +54,7 @@ export default function GoPremiumScreen() {
     );
   }
 
+  const perks = personalPremiumPerks(rules);
   const rows: PlanRow[] = [
     {
       plan: 'personal',
@@ -104,6 +107,23 @@ export default function GoPremiumScreen() {
             </View>
           ))}
         </View>
+        {/* Bug hunt bug 3: what Premium gives, here too, not only the plan. */}
+        {perks.length > 0 ? (
+          <Card testID="premium-perks">
+            <View style={styles.perks}>
+              {perks.map((perk) => (
+                <View key={perk} style={styles.perk}>
+                  <View style={styles.check}>
+                    <IconSymbol name="checkmark" size={space.md} color={colors.greenInk} />
+                  </View>
+                  <Text variant="body" style={styles.flex}>
+                    {perk}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </Card>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -115,4 +135,15 @@ const useStyles = makeStyles(({ colors }) => ({
   logo: { alignItems: 'center', paddingVertical: space.sm },
   disabled: { opacity: DISABLED_OPACITY },
   rows: { gap: space.sm },
+  perks: { gap: space.md },
+  perk: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  check: {
+    width: ICON.small,
+    height: ICON.small,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.green,
+  },
+  flex: { flex: 1 },
 }));

@@ -3207,7 +3207,7 @@
       "restore": "Restore purchases",
       "choose": "Choose your plan",
       "current": "Current",
-      "iosOnly": "Purchasing is available on iOS only for now.",
+      "androidSoon": "Premium is coming to Android soon",
       "upgrade": "Upgrade",
       "manage": "Manage",
       "cardLabel": "{title}, {price}",
@@ -3215,7 +3215,8 @@
       "cardNoPriceCurrentLabel": "{title}, Current"
     },
     "errors": {
-      "connection": "Connection error: {message}",
+      "connection": "Couldn't reach the store. Try again later.",
+      "purchase": "The purchase didn't go through. Try again.",
       "appleVerify": "Apple could not verify this purchase.",
       "start": "Could not start purchase.",
       "subscriptions": "Could not open subscriptions. Use Settings > Apple ID > Subscriptions.",

@@ -6,7 +6,10 @@ import {
   PERSONAL_PREMIUM_SKU,
   PERSONAL_PREMIUM_SKUS,
   personalPremiumPerks,
+  personalPremiumPriceLabel,
   planAction,
+  premiumStoreAvailable,
+  priceInAppFormat,
   PREMIUM_PLUS_SKU,
   premiumPlans,
   premiumTier,
@@ -181,5 +184,36 @@ describe('P1: Premium and Premium Plus', () => {
     const noPlus = all.filter((p) => p.id !== 'premium_plus');
     expect(defaultPlan(noPlus, 'basic')).toBe('premium');
     expect(defaultPlan(noPlus, 'premium')).toBe('premium');
+  });
+});
+
+// Bug hunt 11–12 December, bug 3: Premium on Android.
+describe('the price in the app\'s money format', () => {
+  afterEach(() => i18n.changeLanguage('en'));
+
+  it('Greek: «4,99 €/μήνα», from "€4.99" or "4,99 €"', async () => {
+    await i18n.changeLanguage('el');
+    // The app's Greek money format keeps the euro sign on the same line (a no-break space).
+    const plain = (text: string) => text.replace(/\u00a0/g, ' ');
+    expect(plain(personalPremiumPriceLabel({ ...SPEC_RULES, premium_price_label: '€4.99' }))).toBe('4,99 €/μήνα');
+    expect(plain(priceInAppFormat('4,99\u00a0€'))).toBe('4,99 €');
+  });
+
+  it('English: "€4.99/mo"', () => {
+    expect(personalPremiumPriceLabel({ ...SPEC_RULES, premium_price_label: '4,99 €' })).toBe('€4.99/mo');
+    expect(priceInAppFormat('€5')).toBe('€5.00');
+  });
+
+  it('another currency stays as the store wrote it', () => {
+    expect(priceInAppFormat('£2.79')).toBe('£2.79');
+    expect(priceInAppFormat('US$4.99')).toBe('US$4.99');
+  });
+});
+
+describe('the store, iOS only for now', () => {
+  it('iOS asks the store; Android and web never do', () => {
+    expect(premiumStoreAvailable('ios')).toBe(true);
+    expect(premiumStoreAvailable('android')).toBe(false);
+    expect(premiumStoreAvailable('web')).toBe(false);
   });
 });
