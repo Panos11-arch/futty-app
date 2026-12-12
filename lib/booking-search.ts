@@ -87,8 +87,11 @@ export type BookingQuote = {
 
 /** A player's paid state on the roster (spec 13 "Booking screens"):
  *  in_app paid by card, cash to pay at the venue, cash_paid ticked by the
- *  venue, unpaid, covered by the booker paying for everyone. */
-export type RosterState = 'in_app' | 'cash' | 'cash_paid' | 'unpaid' | 'covered' | 'held';
+ *  venue, unpaid, covered by the booker paying for everyone. card_held (bug
+ *  hunt 1a, bug 4): a card payment Stripe only holds, until the free hour
+ *  ends and it is taken (then in_app); it still takes its place. held is
+ *  Gipedo Pano's captain hold. */
+export type RosterState = 'in_app' | 'card_held' | 'cash' | 'cash_paid' | 'unpaid' | 'covered' | 'held';
 
 /** A Gipedo Pano booking as booking_detail returns it (P8). */
 export type GipedoDetail = {

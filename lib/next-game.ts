@@ -77,8 +77,9 @@ export function dayTimeLabel(kickoffAt: string, now: Date): string {
   return `${relative ?? weekdayFormat().format(kickoff)} ${time}`;
 }
 
-/** Spots the venue roster counts as paid: in the app, held, cash received, covered. */
-const PAID_STATES = new Set<RosterState>(['in_app', 'held', 'cash_paid', 'covered']);
+/** Spots the venue roster counts as paid: in the app, held (a card held in
+ *  its free hour too, bug 4), cash received, covered. */
+const PAID_STATES = new Set<RosterState>(['in_app', 'card_held', 'held', 'cash_paid', 'covered']);
 
 /** Props from the booking the server sent (booking_detail), for an activity the app starts. */
 export function propsFromDetail(detail: BookingDetail, now: Date): NextGameProps {

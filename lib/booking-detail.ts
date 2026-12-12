@@ -119,6 +119,7 @@ export function bookingTerms(terms: CancellationTerms, booking: BookingDetail['b
 // N4b-4b: each state's words are booking.roster.<state>.
 const STATES: Record<RosterState, { pill: Status }> = {
   in_app: { pill: 'paid' },
+  card_held: { pill: 'held' },
   cash: { pill: 'cash' },
   cash_paid: { pill: 'paid' },
   unpaid: { pill: 'unpaid' },

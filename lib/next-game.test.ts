@@ -117,6 +117,8 @@ describe('what it shows', () => {
       venue: { id: 'v1', name: 'Kato Park' },
       roster: [
         { state: 'in_app' }, { state: 'held' }, { state: 'cash_paid' }, { state: 'covered' },
+        // Bug hunt 1a, bug 4: a card held in its free hour still counts.
+        { state: 'card_held' },
         { state: 'unpaid' }, { state: 'cash' },
       ],
     } as unknown as BookingDetail;
@@ -128,8 +130,8 @@ describe('what it shows', () => {
       kickoffAt: '2026-12-02T18:00:00.000Z',
       endsAt: '2026-12-02T19:00:00.000Z',
       time: '20:00',
-      paid: 4,
-      spots: 6,
+      paid: 5,
+      spots: 7,
       weather: null,
       status: 'upcoming',
     });

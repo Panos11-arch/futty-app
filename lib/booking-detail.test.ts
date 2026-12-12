@@ -69,6 +69,8 @@ describe('rosterRow', () => {
 
   it.each([
     ['in_app', 'paid', 'Paid in the app'],
+    // Bug hunt 1a, bug 4: a card Stripe only holds is held, not paid.
+    ['card_held', 'held', 'Held on card'],
     ['cash', 'cash', 'Pays cash at the venue'],
     ['cash_paid', 'paid', 'Paid in cash at the venue'],
     ['unpaid', 'unpaid', 'Not paid yet'],

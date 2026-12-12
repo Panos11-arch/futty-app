@@ -562,7 +562,6 @@
       "totalPaid": "Σύνολο που πληρώθηκε: {amount}"
     },
     "afterPay": {
-      "inviteByUsername": "Πρόσκληση με όνομα χρήστη",
       "publishGame": "Δημοσίευση αγώνα",
       "publishGameLine": "Όλοι μπορούν να πάρουν τις ελεύθερες θέσεις σου στο «Βρες αγώνα».",
       "oppositionFound": "Βρέθηκε αντίπαλη ομάδα.",
@@ -577,7 +576,8 @@
       "publishOppositionLine": "Κάθε ομάδα μπορεί να τον αναλάβει στο «Βρες αγώνα».",
       "loadingOppositionLabel": "Φόρτωση της πρόσκλησης αντίπαλης ομάδας",
       "atVenue": "Στο γήπεδο",
-      "goToBooking": "Πήγαινε στην κράτηση"
+      "goToBooking": "Πήγαινε στην κράτηση",
+      "paidAmount": "Πληρώθηκαν {amount}"
     },
     "checkout": {
       "held": "Οι επιλογές κλείδωσαν. Ολοκλήρωσε την πληρωμή μέσα σε {minutes} από την κράτηση.",
@@ -650,6 +650,9 @@
       "back": "Πίσω",
       "totalPaidLabel": "Σύνολο που πληρώθηκε, {amount}",
       "totalPaid": "Σύνολο που πληρώθηκε",
+      "heldTotal": "Σε δέσμευση στην κάρτα σου",
+      "heldTotalLabel": "Σε δέσμευση στην κάρτα σου, {amount}",
+      "nothingTaken": "Δεν έχει χρεωθεί τίποτα ακόμα.",
       "receipt": "Απόδειξη",
       "openBooking": "Άνοιξε την κράτηση",
       "lineLabel": "{title}, {amount}",
@@ -1114,6 +1117,7 @@
     "title": "Ακύρωση",
     "ifYouPayNow": "Αν πληρώσεις τώρα",
     "freeUntil": "Δωρεάν ακύρωση έως {time}",
+    "freeFor": "Δωρεάν ακύρωση για {time} μετά την πληρωμή",
     "feeUntil": "Χρέωση ακύρωσης {fee} έως {time}",
     "feePerPlayerUntil": "Χρέωση ακύρωσης {fee} ανά άτομο έως {time}",
     "cardBack": "Επιστροφή {amount} στην κάρτα σου",
@@ -1122,8 +1126,11 @@
     "noRefundAfter": "Χωρίς επιστροφή χρημάτων από {time}",
     "kickoff": "Έναρξη {time}",
     "now": "Τώρα",
-    "left": "απομένουν {time}",
+    "left_one": "απομένει {time}",
+    "left_other": "απομένουν {time}",
     "dayTime": "{day}, {time}",
+    "days_one": "{count} ημέρα",
+    "days_other": "{count} ημέρες",
     "hours_one": "{count} ώρα",
     "hours_other": "{count} ώρες",
     "minutes_one": "{count} λεπτό",
@@ -6835,6 +6842,8 @@
       "cancelTeamQuestion": "Ακύρωση για όλη την ομάδα;",
       "cancelSpotQuestion": "Ακύρωση της θέσης μου;",
       "cancelTeam": "Ακύρωση ομάδας",
+      "cancelBooking": "Ακύρωση κράτησης",
+      "cancelBookingQuestion": "Ακύρωση της κράτησης;",
       "keepBooking": "Να μείνει η κράτηση",
       "keepSpot": "Κράτα τη θέση μου",
       "hold": "Δέσμευση {amount}",
@@ -6870,6 +6879,7 @@
     },
     "roster": {
       "in_app": "Πληρώθηκε στην εφαρμογή",
+      "card_held": "Δέσμευση στην κάρτα",
       "cash": "Πληρώνει μετρητά στο γήπεδο",
       "cash_paid": "Πληρώθηκε με μετρητά στο γήπεδο",
       "unpaid": "Δεν έχει πληρωθεί ακόμα",

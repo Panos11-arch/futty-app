@@ -93,7 +93,12 @@ describe('the grid', () => {
 
   it('picks a picture from the category or name, the cup otherwise', () => {
     expect(tileIcon({ name: 'Halloumi wrap', category: 'Food' })).toBe('fork.knife');
-    expect(tileIcon({ name: 'Πατατάκια', category: null })).toBe('bag.fill');
+    // Bug hunt 1a, bug 33: food never has the shopping bag.
+    expect(tileIcon({ name: 'Πατατάκια', category: null })).toBe('fork.knife');
+    expect(tileIcon({ name: 'Croissant', category: null })).toBe('fork.knife');
+    expect(tileIcon({ name: 'Blueberry Muffin', category: null })).toBe('fork.knife');
+    expect(tileIcon({ name: 'Chocolate Cookie', category: null })).toBe('fork.knife');
+    expect(tileIcon({ name: 'Avocado Toast', category: null })).toBe('fork.knife');
     expect(tileIcon({ name: 'Frappé', category: 'Drinks' })).toBe('cup.and.saucer.fill');
     expect(tileIcon({ name: 'Something', category: null })).toBe('cup.and.saucer.fill');
   });

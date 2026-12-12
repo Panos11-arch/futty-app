@@ -178,7 +178,7 @@ describe.each(CASES)('Greek profile parts, %s at %s', (scheme, _label, slider, p
       rating: 8.4,
     };
     await show(<ProfileRecentGames state={{ status: 'ready', games: [game] }} onRetry={jest.fn()} />, scheme, slider, phone);
-    expectGreek(ENGLISH, ['Πρόσφατοι αγώνες', 'Όλοι οι αγώνες', '2 Γκ · 1 Ασ', 'Βαθμολογία 8,4', 'Άνοιξε: Λύκοι'], ['Nuevo Campo · Σάβ']);
+    expectGreek(ENGLISH, ['Πρόσφατοι αγώνες', 'Όλοι οι αγώνες', '2 Γκ · 1 Ασ', 'Βαθμολογία 8,4', 'Άνοιξε: Λύκοι'], ['Nuevo Campo · Σαβ']);
     expectNotCut('Λύκοι');
     await show(<ProfileRecentGames state={{ status: 'error', message: 'x' }} onRetry={jest.fn()} />, scheme, slider, phone);
     expectGreek(ENGLISH, ['Δεν ήταν δυνατή η φόρτωση των πρόσφατων αγώνων.']);

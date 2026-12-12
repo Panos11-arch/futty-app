@@ -38,15 +38,14 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
+const READY_PAGE = {
+  status: 'ready',
+  data: { menu: [{ id: 'water', name: 'Water 500 ml', category: 'Drinks', price_cents: 100 }] },
+  photoUrls: {},
+};
+let mockVenuePage: unknown = READY_PAGE;
 jest.mock('@/lib/use-venue-page', () => ({
-  useVenuePage: () => ({
-    state: {
-      status: 'ready',
-      data: { menu: [{ id: 'water', name: 'Water 500 ml', category: 'Drinks', price_cents: 100 }] },
-      photoUrls: {},
-    },
-    reload: jest.fn(),
-  }),
+  useVenuePage: () => ({ state: mockVenuePage, reload: jest.fn() }),
 }));
 
 const menu = {
@@ -136,6 +135,20 @@ describe('the menu screen', () => {
     await waitFor(() => expect(mockPresent).toHaveBeenCalled());
     expect(mockReplace).not.toHaveBeenCalled();
     expect(screen.queryByTestId('menu-pay-error')).toBeNull();
+  });
+
+  // Bug hunt 1a, bug 26: the read-only menu was blank while it loaded.
+  it('without a booking, while the menu loads: the loading skeleton, not a blank screen', async () => {
+    mockParams = { venueId: 'v1' };
+    mockVenuePage = { status: 'loading' };
+    try {
+      await render(<MenuScreen />);
+      expect(screen.getByTestId('menu-loading')).toBeTruthy();
+      expect(screen.getAllByLabelText('Loading').length).toBeGreaterThan(0);
+      expect(screen.queryByTestId('read-only-menu')).toBeNull();
+    } finally {
+      mockVenuePage = READY_PAGE;
+    }
   });
 
   it('without a booking: the venue page’s menu, read-only', async () => {

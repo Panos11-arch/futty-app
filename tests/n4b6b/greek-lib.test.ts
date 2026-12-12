@@ -79,7 +79,7 @@ afterEach(async () => {
 
 describe('lib/venue-money in Greek', () => {
   it('days and periods, in Cyprus dates', () => {
-    expect(formatDay('2026-11-17')).toBe('Τρί 17 Νοε 2026');
+    expect(formatDay('2026-11-17')).toBe('Τρι 17 Νοε 2026');
     expect(periodLabel('day', '2026-11-17', '2026-11-17', '2026-11-17')).toBe('Σήμερα');
     expect(periodLabel('day', '2026-11-16', '2026-11-16', '2026-11-17')).toBe('Χθες');
     expect(periodLabel('week', '2026-11-16', '2026-11-22', '2026-11-17')).toBe('Δευ 16 Νοε 2026 – Κυρ 22 Νοε 2026');
@@ -167,10 +167,10 @@ describe('lib/payouts in Greek', () => {
     const [two, one] = overview().payouts;
     expect(payoutRowWords(two)).toEqual({
       title: two.label,
-      subtitle: 'Τρί 17 Νοε, 23:05 · και 1 προηγούμενη κράτηση',
+      subtitle: 'Τρι 17 Νοε, 23:05 · και 1 προηγούμενη κράτηση',
       amount: eur('58,95'),
     });
-    expect(payoutRowWords({ ...two, bookings: 3 }).subtitle).toBe('Τρί 17 Νοε, 23:05 · και 2 προηγούμενες κρατήσεις');
+    expect(payoutRowWords({ ...two, bookings: 3 }).subtitle).toBe('Τρι 17 Νοε, 23:05 · και 2 προηγούμενες κρατήσεις');
     expect(payoutRowWords(one).subtitle).toBe('Δευ 16 Νοε, 22:00');
     expect(beforePayoutsWords({ booking_id: 'b9', label: 'Old', venue_cents: 4000 })).toEqual({
       title: 'Old',
@@ -247,7 +247,7 @@ describe('lib/venue-insights in Greek', () => {
     expect(weekLabel('2026-11-23', '2026-11-29')).toBe('23 έως 29 Νοεμβρίου');
     expect(weekLabel('2026-12-28', '2027-01-03')).toBe('28 Δεκεμβρίου έως 3 Ιανουαρίου');
     expect(dayName('2026-11-27')).toBe('Παρασκευή');
-    expect([0, 1, 2, 3, 4, 5, 6].map(shortDay)).toEqual(['Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ', 'Κυρ']);
+    expect([0, 1, 2, 3, 4, 5, 6].map(shortDay)).toEqual(['Δευ', 'Τρι', 'Τετ', 'Πεμ', 'Παρ', 'Σαβ', 'Κυρ']);
   });
 
   it('short days are formatDate’s Greek, Monday first (Anghelo, review of #426)', () => {
@@ -278,12 +278,12 @@ describe('Greek day and month names never come from the words files’ lists', (
   });
 
   it('the insights’ short and long days, the day board’s and the money screens’ dates', () => {
-    expect([0, 1, 2, 3, 4, 5, 6].map(shortDay)).toEqual(['Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ', 'Κυρ']);
+    expect([0, 1, 2, 3, 4, 5, 6].map(shortDay)).toEqual(['Δευ', 'Τρι', 'Τετ', 'Πεμ', 'Παρ', 'Σαβ', 'Κυρ']);
     expect(dayName('2026-11-27')).toBe('Παρασκευή');
     expect(byDayLabel(weeklyKpis('2026-11-23').occupancy.by_day)).toMatch(/^Πληρότητα ανά ημέρα: Δευτέρα 41%/);
     expect(formatDay('2026-11-16')).toBe('Δευ 16 Νοε 2026');
     expect(dayTitle('2026-11-22', '2026-11-16')).toBe('Κυρ 22 Νοε');
-    expect(dayDatePill('2026-11-17', '2026-11-16')).toBe('Τρί 17 Νοε');
+    expect(dayDatePill('2026-11-17', '2026-11-16')).toBe('Τρι 17 Νοε');
   });
 });
 

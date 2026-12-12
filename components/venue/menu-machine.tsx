@@ -179,13 +179,7 @@ export function OrderMenuView({
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
 
-  if (state.status === 'loading') {
-    return (
-      <View style={styles.padded} testID="menu-loading">
-        <SkeletonBlock width="100%" height={320} />
-      </View>
-    );
-  }
+  if (state.status === 'loading') return <MenuLoading />;
   if (state.status === 'error') {
     return (
       <View style={styles.padded}>
@@ -273,6 +267,17 @@ export function OrderMenuView({
           ) : null}
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/** The menu while it loads: the grid's skeleton, never a blank screen (bug
+ *  hunt 1a, bug 26: the read-only menu showed nothing for seconds). */
+export function MenuLoading() {
+  const styles = useStyles();
+  return (
+    <View style={styles.padded} testID="menu-loading">
+      <SkeletonBlock width="100%" height={320} />
     </View>
   );
 }

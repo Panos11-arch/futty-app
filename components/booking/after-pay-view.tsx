@@ -3,7 +3,8 @@
 // and the share menu; S20's Book together preselects the friend); on a
 // half pitch, side A's captain's "Invite opposition" (players and teams,
 // plus a "Publish" switch; S20's Team vs team preselects the friend's team);
-// and "Publish game". Nothing here has an amount.
+// and "Publish game". Bug hunt 1a, bug 28: the amount the caller paid (or
+// has held), as the server's booking_detail gives it.
 //
 // R5a (decided by Panos): "Find me an opponent" next to Invite opposition,
 // under the booking page's condition; both username boxes suggest players
@@ -28,19 +29,20 @@ import {
   SectionHeader,
   SkeletonBlock,
   SkeletonText,
-  StatusPill,
   StickyActionBar,
   Text,
   TextField,
 } from '@/components/ui';
-import { FactPill, FactRow, QuickAction } from '@/components/booking/booking-pills';
+import { FactPill, FactRow, NightStatusPill, QuickAction } from '@/components/booking/booking-pills';
 import { InviteMany, type InviteManyProps } from '@/components/booking/invite-many';
 import { inviteSuggestions } from '@/components/booking/invite-username';
 import { playerSuggestion, SearchSuggestions, teamSuggestion, useSuggestionsOpen } from '@/components/booking/search-suggestions';
 import { suggestionScrollProps, useSuggestionScroll } from '@/components/booking/suggestion-scroll';
 import { AmenityIcons, FoodCards } from '@/components/venue/venue-extras';
 import { controlSize, radius, space } from '@/constants/futty-theme';
-import { useTranslation } from '@/lib/i18n';
+import { t as translate, useTranslation } from '@/lib/i18n';
+import { formatEuros } from '@/lib/money/format';
+import { heldLabel } from '@/lib/payments-activity';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { BookingDetailData } from '@/lib/booking-detail';
 import type { PlayAsTeam, TeamResult } from '@/lib/booking-opposition';
@@ -89,6 +91,18 @@ export type AfterPayViewProps = {
    *  the opposition invite opens. */
   awaitingConfirmation?: boolean;
 };
+
+/** Bug 28: what the caller paid, in the server's amount: "€64.50 held" while
+ *  the card is only held (its free hour), "€64.50 paid" once taken, the bare
+ *  amount while the payment is being confirmed. Nothing when they paid
+ *  nothing (a spot the booker covered). */
+export function afterPayAmount(me: BookingDetailData['me']): string | null {
+  if (!me || !me.amount_cents) return null;
+  if (me.status === 'authorized') return heldLabel(me.amount_cents);
+  if (me.status === 'paid') return translate('payments.afterPay.paidAmount', { amount: formatEuros(me.amount_cents) });
+  if (me.status === 'pending') return formatEuros(me.amount_cents);
+  return null;
+}
 
 export function AfterPayView(props: AfterPayViewProps) {
   const styles = useStyles();
@@ -205,6 +219,7 @@ function AfterPayReady({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { booking, venue } = detail;
+  const paidLine = afterPayAmount(detail.me);
   const v2 = detail.v2 ?? null;
   const half = v2?.kind === 'half';
   // Whole pitch: the booker. Half pitch: each side's captain for his side.
@@ -411,10 +426,9 @@ function AfterPayReady({
             <FactPill onNight label={slotLabel(booking.booking_day, booking.start_time, booking.end_time)} />
             {/* QA 24 November, S4: the payment went through; Confirmed once
                 the payment webhook has confirmed the booking on the server. */}
-            <View testID="after-pay-status">
-              <StatusPill status={booking.status === 'confirmed' ? 'confirmed' : 'paid'} />
-            </View>
+            <NightStatusPill testID="after-pay-status" status={booking.status === 'confirmed' ? 'confirmed' : 'paid'} />
           </FactRow>
+          {paidLine ? <FactPill onNight testID="after-pay-amount" label={paidLine} /> : null}
         </View>
 
         {captain ? (
@@ -447,7 +461,7 @@ function AfterPayReady({
                 <TextField
                   variant="search"
                   label={t('auth.common.username')}
-                  placeholder={t('payments.afterPay.inviteByUsername')}
+                  placeholder={t('booking.invite.typeUsername')}
                   value={username}
                   onChangeText={(text) => {
                     setUsername(text);

@@ -271,6 +271,12 @@ describe('checkoutMoments', () => {
     expect(back).toBe('money');
   });
 
+  // Bug hunt 1a, bug 33: refunds only once a way to pay is chosen.
+  it('no way to pay chosen yet: the times only, no amount back', () => {
+    expect(checkoutMoments(m, { ...base, way: null })).toEqual({ moments: m, back: 'none', feePerPlayer: false });
+    expect(checkoutMoments(m, { ...base, kind: 'half', way: null })).toEqual({ moments: m, back: 'none', feePerPlayer: false });
+  });
+
   it('cash: the cash rule', () => {
     expect(checkoutMoments(m, { ...base, cash: true }).back).toBe('cash');
   });

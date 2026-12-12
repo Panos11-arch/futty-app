@@ -74,6 +74,26 @@ describe('times are 24-hour', () => {
     expect(formatDate(noon, { weekday: 'short', day: 'numeric', month: 'short', ...clock })).toBe('Δευ 7 Δεκ, 12:00');
   });
 
+  // Bug hunt 1a, bug 32: «Σά», «Πέ» on the venue's day strip but «Σα», «Πε»
+  // on the calendar. Every Greek weekday drops its accent; months keep theirs.
+  it('Greek: weekdays without accents, as the calendar', async () => {
+    await greek();
+    const sat = new Date('2026-12-12T10:00:00Z');
+    const thu = new Date('2026-12-10T10:00:00Z');
+    const tue = new Date('2026-12-08T10:00:00Z');
+    const day = { weekday: 'short', timeZone: CYPRUS } as const;
+    for (const d of [sat, thu, tue]) expect(formatDate(d, day)).not.toMatch(/[άέήίόύώ]/);
+    expect(formatDate(sat, day).slice(0, 2)).toBe('Σα');
+    expect(formatDate(thu, day).slice(0, 2)).toBe('Πε');
+    expect(formatDate(sat, { weekday: 'short', day: 'numeric', month: 'short', timeZone: CYPRUS })).toMatch(/^Σαβ\.? 12 Δεκ/);
+    expect(formatDate(new Date('2026-05-05T10:00:00Z'), { month: 'long', timeZone: CYPRUS })).toBe('Μαΐου');
+  });
+
+  it('English weekdays are untouched', () => {
+    const sat = new Date('2026-12-12T10:00:00Z');
+    expect(formatDate(sat, { weekday: 'short', timeZone: CYPRUS })).toBe('Sat');
+  });
+
   it("Greek: a caller's own choice stays", async () => {
     await greek();
     expect(formatDate(late, { ...clock, hourCycle: 'h23' })).toBe('00:05');
@@ -102,7 +122,7 @@ describe('every weekday and month', () => {
   it('Greek weekdays, short and long', async () => {
     await greek();
     expect(days.map((d) => formatDate(d, { weekday: 'short', timeZone: CYPRUS }))).toEqual([
-      'Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ', 'Κυρ',
+      'Δευ', 'Τρι', 'Τετ', 'Πεμ', 'Παρ', 'Σαβ', 'Κυρ',
     ]);
     expect(days.map((d) => formatDate(d, { weekday: 'long', timeZone: CYPRUS }))).toEqual([
       'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο', 'Κυριακή',
@@ -125,10 +145,10 @@ describe('around midnight in Cyprus', () => {
 
   it.each([
     // Winter, UTC+2: 21:59 UTC is still Saturday; 22:00 UTC is Sunday in Cyprus.
-    ['2026-12-05T21:59:00Z', 'Sat 5 Dec', 'Σάβ 5 Δεκ', '23:59'],
+    ['2026-12-05T21:59:00Z', 'Sat 5 Dec', 'Σαβ 5 Δεκ', '23:59'],
     ['2026-12-05T22:00:00Z', 'Sun 6 Dec', 'Κυρ 6 Δεκ', '00:00'],
     // Summer, UTC+3.
-    ['2026-07-04T20:59:00Z', 'Sat 4 Jul', 'Σάβ 4 Ιουλ', '23:59'],
+    ['2026-07-04T20:59:00Z', 'Sat 4 Jul', 'Σαβ 4 Ιουλ', '23:59'],
     ['2026-07-04T21:00:00Z', 'Sun 5 Jul', 'Κυρ 5 Ιουλ', '00:00'],
   ])('%s', async (iso, en, el, clock) => {
     const d = new Date(iso);

@@ -4,6 +4,7 @@ import { Modal, StyleSheet, Text } from 'react-native';
 
 import { BookingDetailView, oldRulesWords, type BookingDetailViewProps } from '@/components/booking/booking-detail-view';
 import { loadWithFile } from '@/components/ui/test-utils';
+import { lightPalette } from '@/constants/futty-theme';
 import type { BookingDetailData } from '@/lib/booking-detail';
 import { bookerDetail, line as quoteLine, mySpotQuote, playerDetail, switchInfo, wholeTeamQuote } from '@/lib/booking-detail.fixtures';
 import { i18n } from '@/lib/i18n';
@@ -67,16 +68,23 @@ describe('BookingDetailView: cancel', () => {
     expect(p.onConfirmCancel).toHaveBeenCalledWith({ scope: 'my_spot', quote: 'q1' });
   });
 
-  it('the booker cancels the whole team: the €6.00 charge shows first', async () => {
+  // Bug hunt 1a, bug 9: the booker's own (whole-pitch) booking says "Cancel
+  // booking", and the sheet's confirm is the danger button, not green.
+  it('the booker cancels the booking: the €6.00 charge shows first', async () => {
     const p = props(bookerDetail());
     await render(<BookingDetailView {...p} />);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Cancel whole team' }));
+    expect(screen.queryByRole('button', { name: 'Cancel whole team' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel booking' }));
     expect(p.onQuote).toHaveBeenCalledWith('whole_team');
     expect(await screen.findByText(/costs €6\.00/)).toBeTruthy();
+    expect(screen.getByText('Cancel the booking?')).toBeTruthy();
     expect(p.onConfirmCancel).not.toHaveBeenCalled();
 
-    expect(within(screen.getByTestId('cancel-confirm')).getByText('Cancel whole team')).toBeTruthy();
+    const confirm = screen.getByTestId('cancel-confirm');
+    expect(within(confirm).getByText('Cancel booking')).toBeTruthy();
+    expect(StyleSheet.flatten(confirm.props.style)).toMatchObject({ borderColor: lightPalette.danger });
+    expect(StyleSheet.flatten(confirm.props.style).backgroundColor).not.toBe(lightPalette.green);
     await fireEvent.press(screen.getByTestId('cancel-confirm'));
     expect(p.onConfirmCancel).toHaveBeenCalledWith({ scope: 'whole_team', quote: 'q2' });
   });
@@ -113,7 +121,7 @@ describe('BookingDetailView: cancel', () => {
 
     await render(<BookingDetailView {...props(bookerDetail({ can_cancel: { my_spot: false, whole_team: true } }))} />);
     expect(screen.queryByRole('button', { name: 'Cancel my spot' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Cancel whole team' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancel booking' })).toBeTruthy();
   });
 
   it("side B's captain who paid for everyone gets \"Cancel whole team\" for his side, with the server's quote", async () => {
@@ -139,7 +147,7 @@ describe('BookingDetailView: cancel', () => {
     await render(<BookingDetailView {...p} />);
     expect(screen.queryByRole('button', { name: 'Cancel my spot' })).toBeNull();
     expect(screen.queryByText(/You see exactly what happens to the money/)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Cancel whole team' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel booking' }));
     expect(p.onQuote).not.toHaveBeenCalled();
     expect(await screen.findByText(oldRulesWords())).toBeTruthy();
     expect(oldRulesWords()).toBe('Booked under the old rules, so those cancelling rules apply.');
@@ -271,7 +279,22 @@ describe('BookingDetailView: actions', () => {
   it('R1: the hero holds the venue, the facts as pills and the countdown', async () => {
     await render(<BookingDetailView {...props(playerDetail())} />);
     expect(screen.getByRole('header', { name: playerDetail().venue.name })).toBeTruthy();
-    expect(screen.getByLabelText(/5-a-side · 5 v 5|· \d v \d/)).toBeTruthy();
+    expect(screen.getByTestId('booking-detail-format')).toHaveTextContent(/^5-a-side/);
+  });
+
+  // Bug hunt 1a, bug 23: «5x5 · 5x5». The size only when it differs.
+  it('the format once; the size too only when the game is played at another size', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      const fives = playerDetail();
+      await render(<BookingDetailView {...props({ ...fives, booking: { ...fives.booking, players_per_side: 5 } })} />);
+      expect(screen.getByTestId('booking-detail-format')).toHaveTextContent(/^5x5$/);
+      const sixes = playerDetail();
+      await render(<BookingDetailView {...props({ ...sixes, booking: { ...sixes.booking, players_per_side: 6 } })} />);
+      expect(screen.getByTestId('booking-detail-format')).toHaveTextContent('5x5 · 6x6');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('a cancelled booking has no calendar circle', async () => {
@@ -279,7 +302,8 @@ describe('BookingDetailView: actions', () => {
       <BookingDetailView {...props(playerDetail({ booking: { ...playerDetail().booking, status: 'cancelled' } }))} />,
     );
     expect(screen.queryByTestId('booking-detail-calendar')).toBeNull();
-    expect(screen.getByTestId('booking-detail-share')).toBeTruthy();
+    // Bug hunt 1a, bug 33: nothing to share on a cancelled booking.
+    expect(screen.queryByTestId('booking-detail-share')).toBeNull();
   });
 
   it('R1: my teams are suggested in the Invite search and invited from there', async () => {
@@ -1144,7 +1168,7 @@ describe('BookingDetailView: the Cancelling card (7 December policy)', () => {
     const free = within(card).getByTestId('booking-detail-cancelling-free');
     expect(within(free).getByText('Free cancel until 10:42')).toBeTruthy();
     expect(within(free).getByText('Now')).toBeTruthy();
-    expect(within(free).getByText('42 min left')).toBeTruthy();
+    expect(within(free).getByText('42 minutes left')).toBeTruthy();
     expect(within(card).getByText('€0.50 fee until 13:00')).toBeTruthy();
     expect(within(card).getByText('€5.95 back to your card')).toBeTruthy();
     expect(within(card).getByText('No refund after 13:00')).toBeTruthy();
@@ -1164,7 +1188,7 @@ describe('BookingDetailView: the Cancelling card (7 December policy)', () => {
     expect(screen.queryByTestId('booking-detail-cancelling-free')).toBeNull();
     const fee = screen.getByTestId('booking-detail-cancelling-fee');
     expect(within(fee).getByText('Now')).toBeTruthy();
-    expect(within(fee).getByText('3 h left')).toBeTruthy();
+    expect(within(fee).getByText('3 hours left')).toBeTruthy();
     expect(screen.queryByText(/Cancel in the next/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Cancel my spot' })).toBeTruthy();
     expect(screen.getByTestId('booking-detail-cancel-my-spot-back')).toHaveTextContent('€5.95 back to your card');

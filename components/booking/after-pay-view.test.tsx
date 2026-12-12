@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Keyboard, ScrollView } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet } from 'react-native';
 
-import { AfterPayView, type AfterPayViewProps } from '@/components/booking/after-pay-view';
+import { AfterPayView, afterPayAmount, type AfterPayViewProps } from '@/components/booking/after-pay-view';
+import { lightPalette } from '@/constants/futty-theme';
+import { i18n } from '@/lib/i18n';
 import { BOX_TOP_GAP } from '@/components/booking/suggestion-scroll';
 import type { BookingDetailData } from '@/lib/booking-detail';
 import { bookerDetail } from '@/lib/booking-detail.fixtures';
@@ -105,6 +107,33 @@ describe('AfterPayView (B3: the screen after paying)', () => {
     await view.rerender(<AfterPayView {...props(confirmed)} />);
     expect(within(screen.getByTestId('after-pay-status')).getByText('Confirmed')).toBeTruthy();
     expect(screen.queryByText('Paid')).toBeNull();
+  });
+
+  // Bug hunt 1a, bug 28: the amount paid shows, and the status sits on the
+  // card colour, so «Επιβεβαιώθηκε» isn't dark green on black.
+  it('shows the amount: held in its free hour, paid once taken', async () => {
+    const detail = bookerDetail({ v2: openHalf });
+    await render(<AfterPayView {...props({ ...detail, me: { ...detail.me!, status: 'authorized', amount_cents: 6450 } })} />);
+    expect(screen.getByTestId('after-pay-amount')).toHaveTextContent('€64.50 held');
+    const status = screen.getByTestId('after-pay-status');
+    expect(StyleSheet.flatten(status.props.style).backgroundColor).toBe(lightPalette.surface);
+    expect(afterPayAmount({ ...detail.me!, status: 'paid', amount_cents: 6450 })).toBe('€64.50 paid');
+    expect(afterPayAmount({ ...detail.me!, status: 'pending', amount_cents: 6450 })).toBe('€64.50');
+    expect(afterPayAmount({ ...detail.me!, status: 'covered', amount_cents: 0 })).toBeNull();
+    expect(afterPayAmount(null)).toBeNull();
+  });
+
+  it('in Greek: «Πληρώθηκαν 64,50 €», and the short username placeholder of the booking page', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      const detail = bookerDetail({ v2: openHalf });
+      expect(afterPayAmount({ ...detail.me!, status: 'paid', amount_cents: 6450 })).toMatch(/^Πληρώθηκαν 64,50\s€$/);
+      await render(<AfterPayView {...props(detail)} />);
+      // Bug 24: «Πρόσκληση με όνομα χρήσ» was cut; the booking page's words fit.
+      expect(screen.getByPlaceholderText('Γράψε όνομα χρήστη')).toBeTruthy();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('Invite friends: by username, and the share menu', async () => {

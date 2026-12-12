@@ -17,7 +17,14 @@
 
 export const APPLE_PAY_MERCHANT_ID = 'merchant.com.panosalepis.futtyapp';
 
+/** Bug hunt 1a, bug 18: the card form's billing country starts as Cyprus
+ *  (it started as United States, with a ZIP field). The player can still
+ *  change it. Stripe's sheet takes no language in this SDK (0.63): it
+ *  follows the phone's language, not the app's. */
+export const defaultBillingDetails = { address: { country: 'CY' } };
+
 export const walletPayOptions = {
+  defaultBillingDetails,
   applePay: {
     merchantCountryCode: 'CY',
   },

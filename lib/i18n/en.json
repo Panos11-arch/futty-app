@@ -562,7 +562,6 @@
       "totalPaid": "Total paid: {amount}"
     },
     "afterPay": {
-      "inviteByUsername": "Invite by username",
       "publishGame": "Publish game",
       "publishGameLine": "Anyone can join your open spots in Find a game.",
       "oppositionFound": "Opposition found.",
@@ -577,7 +576,8 @@
       "publishOppositionLine": "Any team can take it on in Find a game.",
       "loadingOppositionLabel": "Loading the opposition invite",
       "atVenue": "At the venue",
-      "goToBooking": "Go to booking"
+      "goToBooking": "Go to booking",
+      "paidAmount": "{amount} paid"
     },
     "checkout": {
       "held": "Choices fixed. Finish paying within {minutes} of booking.",
@@ -650,6 +650,9 @@
       "back": "Back",
       "totalPaidLabel": "Total paid, {amount}",
       "totalPaid": "Total paid",
+      "heldTotal": "Held on your card",
+      "heldTotalLabel": "Held on your card, {amount}",
+      "nothingTaken": "Nothing has been taken yet.",
       "receipt": "Receipt",
       "openBooking": "Open booking",
       "lineLabel": "{title}, {amount}",
@@ -1114,6 +1117,7 @@
     "title": "Cancelling",
     "ifYouPayNow": "If you pay now",
     "freeUntil": "Free cancel until {time}",
+    "freeFor": "Free cancel for {time} after paying",
     "feeUntil": "{fee} fee until {time}",
     "feePerPlayerUntil": "{fee} per player until {time}",
     "cardBack": "{amount} back to your card",
@@ -1122,8 +1126,11 @@
     "noRefundAfter": "No refund after {time}",
     "kickoff": "Kickoff {time}",
     "now": "Now",
-    "left": "{time} left",
+    "left_one": "{time} left",
+    "left_other": "{time} left",
     "dayTime": "{day}, {time}",
+    "days_one": "{count} day",
+    "days_other": "{count} days",
     "hours_one": "{count} hour",
     "hours_other": "{count} hours",
     "minutes_one": "{count} minute",
@@ -6835,6 +6842,8 @@
       "cancelTeamQuestion": "Cancel the whole team?",
       "cancelSpotQuestion": "Cancel my spot?",
       "cancelTeam": "Cancel whole team",
+      "cancelBooking": "Cancel booking",
+      "cancelBookingQuestion": "Cancel the booking?",
       "keepBooking": "Keep the booking",
       "keepSpot": "Keep my spot",
       "hold": "Hold {amount}",
@@ -6870,6 +6879,7 @@
     },
     "roster": {
       "in_app": "Paid in the app",
+      "card_held": "Held on card",
       "cash": "Pays cash at the venue",
       "cash_paid": "Paid in cash at the venue",
       "unpaid": "Not paid yet",

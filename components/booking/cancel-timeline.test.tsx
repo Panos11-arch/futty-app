@@ -32,7 +32,7 @@ describe('CancelTimeline', () => {
     const free = screen.getByTestId('cancel-timeline-free');
     expect(within(free).getByText('Free cancel until 18:42')).toBeTruthy();
     expect(within(free).getByText('Now')).toBeTruthy();
-    expect(within(free).getByText('1 h left')).toBeTruthy();
+    expect(within(free).getByText('1 hour left')).toBeTruthy();
     const fee = screen.getByTestId('cancel-timeline-fee');
     expect(within(fee).getByText('€0.50 fee until Tomorrow, 06:00')).toBeTruthy();
     expect(within(fee).getByText('€5.95 back to your card')).toBeTruthy();
@@ -46,7 +46,7 @@ describe('CancelTimeline', () => {
     await show('2026-12-08T20:00:00Z');
     expect(screen.queryByTestId('cancel-timeline-free')).toBeNull();
     expect(within(screen.getByTestId('cancel-timeline-fee')).getByText('Now')).toBeTruthy();
-    expect(screen.getByText('8 h left')).toBeTruthy();
+    expect(screen.getByText('8 hours left')).toBeTruthy();
   });
 
   it('no refund: "Now" on the no-refund line', async () => {
