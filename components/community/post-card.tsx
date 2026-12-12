@@ -125,6 +125,9 @@ export function PostCard({
     </Text>
   ) : null;
 
+  const photos =
+    item.photo_count > 0 ? <PostPhotos paths={postPhotoPaths(item.item_id, item.photo_count)} testID={`post-photos-${item.item_id}`} /> : null;
+
   return (
     <Card testID={`feed-user-post-${item.item_id}`} style={styles.card}>
       <ActorRow
@@ -144,20 +147,24 @@ export function PostCard({
           />
         }
       />
-      {body && linked ? (
+      {/* Bug hunt 12 Dec (bug 20): the text and the photos are one target that
+          opens the post; only the name line opens the poster's profile. */}
+      {(body || photos) && linked ? (
         <Pressable
           testID={`post-open-${item.item_id}`}
           accessibilityRole="button"
-          accessibilityLabel={t('community.post.open', { body: item.post_body })}
-          onPress={open}>
+          accessibilityLabel={item.post_body ? t('community.post.open', { body: item.post_body }) : t('community.squad.openPost')}
+          onPress={open}
+          style={styles.openArea}>
           {body}
+          {photos}
         </Pressable>
       ) : (
-        body
+        <>
+          {body}
+          {photos}
+        </>
       )}
-      {item.photo_count > 0 ? (
-        <PostPhotos paths={postPhotoPaths(item.item_id, item.photo_count)} testID={`post-photos-${item.item_id}`} />
-      ) : null}
       {item.shared_match_id ? (
         <SharedResult matchId={item.shared_match_id} testID={`post-result-${item.item_id}`} />
       ) : null}
@@ -197,7 +204,7 @@ export function PostCard({
         <Action
           testID={`post-comment-${item.item_id}`}
           label={t('community.post.comment', { n: item.comment_count })}
-          accessibilityLabel={t('community.post.comments', { n: item.comment_count })}
+          accessibilityLabel={t('community.squad.openPost')}
           onPress={open}
         />
       </View>
@@ -213,6 +220,8 @@ export function PostCard({
 
 const useStyles = makeStyles(({ colors }) => ({
   card: { gap: space.md },
+  /** The text and photos: one target that opens the post (bug hunt 12 Dec, bug 20). */
+  openArea: { gap: space.md },
   actions: {
     flexDirection: 'row',
     gap: space.md,

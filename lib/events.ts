@@ -9,6 +9,7 @@
 // price (team_cents, "per team") and when sign-ups close, all from the
 // server's row. A card opens the La Rouleta join page.
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
+import { eventTimeZone, withEventTimeLabel } from '@/lib/calendar/event-time';
 import type { TournamentHeader } from '@/lib/match/tournament-api';
 import { entryFeeLine } from '@/lib/match/tournament-api';
 import { t } from '@/lib/i18n';
@@ -38,7 +39,8 @@ export type EventCard = {
 export type EventFilters = { query: string; format: string | null; day: string | null; type: EventType | null };
 
 const dayFormat = () => dateFormat({ timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
-const timeFormat = () => dateFormat({ timeZone: CYPRUS_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+// Android bug hunt 12 Dec (bug 11): an EFEK tournament's kick-off in UK time, labelled.
+const timeFormat = (efek: boolean) => dateFormat({ timeZone: eventTimeZone(efek), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /** "Sun 6 Dec" for a Cyprus day (YYYY-MM-DD). */
 function dayLabel(day: string): string {
@@ -51,7 +53,7 @@ export function eventCard(tour: TournamentHeader): EventCard {
   const when = !tour.startDate
     ? t('leagues.events.comingSoon')
     : tour.firstKickoffAt
-      ? `${dayLabel(tour.startDate)} | ${timeFormat().format(new Date(tour.firstKickoffAt))}`
+      ? `${dayLabel(tour.startDate)} | ${withEventTimeLabel(timeFormat(tour.efek === true).format(new Date(tour.firstKickoffAt)), tour.efek === true)}`
       : dayLabel(tour.startDate);
   return {
     id: tour.id,
@@ -158,13 +160,13 @@ export function laRouletaOpen(r: OpenLaRouleta, now: Date = new Date()): boolean
   return r.teams < LA_ROULETA_TEAMS && new Date(r.signups_close_at).getTime() > now.getTime();
 }
 
-/** Sort key: the Cyprus day, then the time ('' for a tournament with no kick-off yet). */
+/** Sort key: the Cyprus day, then the Cyprus time (an order, not words: EFEK too); '' for a tournament with no kick-off yet. */
 function sortKey(item: EventItem): { day: string | null; time: string; name: string } {
   if (item.kind === 'la_rouleta') {
     return { day: item.laRouleta.day, time: item.laRouleta.start_time.slice(0, 5), name: t('laRouleta.title') };
   }
   const tour = item.tournament;
-  const time = tour.firstKickoffAt ? timeFormat().format(new Date(tour.firstKickoffAt)) : '';
+  const time = tour.firstKickoffAt ? timeFormat(false).format(new Date(tour.firstKickoffAt)) : '';
   return { day: tour.startDate, time, name: tour.name };
 }
 

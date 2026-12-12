@@ -59,7 +59,7 @@ it.each(['2-1-1', '2-2'])('a full team, 1-2-1 to %s: every player moves, none is
   await layout();
   await screen.rerender(<DreamBoard format={5} formation={to} lineup={five} onPressSlot={onPressSlot} onSwap={onSwap} />);
   expect(mockDrawn).toEqual([]);
-  expect(screen.getByLabelText('DEF: Player 3')).toBeTruthy();
+  expect(screen.getByLabelText('Defender: Player 3')).toBeTruthy();
 });
 
 it('an empty spot is drawn again only when its position changes', async () => {

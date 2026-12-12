@@ -17,7 +17,7 @@ const mockReload = jest.fn();
 let mockPicked: Footballer | null = null;
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), canGoBack: jest.fn(() => true) },
   Stack: { Screen: ({ options }: { options: { title: string } }) => {
     const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
     return <Text testID="screen-title">{options.title}</Text>;
@@ -215,7 +215,8 @@ describe('Career path', () => {
     expect(screen.queryByTestId('career-open-search')).toBeNull();
     expect(screen.getAllByTestId('career-wrong-row')).toHaveLength(1);
     await fireEvent.press(screen.getByTestId('career-done'));
-    expect(router.back).toHaveBeenCalled();
+    // Bug hunt 12 Dec (bug 19): back to the games hub, never Home.
+    expect(router.dismissTo).toHaveBeenCalledWith('/games');
   });
 
   it('lost: Out of lives, with the answer and every club shown', async () => {
@@ -233,7 +234,7 @@ describe('Career path', () => {
     mockState = { status: 'ready', play: play({ status: 'won', answer }), busy: false, actionError: null };
     await render(<CareerPathScreen />);
     await fireEvent.press(screen.getByTestId('career-done'));
-    expect(router.replace).toHaveBeenCalledWith('/games');
+    expect(router.dismissTo).toHaveBeenCalledWith('/games');
   });
 
   it('Premium Plus: unlimited lives', async () => {

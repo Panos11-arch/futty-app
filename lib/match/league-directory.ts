@@ -74,6 +74,8 @@ export type LeagueDirectory = {
   cities: CompetitionGroup[];
   /** S10A: the Tournaments group, last; null with none. */
   tournaments: TournamentGroup | null;
+  /** The EFEK tournament's header (its own card), or null. */
+  efek: TournamentHeader | null;
 };
 
 export function normaliseScope(scope: string): string {
@@ -246,7 +248,9 @@ export function buildLeagueDirectory(
   }
 
   const pinnedIds = pins.flatMap((p) => (p.target_type === 'tournament' ? [p.tournament_id] : []));
-  const tournamentEntries = tournaments.map((t) => tournamentEntry(t, pinnedIds.includes(t.id)));
+  // Bug hunt 12 Dec (bug 16): the EFEK tournament has its own card above the
+  // list (EfekCard), so the group neither lists nor counts it.
+  const tournamentEntries = tournaments.filter((t) => !t.efek).map((t) => tournamentEntry(t, pinnedIds.includes(t.id)));
   const byId = new Map(tournamentEntries.map((e) => [e.tournament.id, e]));
   const pinnedTournaments = [...new Set(pinnedIds)].flatMap((id) => {
     const entry = byId.get(id);
@@ -265,7 +269,10 @@ export function buildLeagueDirectory(
           entries: tournamentEntries,
         };
 
-  return { pinned, pinnedTournaments, open, cities, tournaments: tournamentGroup };
+  // Bug hunt 12 Dec (bug 10): the EFEK tournament's header, for its card's
+  // sign-up status (the same server field Home shows).
+  const efek = tournaments.find((t) => t.efek) ?? null;
+  return { pinned, pinnedTournaments, open, cities, tournaments: tournamentGroup, efek };
 }
 
 function tournamentEntry(tour: TournamentHeader, pinned: boolean): TournamentEntry {

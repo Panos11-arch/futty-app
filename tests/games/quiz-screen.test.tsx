@@ -14,7 +14,7 @@ const mockAnswer = jest.fn();
 const mockReload = jest.fn();
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), canGoBack: jest.fn(() => true) },
   Stack: { Screen: ({ options }: { options: { title: string } }) => {
     const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
     return <Text testID="screen-title">{options.title}</Text>;
@@ -196,7 +196,8 @@ describe('Quiz', () => {
     expect(rows[0]).toHaveTextContent(/Player 0/);
     expect(rows[3]).toHaveTextContent(/Right answer: Spain/);
     await fireEvent.press(screen.getByTestId('quiz-done'));
-    expect(router.back).toHaveBeenCalledTimes(1);
+    // Bug hunt 12 Dec (bug 19): back to the games hub, never Home.
+    expect(router.dismissTo).toHaveBeenCalledWith('/games');
   });
 
   it('out of lives: the score so far, and the answers to the questions not reached', async () => {

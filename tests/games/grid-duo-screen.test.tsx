@@ -15,7 +15,7 @@ let mockParams: Record<string, string> = { mode: 'friend' };
 let mockPicked: Footballer | null = null;
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), canGoBack: jest.fn(() => true) },
   useLocalSearchParams: () => mockParams,
   Stack: {
     Screen: ({ options }: { options: { title: string } }) => {
@@ -235,7 +235,8 @@ describe('Grid for two: play a friend', () => {
     await fireEvent.press(screen.getByTestId('grid-square-5'));
     expect(screen.queryByTestId('mock-sheet')).toBeNull();
     await fireEvent.press(screen.getByTestId('duo-done'));
-    expect(router.back).toHaveBeenCalled();
+    // Bug hunt 12 Dec (bug 19): back to the games hub, never Home.
+    expect(router.dismissTo).toHaveBeenCalledWith('/games');
     await fireEvent.press(screen.getByTestId('duo-again'));
     expect(screen.getByTestId('duo-start')).toBeTruthy();
   });

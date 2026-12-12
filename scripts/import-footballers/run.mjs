@@ -37,6 +37,7 @@ import {
   parseIds,
   parseList,
   retryAfterMs,
+  seniorTeamCheck,
   teamIds,
   toSql,
   withRetry,
@@ -143,18 +144,21 @@ const flags = await entities(
 );
 const colours = await entities([...new Set(Object.values(flags).flatMap(colourIds))].sort(), 'colours', ['en']);
 
-const thisYear = new Date().getFullYear();
-const built = buildFootballers(list, players, buildCountries(countries, flags, colours), thisYear);
-writeFileSync(out, toSql(built.rows, new Date().toISOString()));
-
 // G2: the clubs, senior first teams only (no national, reserve, youth or academy sides).
+// Read before the footballers (Android bug hunt, 12 December 2026): a career
+// starts at a senior first team (years active).
 const excludedClasses = parseIds(
   await cached('excluded-team-classes.json', () =>
     getJson(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(excludedTeamClassesQuery())}`),
   ),
 );
-const imported = Object.fromEntries(built.rows.map((r) => [r.id, players[r.id]]));
-const teams = await entities(teamIds(imported), 'teams', [...ALIAS_LANGUAGES]);
+// A new cache name: the old 'teams' batches held only the imported players' teams.
+const teams = await entities(teamIds(players), 'teams-all', [...ALIAS_LANGUAGES]);
+
+const thisYear = new Date().getFullYear();
+const built = buildFootballers(list, players, buildCountries(countries, flags, colours), thisYear, seniorTeamCheck(teams, excludedClasses));
+writeFileSync(out, toSql(built.rows, new Date().toISOString()));
+
 const clubs = buildClubs(built.rows.map((r) => r.id), players, teams, excludedClasses, thisYear);
 writeFileSync(clubsOut, clubsToSql(clubs.rows, new Date().toISOString()));
 const withThree = clubs.rows.filter((r) => r.clubs.length >= 3).length;

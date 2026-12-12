@@ -47,6 +47,7 @@ export type FriendActionsProps = {
 
 const SHEET_IDS = {
   problemTestID: 'profile-sheet-problem',
+  requestTestID: 'profile-sheet-request-line',
   friendTestID: 'profile-sheet-friend',
   declineTestID: 'profile-sheet-decline',
   messageTestID: 'profile-sheet-message',
@@ -56,6 +57,7 @@ const SHEET_IDS = {
 
 const PLAYER_PAGE_IDS = {
   problemTestID: 'player-profile-problem',
+  requestTestID: 'player-profile-request-line',
   friendTestID: 'player-profile-friend',
   declineTestID: 'player-profile-decline',
   messageTestID: 'player-profile-message',
@@ -167,6 +169,16 @@ export function FriendActions({
         </Text>
       ) : null}
 
+      {/* Bug hunt 12 Dec (bug 20): what Accept and Decline answer. */}
+      {action?.kind === 'accept' && !confirming ? (
+        <Text
+          testID={ids.requestTestID}
+          variant="callout"
+          tone={hero ? 'onNight' : 'inkMuted'}
+          style={hero ? styles.heroRequest : undefined}>
+          {t('friends.incomingRequest')}
+        </Text>
+      ) : null}
       {action && !confirming ? (
         <View style={row}>
           <View style={cell}>
@@ -240,6 +252,7 @@ const useStyles = makeStyles(({ colors }) => ({
   grow: { flex: 1 },
   heroRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
   heroStack: { flexDirection: 'column', alignItems: 'center' },
+  heroRequest: { textAlign: 'center' },
   // On the night hero: danger text on its light pill, so it reads.
   heroProblem: {
     alignSelf: 'center',

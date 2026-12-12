@@ -497,7 +497,6 @@ exports[`at 100% nothing changes continue: the same props and layout 1`] = `
               ],
               "props": {
                 "maxFontSizeMultiplier": 2,
-                "numberOfLines": 1,
                 "style": {
                   "color": "#0B1215",
                   "fontFamily": "Inter_600SemiBold",
@@ -513,7 +512,6 @@ exports[`at 100% nothing changes continue: the same props and layout 1`] = `
               ],
               "props": {
                 "maxFontSizeMultiplier": 2,
-                "numberOfLines": 1,
                 "style": {
                   "color": "#5B6470",
                   "fontFamily": "Inter_500Medium",
@@ -737,7 +735,6 @@ exports[`at 100% nothing changes done: the same props and layout 1`] = `
               ],
               "props": {
                 "maxFontSizeMultiplier": 2,
-                "numberOfLines": 1,
                 "style": {
                   "color": "#0B1215",
                   "fontFamily": "Inter_600SemiBold",
@@ -753,7 +750,6 @@ exports[`at 100% nothing changes done: the same props and layout 1`] = `
               ],
               "props": {
                 "maxFontSizeMultiplier": 2,
-                "numberOfLines": 1,
                 "style": {
                   "color": "#5B6470",
                   "fontFamily": "Inter_500Medium",
@@ -1180,7 +1176,6 @@ exports[`at 100% nothing changes play: the same props and layout 1`] = `
               ],
               "props": {
                 "maxFontSizeMultiplier": 2,
-                "numberOfLines": 1,
                 "style": {
                   "color": "#0B1215",
                   "fontFamily": "Inter_600SemiBold",
@@ -1196,7 +1191,6 @@ exports[`at 100% nothing changes play: the same props and layout 1`] = `
               ],
               "props": {
                 "maxFontSizeMultiplier": 2,
-                "numberOfLines": 1,
                 "style": {
                   "color": "#5B6470",
                   "fontFamily": "Inter_500Medium",
@@ -1416,7 +1410,6 @@ exports[`at 100% nothing changes unlimited lives: the same props and layout 1`] 
               ],
               "props": {
                 "maxFontSizeMultiplier": 2,
-                "numberOfLines": 1,
                 "style": {
                   "color": "#0B1215",
                   "fontFamily": "Inter_600SemiBold",
@@ -1432,7 +1425,6 @@ exports[`at 100% nothing changes unlimited lives: the same props and layout 1`] 
               ],
               "props": {
                 "maxFontSizeMultiplier": 2,
-                "numberOfLines": 1,
                 "style": {
                   "color": "#5B6470",
                   "fontFamily": "Inter_500Medium",
@@ -1614,7 +1606,6 @@ exports[`at 100% nothing changes watch: the same props and layout 1`] = `
               ],
               "props": {
                 "maxFontSizeMultiplier": 2,
-                "numberOfLines": 1,
                 "style": {
                   "color": "#0B1215",
                   "fontFamily": "Inter_600SemiBold",
@@ -1630,7 +1621,6 @@ exports[`at 100% nothing changes watch: the same props and layout 1`] = `
               ],
               "props": {
                 "maxFontSizeMultiplier": 2,
-                "numberOfLines": 1,
                 "style": {
                   "color": "#5B6470",
                   "fontFamily": "Inter_500Medium",

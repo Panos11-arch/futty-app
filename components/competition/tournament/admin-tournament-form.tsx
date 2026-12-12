@@ -130,30 +130,32 @@ export function AdminTournamentForm({
           <Chip key={n} label={String(n)} selected={form.squadSubs === n} onPress={() => set('squadSubs', n)} testID={`admin-tournament-subs-${n}`} />
         ))}
       </View>
+      {/* Bug hunt 12 Dec (bug 11): players see an EFEK tournament's times in UK
+          time, but these fields still take Cyprus time (stored as before). */}
       <TextField
         testID="admin-tournament-start"
-        label="Start date"
+        label="Start date (Cyprus time)"
         placeholder="YYYY-MM-DD"
         value={form.startDate}
         onChangeText={(v) => set('startDate', v)}
       />
       <TextField
         testID="admin-tournament-end"
-        label="End date"
+        label="End date (Cyprus time)"
         placeholder="YYYY-MM-DD"
         value={form.endDate}
         onChangeText={(v) => set('endDate', v)}
       />
       <TextField
         testID="admin-tournament-deadline-day"
-        label="Sign-up deadline"
+        label="Sign-up deadline (Cyprus time)"
         placeholder="YYYY-MM-DD"
         value={form.deadlineDay}
         onChangeText={(v) => set('deadlineDay', v)}
       />
       <TextField
         testID="admin-tournament-deadline-time"
-        label="Deadline time"
+        label="Deadline time (Cyprus time)"
         placeholder="HH:MM"
         value={form.deadlineTime}
         onChangeText={(v) => set('deadlineTime', v)}

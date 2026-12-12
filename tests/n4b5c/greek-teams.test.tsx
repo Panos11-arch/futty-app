@@ -105,7 +105,12 @@ jest.mock('@/lib/match/use-profile-matches', () => ({
   useTeamForm: () => ({ status: 'ready', form: ['W', 'L_forfeit', 'D', 'L'], reload: jest.fn() }),
 }));
 jest.mock('@/lib/match/use-stats', () => ({
-  useTeamSeasonStats: () => ({ status: 'ready', stats: null, reload: jest.fn() }),
+  // Bug hunt 12 Dec (bug 6): the Team tab's rings read this too.
+  useTeamSeasonStats: () => ({
+    status: 'ready',
+    stats: { played: 10, won: 5, drawn: 2, lost: 3, win_pct: 50, goals_for: 20, goals_against: 9, clean_sheets: 1, longest_win_run: 2, motm: 0, average_rating: null },
+    reload: jest.fn(),
+  }),
   useTeamRecentMatches: () => ({ status: 'ready', rows: [], reload: jest.fn() }),
   useTeamPowerRanking: () => mockPower,
 }));
@@ -157,7 +162,7 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phone) => {
     mockCompetitions = [{ league_id: 'l1', name: 'Nicosia Sevens', format: '7-a-side', running: true }];
     await show(<TeamProfileScreen />, scheme, slider, phone);
     await waitFor(() => expect(screen.getByText('Πρωταθλήματα')).toBeTruthy());
-    expectGreek(ENGLISH, ['Λευκωσία', 'Κατηγορία: Χρυσό', 'Διαχείριση ομάδας', 'Παίκτες', 'Αρχηγός', 'Αναπληρωματικός/ή', 'Απολογισμός', 'Φόρμα', 'Πρόσφατοι αγώνες', 'Power Ranking', '5x5', '7x7', 'Φόρμα: νίκη, ήττα άνευ αγώνα, ισοπαλία, ήττα', '5x5: θέση 3, 1012 πόντοι', 'Bea Kyprianou, Αναπληρωματικός/ή'], [/^Ann Georgiou$/, /^Bea Kyprianou$/, 'Nicosia Sevens']);
+    expectGreek(ENGLISH, ['Λευκωσία', 'Κατηγορία: Χρυσό', 'Διαχείριση ομάδας', 'Παίκτες', 'Αρχηγός', 'Αναπληρωματικός/ή', 'Απολογισμός', 'Φόρμα', 'Πρόσφατοι αγώνες', 'Δυναμικότητα', '5x5', '7x7', 'Φόρμα: νίκη, ήττα άνευ αγώνα, ισοπαλία, ήττα', '5x5: θέση 3, 1012 πόντοι', 'Bea Kyprianou, Αναπληρωματικός/ή'], [/^Ann Georgiou$/, /^Bea Kyprianou$/, 'Nicosia Sevens']);
     expectNotCut('Tigers');
     expectNotCut('Nicosia Sevens');
   });

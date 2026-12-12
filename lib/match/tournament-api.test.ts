@@ -245,6 +245,26 @@ describe('labels', () => {
     expect(fixtureStatusLabel(fixture())).toBe('');
     expect(fixtureDateLabel(fixture())).toBe('');
   });
+
+  // Android bug hunt 12 Dec (bug 11): an EFEK tournament's times show in UK
+  // time, labelled; its days are UK days. Cyprus stays the default.
+  it('EFEK: the UK kick-off time with "UK time", and the UK day', () => {
+    const efek = { efek: true };
+    expect(fixtureStatusLabel(fixture({ kickoffAt: '2026-12-06T17:00:00Z' }), efek)).toBe('17:00 UK time');
+    // 23:30 UTC on 6 Dec is 6 Dec in the UK, 7 Dec in Cyprus.
+    expect(fixtureDateLabel(fixture({ kickoffAt: '2026-12-06T23:30:00Z' }), efek)).toBe('06/12/26');
+    expect(fixtureDateLabel(fixture({ kickoffAt: '2026-12-06T23:30:00Z' }))).toBe('07/12/26');
+    // Summer: BST (UTC+1).
+    expect(fixtureStatusLabel(fixture({ kickoffAt: '2026-07-04T17:00:00Z' }), efek)).toBe('18:00 UK time');
+    expect(fixtureStatusLabel(fixture({ status: 'completed', homeScore: 2, awayScore: 0 }), efek)).toBe('FT');
+    expect(fixtureStatusLabel(fixture(), efek)).toBe('');
+  });
+
+  it('EFEK: fixtures group by UK day', () => {
+    const rows = [fixture({ fixtureId: 'a', kickoffAt: '2026-12-06T23:30:00Z' }), fixture({ fixtureId: 'b', kickoffAt: '2026-12-06T12:00:00Z' })];
+    expect(groupFixturesByDate(rows, { efek: true }).map((s) => [s.key, s.data.map((f) => f.fixtureId)])).toEqual([['2026-12-06', ['b', 'a']]]);
+    expect(groupFixturesByDate(rows).map((s) => s.key)).toEqual(['2026-12-06', '2026-12-07']);
+  });
 });
 
 describe('grouping', () => {

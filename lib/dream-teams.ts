@@ -36,8 +36,10 @@ const POSITION_NAME_KEYS: Record<Position, string> = {
   FWD: 'games.positionNames.fwd',
 };
 
-/** N4b-5d: a position's short code (GK, DEF, MID, FWD). The same in both
- *  languages for now; they're keys so Dimitris can give Greek its own. */
+/** N4b-5d: a position's short code (GK, DEF, MID, FWD). Android bug hunt
+ *  12 Dec (bug 18): Greek has its own («ΤΕΡ», «ΑΜΥ», «ΚΕΝ», «ΕΠΙ»), only for
+ *  the Dream Team pitch's empty slots and the Grid's position circles; every
+ *  other place says the position in full (positionName). */
 const POSITION_CODE_KEYS: Record<Position, string> = {
   GK: 'games.positions.gk',
   DEF: 'games.positions.def',
@@ -252,7 +254,7 @@ export function yearsActive(from: number | null, to: number | null): string | nu
 }
 
 export function footballerLine(f: Footballer): string {
-  return [countryText(f.nationality, f.countryCode), positionCode(f.position), yearsActive(f.activeFrom, f.activeTo)].filter(Boolean).join(' · ');
+  return [countryText(f.nationality, f.countryCode), positionName(f.position), yearsActive(f.activeFrom, f.activeTo)].filter(Boolean).join(' · ');
 }
 
 export function dreamTeamLink(username: string, format: DreamFormat): string {

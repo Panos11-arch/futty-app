@@ -676,7 +676,8 @@
   "dates": {
     "today": "Today",
     "tomorrow": "Tomorrow",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "ukTime": "{time} UK time"
   },
   "ui": {
     "loading": "Loading",
@@ -1023,7 +1024,7 @@
       "account": "Account",
       "premium": "Go Premium",
       "activity": "Your Activity",
-      "activityMatches": "Matches",
+      "activityMatches": "Results",
       "activityTeams": "Teams",
       "payments": "Your Payments",
       "paymentMethods": "Payment Methods",
@@ -1354,7 +1355,8 @@
       "teams_one": "{count} team",
       "teams_other": "{count} teams",
       "comingSoon": "Coming soon",
-      "join": "Join"
+      "join": "Join",
+      "cardLabel": "{name}, {kind}, {status}"
     },
     "games": {
       "title": "Futty Games",
@@ -1373,7 +1375,15 @@
     },
     "recent": {
       "title": "Recent results",
-      "loadError": "Could not load your results."
+      "loadError": "Could not load your results.",
+      "spoken": {
+        "W": "Won",
+        "D": "Drew",
+        "L": "Lost",
+        "L_forfeit": "Lost by forfeit"
+      },
+      "rowWithResult": "{result}, {home} {homeScore}, {away} {awayScore}, {kind}, {day}",
+      "row": "{home} {homeScore}, {away} {awayScore}, {kind}, {day}"
     },
     "upcoming": {
       "title": "Upcoming matches",
@@ -2118,7 +2128,8 @@
         "oct": "October",
         "nov": "November",
         "dec": "December"
-      }
+      },
+      "uk_time": "{time} UK time"
     },
     "premium_ended": {
       "title": "Premium ended",
@@ -3584,7 +3595,8 @@
     "noSuggestions": "No suggestions yet.",
     "suggestionsTitle": "Suggestions",
     "openFriends": "Open friends",
-    "suggestionsLoadFailed": "Couldn't load suggestions."
+    "suggestionsLoadFailed": "Couldn't load suggestions.",
+    "incomingRequest": "Sent you a friend request"
   },
   "messages": {
     "errors": {
@@ -3876,7 +3888,8 @@
       "goals_one": "{count} goal",
       "goals_other": "{count} goals",
       "failed": "The card couldn't be shared. Try again.",
-      "unavailable": "Sharing isn't available on this phone."
+      "unavailable": "Sharing isn't available on this phone.",
+      "scorerTimes": "{name} ×{goals}"
     },
     "teamsWhen": "{teams} · {when}",
     "log": {
@@ -4609,9 +4622,10 @@
       "awards": "Awards",
       "playerStats": "Player stats",
       "knockout": "Knockout",
-      "stats": "Stats",
+      "stats": "Team stats",
       "power": "Power rankings",
-      "premiumTab": "{tab}, Premium"
+      "premiumTab": "{tab}, Premium",
+      "more": "More tabs"
     },
     "status": {
       "finished": "Finished",
@@ -6445,7 +6459,8 @@
         "assists_one": "{count} assist",
         "assists_other": "{count} assists",
         "lineBoth": "{games} · {goals}, {assists}",
-        "lineOne": "{games} · {tally}"
+        "lineOne": "{games} · {tally}",
+        "lastWeek": "Last week"
       }
     }
   },

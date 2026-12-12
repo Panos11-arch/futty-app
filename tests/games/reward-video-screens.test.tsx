@@ -18,7 +18,7 @@ const mockShowAnswer = jest.fn();
 let mockVideo = true;
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), canGoBack: jest.fn(() => true) },
   Stack: { Screen: () => null },
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));

@@ -167,7 +167,8 @@ describe('rankings and stats words on a Greek phone', () => {
 
   it('the format chips and the "how" sheets', () => {
     expect(formatChipLabel('5-a-side')).toBe('5x5');
-    expect(formatChipLabel('9-a-side')).toBe('9');
+    // Bug hunt 12 Dec (bug 17): every chip reads alike.
+    expect(formatChipLabel('9-a-side')).toBe('9x9');
     expect([...HOW_ITS_PICKED, ...HOW_IT_WORKS].every((line) => GREEK.test(line))).toBe(true);
     expect(HOW_ITS_PICKED[0]).toBe('Επιλέγονται μόνο μέλη του Futty Premium');
     expect(HOW_IT_WORKS).toHaveLength(5);

@@ -14,6 +14,7 @@ import type { MatchPage } from '@/lib/match/page';
 import { getMatchPage } from '@/lib/match/page-api';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
+import { sideName } from '@/lib/match/side-name';
 
 export function SharedResult({ matchId, testID }: { matchId: string; testID: string }) {
   const styles = useStyles();
@@ -33,8 +34,11 @@ export function SharedResult({ matchId, testID }: { matchId: string; testID: str
   if (page === 'loading') return <SkeletonBlock width="100%" height={MIN_TOUCH * 2} rounded="control" />;
   // The match can't be shown (gone, or not visible): the post's own text stays.
   if (!page) return null;
-  const [a, b] = page.sides;
-  if (!a || !b) return null;
+  const [storedA, storedB] = page.sides;
+  if (!storedA || !storedB) return null;
+  // Bug hunt 12 Dec (bug 18): a pickup's stored "Bibs" / "Non-bibs" in the app's language.
+  const a = { ...storedA, label: sideName(storedA.label) };
+  const b = { ...storedB, label: sideName(storedB.label) };
   const score = page.forfeit ? t('community.feed.forfeit') : `${a.score ?? 0} : ${b.score ?? 0}`;
   const label = page.forfeit
     ? t('community.feed.wonByForfeit', { name: page.forfeit.side === 'a' ? b.label : a.label })

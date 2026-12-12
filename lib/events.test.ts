@@ -56,6 +56,12 @@ describe('eventCard', () => {
     });
   });
 
+  // Android bug hunt 12 Dec (bug 11): an EFEK tournament's first kick-off in UK time, labelled.
+  it('EFEK: the first kick-off in UK time, with "UK time"', () => {
+    expect(eventCard(t({ efek: true })).when).toBe('Sun 6 Dec | 08:00 UK time');
+    expect(eventCard(t({ efek: false })).when).toBe('Sun 6 Dec | 10:00');
+  });
+
   it('no team limit (EFEK UK): only the teams signed up, never "1/null"; with a limit "1/8"', async () => {
     expect(eventCard(t({ maxTeams: null, teamsCount: 1 })).teams).toBe('1 team');
     expect(eventCard(t({ maxTeams: null, teamsCount: 3 })).teams).toBe('3 teams');

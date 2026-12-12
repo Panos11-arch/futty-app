@@ -24,8 +24,13 @@
 // Decided by Panos, 30 November: logging opens at the end of the match, so
 // before then a captain reads "Log the score from 17:00" (the server's time,
 // Cyprus). While the man of the match vote is open to a player who played,
-// a "Vote for man of the match" card sits at the top. QR check-in is gone:
-// the check-in panel is replaced by a small "You played" line.
+// a "Vote for man of the match" card sits at the top. QR check-in is gone.
+// Android bug hunt 12 Dec (bug 30): the small "You played" line that stood
+// alone above Share is gone too.
+//
+// Android bug hunt 12 Dec (bug 18): the format pill reads in the app's
+// language (gameFormatLabel) and a pickup's stored "Bibs" / "Non-bibs" read
+// through sideName (lib/match/side-name.ts).
 //
 // R4c (Futty Redesign 2, 04 to 06 as the example): one night hero panel with
 // both sides' circles and names, the score in the night score pill R4b uses
@@ -52,6 +57,8 @@ import { MatchRatingsList } from '@/components/match/match-ratings';
 import { MatchScorers } from '@/components/match/match-scorers';
 import { TeamNameLink } from '@/components/match/name-links';
 import { HeroFacts } from '@/components/match/night-header';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
+import { sideName } from '@/lib/match/side-name';
 import { forfeitCaption, statusCaption } from '@/components/match/score-line';
 import { TeamBadge } from '@/components/match/team-badge';
 import { VoteMotmCard } from '@/components/match/vote-motm-card';
@@ -142,7 +149,12 @@ export function MatchHero({ data, testID }: { data: MatchHeroData; testID?: stri
   const centre = heroCentre(data);
   const status = heroStatus(data);
   const scored = !data.forfeit && data.a.score !== null && data.b.score !== null;
-  const facts = [formatMatchDate(data.kickoffAt), formatKickoff(data.kickoffAt), data.venueName, data.format].filter(
+  const facts = [
+    formatMatchDate(data.kickoffAt),
+    formatKickoff(data.kickoffAt),
+    data.venueName,
+    data.format ? gameFormatLabel(data.format) : null,
+  ].filter(
     (f): f is string => Boolean(f),
   );
   return (
@@ -267,8 +279,8 @@ function MatchPageScreen() {
     const hero: MatchHeroData = pageData
       ? heroFromPage(pageData)
       : {
-          a: { side: 'a', label: match!.sides.a.label, teamId: match!.sides.a.team_id, score: null },
-          b: { side: 'b', label: match!.sides.b.label, teamId: match!.sides.b.team_id, score: null },
+          a: { side: 'a', label: sideName(match!.sides.a.label), teamId: match!.sides.a.team_id, score: null },
+          b: { side: 'b', label: sideName(match!.sides.b.label), teamId: match!.sides.b.team_id, score: null },
           status: match!.match.status,
           forfeit: null,
           kickoffAt: when,
@@ -279,8 +291,6 @@ function MatchPageScreen() {
     const scoreShown = hero.forfeit !== null || (hero.a.score !== null && hero.b.score !== null);
     const rated = pageData !== null && playedMatch(pageData);
     const rosterReady = member && roster.status === 'ready' ? roster.roster : null;
-    const iPlayed =
-      rosterReady?.some((p) => p.profileId === result.viewerId && p.leftAt === null && p.checkedIn) ?? false;
     const vote = pageData && rosterReady ? motmView(pageData, rosterReady, result.viewerId, now) : null;
     const openAfterGame = (correct: boolean) =>
       router.push({ pathname: '/match/after-game', params: correct ? { id: match!.match.id, correct: '1' } : { id: match!.match.id } });
@@ -297,11 +307,6 @@ function MatchPageScreen() {
             onPress={() => router.push({ pathname: '/la-rouleta-games', params: { bookingId: rouleta.bookingId } })}
             testID="match-la-rouleta-row"
           />
-        ) : null}
-        {iPlayed ? (
-          <Text variant="caption" tone="inkMuted" testID="match-you-played">
-            {t('match.page.youPlayed')}
-          </Text>
         ) : null}
         {/* Only to a player who played, while the vote is open and he hasn't voted. */}
         {vote?.kind === 'vote' && vote.nominees.length > 0 ? (
@@ -369,7 +374,7 @@ function MatchPageScreen() {
             testID="section-balance">
             <BalanceTeams
               matchId={match.match.id}
-              labels={{ a: match.sides.a.label, b: match.sides.b.label }}
+              labels={{ a: sideName(match.sides.a.label), b: sideName(match.sides.b.label) }}
               onBalanced={reloadSides}
             />
           </MatchPageSection>

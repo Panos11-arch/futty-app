@@ -47,6 +47,7 @@ import { keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
 import { i18n, t, useTranslation } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
 import { cityLabel } from '@/lib/player-card';
+import { useTeamSeasonStats } from '@/lib/match/use-stats';
 
 /** "Captain", "Substitute" or "Player", in the player's language. */
 function roleLabel(role: string) {
@@ -107,36 +108,62 @@ function StatTile({
   );
 }
 
-/** The card's rings, sized by a hidden "99999" measured at the current text size. */
-function TeamStatRings({ team, winRate }: { team: Team; winRate: number | null }) {
+/**
+ * The card's rings, sized by a hidden "99999" measured at the current text size.
+ *
+ * Android bug hunt 12 Dec (bug 6): the rings read the server's record for the
+ * team's whole history (team_season_stats, the same as the team page), not
+ * the old teams.played / won / goals counters, which only the friendly path
+ * before the match system writes. Confirmed matches where a side is this
+ * team count; a Bibs / Non-bibs pickup has no team, so it counts for the
+ * players only. XP is still teams.xp. While loading each ring shows a dash in
+ * the same slot; an error is one line with Try again.
+ */
+function TeamStatRings({ team }: { team: Team }) {
   const styles = useStyles();
-  useTranslation();
+  const { t } = useTranslation();
   const [numberWidth, setNumberWidth] = useState(0);
   const size = ringSizeFor(numberWidth);
+  const season = useTeamSeasonStats(team.id, ALL_TIME);
+  const ready = season.status === 'ready';
+  const stats = ready ? season.stats : null;
+  const shown = (n: number | undefined) => (ready ? (n ?? 0) : DASH);
+  const winRate = stats && stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : null;
   return (
-    <View style={styles.statsGrid}>
-      <Text
-        variant="number"
-        tabular
-        testID="team-stats-probe"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        onLayout={(e) => setNumberWidth(e.nativeEvent.layout.width)}
-        style={styles.probe}>
-        {WIDEST_NUMBER}
-      </Text>
-      <StatTile word="stats.teams.team.stats.played" value={team.played} tone="info" size={size} />
-      <StatTile word="stats.teams.team.stats.won" value={team.won} tone="green" size={size} />
-      <StatTile word="stats.teams.team.stats.drawn" value={team.drawn} size={size} />
-      <StatTile word="stats.teams.team.stats.lost" value={team.lost} size={size} />
-      <StatTile word="profile.stats.goals" value={team.goals} tone="info" size={size} />
-      <StatTile word="stats.teams.team.stats.xp" value={team.xp} tone="warning" size={size} />
-      {winRate !== null ? (
-        <StatTile word="profile.stats.winRate" value={t('stats.teams.team.percent', { value: winRate })} tone="green" size={size} />
+    <View style={styles.statsBlock}>
+      <View style={styles.statsGrid}>
+        <Text
+          variant="number"
+          tabular
+          testID="team-stats-probe"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          onLayout={(e) => setNumberWidth(e.nativeEvent.layout.width)}
+          style={styles.probe}>
+          {WIDEST_NUMBER}
+        </Text>
+        <StatTile word="stats.teams.team.stats.played" value={shown(stats?.played)} tone="info" size={size} />
+        <StatTile word="stats.teams.team.stats.won" value={shown(stats?.won)} tone="green" size={size} />
+        <StatTile word="stats.teams.team.stats.drawn" value={shown(stats?.drawn)} size={size} />
+        <StatTile word="stats.teams.team.stats.lost" value={shown(stats?.lost)} size={size} />
+        <StatTile word="profile.stats.goals" value={shown(stats?.goals_for)} tone="info" size={size} />
+        <StatTile word="stats.teams.team.stats.xp" value={team.xp} tone="warning" size={size} />
+        {winRate !== null ? (
+          <StatTile word="profile.stats.winRate" value={t('stats.teams.team.percent', { value: winRate })} tone="green" size={size} />
+        ) : null}
+      </View>
+      {season.status === 'error' ? (
+        <View testID="team-stats-error">
+          <Banner tone="danger" message={t('stats.rankings.season.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: season.reload }} />
+        </View>
       ) : null}
     </View>
   );
 }
+
+/** The whole history, as the team page's "All" (bug hunt 12 Dec, bug 6). */
+const ALL_TIME = { kind: 'all' } as const;
+const DASH = '–';
 
 const memberName = (member: RosterMember) => member.full_name || member.username || t('match.player');
 
@@ -299,7 +326,6 @@ function TeamDetail({
 
   const isLastMember = isCaptain && roster?.length === 1;
 
-  const winRate = team.played > 0 ? Math.round((team.won / team.played) * 100) : null;
   const inviterUsername = myProfile.status === 'ready' ? myProfile.profile.username : null;
 
   // roster_size counts the captain as the first main-squad slot (teams.sql),
@@ -336,7 +362,7 @@ function TeamDetail({
           </View>
         </Pressable>
 
-        <TeamStatRings team={team} winRate={winRate} />
+        <TeamStatRings team={team} />
       </Card>
 
       {/* S20C: captain only; the server checks the captain too. */}
@@ -616,6 +642,7 @@ const useStyles = makeStyles(({ colors }) => ({
   teamCard: { gap: space.lg },
   teamHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
   pressed: { opacity: 0.7 },
+  statsBlock: { gap: space.md },
   statsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', rowGap: space.md, columnGap: space.sm },
   statTile: { alignItems: 'center', gap: space.xs },
   ring: {

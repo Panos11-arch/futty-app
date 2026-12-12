@@ -18,6 +18,7 @@ import { payDeadlineLine, payLabel, startEntryPayment, withdrawTeam } from '@/li
 import { walletPayOptions } from '@/lib/wallet-pay';
 import { makeStyles } from '@/lib/theme';
 import { currentLanguage, t, useTranslation } from '@/lib/i18n';
+import { useEfekTimes } from '@/lib/calendar/event-time-context';
 
 const ORDINAL = (n: number) => {
   const tens = n % 100;
@@ -45,6 +46,8 @@ export function EntryPay({
 }) {
   const styles = useStyles();
   const { t } = useTranslation();
+  // Bug hunt 12 Dec (bug 11): an EFEK tournament's deadline in UK time (words only).
+  const efek = useEfekTimes();
   const { initPaymentSheet, presentPaymentSheet } = usePaymentSheet();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -114,7 +117,7 @@ export function EntryPay({
           />
           {entry.deadline ? (
             <Text variant="caption" tone="inkMuted" testID="tournament-pay-deadline">
-              {payDeadlineLine(entry.deadline)}
+              {payDeadlineLine(entry.deadline, efek)}
             </Text>
           ) : null}
         </View>

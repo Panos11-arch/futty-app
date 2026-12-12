@@ -45,7 +45,7 @@ env:
     id: dream-team-board
 - assertVisible:
     id: dream-team-slot-S1
-    text: 'GK: empty'
+    text: 'Goalkeeper: empty'
 
 # ---- The goalkeeper by search, without accents -----------------------------------
 - tapOn:
@@ -74,7 +74,7 @@ env:
     text: 1/5
 - assertVisible:
     id: dream-team-slot-S1
-    text: 'GK: Víctor Valdés'
+    text: 'Goalkeeper: Víctor Valdés'
 
 # ---- Auto-fill the rest, then another formation ----------------------------------
 - tapOn:
@@ -97,7 +97,7 @@ env:
     id: dream-team-share
 - assertVisible:
     id: dream-team-slot-S1
-    text: 'GK: .+'
+    text: 'Goalkeeper: .+'
 - tapOn:
     id: dream-team-slot-S1
 - assertVisible:

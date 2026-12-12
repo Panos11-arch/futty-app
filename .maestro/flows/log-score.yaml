@@ -99,10 +99,11 @@ env:
     timeout: 20000
 - assertVisible:
     text: 'Bibs 1–0 Non-bibs'
-# Both logins played (QR check-in is gone, 30 November): "You played", and
-# the man of the match vote is at the top of the page.
+# Both logins played (QR check-in is gone, 30 November): the man of the
+# match vote is at the top of the page. The "You played" line is gone
+# (Android bug hunt 12 Dec, bug 30); the Share button stands in.
 - assertVisible:
-    id: match-you-played
+    id: match-share
 - assertVisible:
     id: match-vote-motm
 

@@ -199,7 +199,8 @@ export function RegistrationSheet({
   const rolesOk = squadRolesOk(squad.length, subs.length, min);
   const sizeOk = squad.length >= least && squad.length <= max && rolesOk;
   // Only when the roles are right, so it never says "Add players" to fix a swap.
-  const short = rolesOk ? startersShortLine(starters, min, tournament.registrationDeadline) : null;
+  // Bug hunt 12 Dec (bug 11): EFEK in UK time.
+  const short = rolesOk ? startersShortLine(starters, min, tournament.registrationDeadline, tournament.efek === true) : null;
 
   function openPremium() {
     // The plans open once this sheet has gone (a screen can't open over it).

@@ -15,6 +15,7 @@ import { space } from '@/constants/futty-theme';
 import { t, useTranslation } from '@/lib/i18n';
 import { formatMatchWhen } from '@/lib/match/format';
 import { makeStyles } from '@/lib/theme';
+import { sideName } from '@/lib/match/side-name';
 
 export type VoteMotmCardProps = {
   matchId: string;
@@ -26,7 +27,7 @@ export type VoteMotmCardProps = {
 /** The game's line on Home: the sides and when it kicked off, in Cyprus time. */
 export function voteLine(vote: { labelA: string; labelB: string; kickoffAt: string }): string {
   return t('match.teamsWhen', {
-    teams: t('match.versus', { a: vote.labelA, b: vote.labelB }),
+    teams: t('match.versus', { a: sideName(vote.labelA), b: sideName(vote.labelB) }),
     when: formatMatchWhen(vote.kickoffAt),
   });
 }

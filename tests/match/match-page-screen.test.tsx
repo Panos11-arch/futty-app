@@ -334,14 +334,17 @@ describe('Match page: played, the vote card and when logging opens (30 November)
     jest.mocked(router.push).mockClear();
   });
 
-  it('a player who played: a small "You played" line, and no check-in words', async () => {
+  // Android bug hunt 12 Dec (bug 30): the "You played" line stood alone
+  // above Share, so it is gone for everyone.
+  it('a player who played: no stray "You played" line, and no check-in words', async () => {
     mockPage = { status: 'ready', page: mockMatchPage() };
     await render(<MatchScreen />);
-    expect(screen.getByTestId('match-you-played')).toHaveTextContent('You played');
+    expect(screen.queryByTestId('match-you-played')).toBeNull();
+    expect(screen.queryByText('You played')).toBeNull();
     expect(screen.queryByText(/check(ed)?[- ]?in/i)).toBeNull();
   });
 
-  it("a player who didn't play: no \"You played\" line", async () => {
+  it("a player who didn't play: no \"You played\" line either", async () => {
     mockViewer = 'maria';
     mockPage = { status: 'ready', page: mockMatchPage() };
     await render(<MatchScreen />);

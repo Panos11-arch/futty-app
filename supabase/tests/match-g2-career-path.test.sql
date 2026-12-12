@@ -238,6 +238,10 @@ begin
   v := tests.g2_json(format($q$select public.game_guess_for(%L, 'career_path', %L, '2026-12-10 10:03+02')$q$, p, v_answer));
   assert v->>'status' = 'won', 'the right footballer wins';
   assert v->'answer'->>'id' = v_answer, 'the answer once finished';
+  -- Android bug hunt 12 Dec (bug 19): once won, the whole career, every club.
+  assert jsonb_array_length(v->'clues') = jsonb_array_length((select clues from public.daily_puzzles where game_id = 'career_path' and day = '2026-12-10'))
+         and jsonb_array_length(v->'clues') > (v->>'cluesShown')::integer,
+    format('the whole career once won: %s clubs', jsonb_array_length(v->'clues'));
 
   -- Lives are per game: Guess the player still has all three.
   v := tests.g2_json(format($q$select public.games_today_for(%L, '2026-12-10 10:05+02')$q$, p));
@@ -270,6 +274,9 @@ begin
     v := tests.g2_json(format($q$select public.game_guess_for(%L, 'career_path', %L, '2026-12-10 10:0%s+02')$q$, basic, v_wrong, i));
   end loop;
   assert v->>'status' = 'lost' and (v->>'livesLeft')::integer = 0, 'three wrong guesses lose';
+  -- Lost with a reward video still to watch: not finished, so no extra clubs (bug hunt 12 Dec).
+  assert v->'reward'->>'canWatch' <> 'true' or jsonb_array_length(v->'clues') = (v->>'cluesShown')::integer,
+    'a play that can still go on shows only the clubs revealed';
   assert v->'answer'->>'id' = tests.g2_answer('2026-12-10'), 'the answer once lost';
   assert tests.g2_sr(format($q$select public.game_guess_for(%L, 'career_path', %L, '2026-12-10 11:00+02')$q$, basic, tests.g2_answer('2026-12-10')))
     = 'already_played', 'no second go the same day';

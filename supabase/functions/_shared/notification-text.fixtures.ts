@@ -1246,6 +1246,63 @@ export const FIXTURES: Fixture[] = [
       body: 'Bibs 0–1 Non-bibs. Ποιο ήταν το αστέρι του αγώνα; Η ψηφοφορία κλείνει αύριο στις 09:15.',
     },
   },
+  // Android bug hunt 12 Dec (bug 11, Panos): an EFEK match's times in UK time.
+  // time_clock is the instant (a new value kind: shown as HH:MM in UK time with
+  // "UK time" when efek is true, Cyprus time otherwise); time stays as the old
+  // app builds read it. The day word is the UK day, chosen by the writer.
+  {
+    name: 'match_reminder_24h, EFEK, 23:30 in the UK is 01:30 the next day in Cyprus: today',
+    type: 'match_reminder_24h',
+    title: 'Game today',
+    body: "Soton Park, today at 23:30 UK time. 6 in, 2 haven't paid.",
+    data: {
+      matchId: 'm1', bookingId: null, words: 'values', variant: 'today', venue: 'Soton Park', time: '23:30',
+      time_clock: '2026-12-12T23:30:00+00:00', efek: true,
+      players_clause: 'in', players_count: 6, paid_clause: 'unpaid', paid_count: 2,
+    },
+    en: { title: 'Game today', body: "Soton Park, today at 23:30 UK time. 6 in, 2 haven't paid." },
+    el: { title: 'Αγώνας σήμερα', body: 'Soton Park, σήμερα στις 23:30 ώρα Αγγλίας. Συμμετέχουν 6, 2 δεν έχουν πληρώσει.' },
+  },
+  {
+    name: 'match_reminder_2h, EFEK, the day the UK moves to summer time (29 March)',
+    type: 'match_reminder_2h',
+    title: 'Kick-off in 2 hours',
+    body: "Soton Park at 18:00 UK time. 6 in, 2 haven't paid.",
+    data: {
+      matchId: 'm1', bookingId: null, words: 'values', venue: 'Soton Park', time: '18:00',
+      time_clock: '2026-03-29T17:00:00+00:00', efek: true,
+      players_clause: 'in', players_count: 6, paid_clause: 'unpaid', paid_count: 2,
+    },
+    en: { title: 'Kick-off in 2 hours', body: "Soton Park at 18:00 UK time. 6 in, 2 haven't paid." },
+    el: { title: 'Έναρξη σε 2 ώρες', body: 'Soton Park στις 18:00 ώρα Αγγλίας. Συμμετέχουν 6, 2 δεν έχουν πληρώσει.' },
+  },
+  {
+    name: 'followed_team_match, EFEK, the day the UK moves back to winter time (25 October)',
+    type: 'followed_team_match',
+    title: 'Soton FC',
+    body: 'Soton FC play Kings FC tonight at 18:30 UK time, Soton Park.',
+    data: {
+      matchId: 'm1', teamId: 't1', words: 'values', variant: 'tonight', team: 'Soton FC', opponent: 'Kings FC', time: '18:30',
+      time_clock: '2026-10-25T18:30:00+00:00', efek: true, venue: 'Soton Park',
+    },
+    en: { title: 'Soton FC', body: 'Soton FC play Kings FC tonight at 18:30 UK time, Soton Park.' },
+    el: { title: 'Soton FC', body: 'Η ομάδα Soton FC παίζει με την ομάδα Kings FC απόψε στις 18:30 ώρα Αγγλίας, Soton Park.' },
+  },
+  {
+    name: 'motm_vote_open, EFEK, closes tomorrow before the UK clock change (29 March, 00:30 GMT)',
+    type: 'motm_vote_open',
+    title: 'Man of the match',
+    body: 'Soton FC 2–1 Kings FC. Who was man of the match? Voting closes tomorrow at 00:30 UK time.',
+    data: {
+      matchId: 'm1', words: 'values', variant: 'tomorrow', time: '00:30', time_clock: '2026-03-29T00:30:00+00:00', efek: true,
+      side_a: 'Soton FC', score_a: 2, score_b: 1, side_b: 'Kings FC',
+    },
+    en: { title: 'Man of the match', body: 'Soton FC 2–1 Kings FC. Who was man of the match? Voting closes tomorrow at 00:30 UK time.' },
+    el: {
+      title: 'Αστέρι του αγώνα',
+      body: 'Soton FC 2–1 Kings FC. Ποιο ήταν το αστέρι του αγώνα; Η ψηφοφορία κλείνει αύριο στις 00:30 ώρα Αγγλίας.',
+    },
+  },
   {
     name: 'match_reminder_24h, today, 2 unpaid',
     type: 'match_reminder_24h',

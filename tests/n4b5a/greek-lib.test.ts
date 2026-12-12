@@ -100,13 +100,15 @@ describe('Greek for players never assumes a man (Panos, 8 December)', () => {
 });
 
 describe('Bibs and Non-bibs: the app’s own fallback words', () => {
-  it('a side with no row reads «Σαλιάρες» / «Χωρίς σαλιάρες»; a stored label is shown as stored', async () => {
+  // Android bug hunt 12 Dec (bug 18): the stored defaults "Bibs" / "Non-bibs"
+  // stay data, but read in Greek (sideName); any other stored label as stored.
+  it('a side with no row, and the stored defaults, read «Σαλιάρες» / «Χωρίς σαλιάρες»; another label as stored', async () => {
     const log = mockMatchLog({ sides: [] });
     expect(sideLabel(log, 'a')).toBe('Σαλιάρες');
     expect(sideLabel(log, 'b')).toBe('Χωρίς σαλιάρες');
     expect(sideOf({ sides: [] }, 'b').label).toBe('Χωρίς σαλιάρες');
-    // match_sides.label is stored data (the server writes 'Bibs'): shown as it is.
-    expect(sideLabel(mockMatchLog(), 'a')).toBe('Bibs');
+    expect(sideLabel(mockMatchLog(), 'a')).toBe('Σαλιάρες');
+    expect(sideOf({ sides: [{ side: 'a', label: 'Kato FC', teamId: 't', score: 1 }] }, 'a').label).toBe('Kato FC');
     await i18n.changeLanguage('en');
     expect(sideLabel(log, 'a')).toBe('Bibs');
     expect(sideOf({ sides: [] }, 'b').label).toBe('Non-bibs');
@@ -184,7 +186,7 @@ describe('a match row’s words', () => {
   });
 
   it('the vote line and the stars', async () => {
-    expect(voteLine({ labelA: 'Bibs', labelB: 'Non-bibs', kickoffAt: '2026-11-29T17:00:00Z' })).toMatch(/^Bibs - Non-bibs · /);
+    expect(voteLine({ labelA: 'Bibs', labelB: 'Non-bibs', kickoffAt: '2026-11-29T17:00:00Z' })).toMatch(/^Σαλιάρες - Χωρίς σαλιάρες · /);
     expect([1, 2, 5].map(starsLabel)).toEqual(['1 αστέρι', '2 αστέρια', '5 αστέρια']);
     await i18n.changeLanguage('en');
     expect([1, 2].map(starsLabel)).toEqual(['1 star', '2 stars']);

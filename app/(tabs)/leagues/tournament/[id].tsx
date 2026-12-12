@@ -45,6 +45,7 @@ import { tCount } from '@/lib/i18n/format';
 import { useTournament, useTournamentKnockout, useTournamentStandings } from '@/lib/match/use-tournament';
 import { makeStyles } from '@/lib/theme';
 import { useMyTeams } from '@/lib/use-my-teams';
+import { EventTimeProvider } from '@/lib/calendar/event-time-context';
 
 function backToLeagues() {
   if (router.canGoBack()) router.back();
@@ -139,8 +140,9 @@ function Body({
       </View>
     ) : null;
 
+  // Bug hunt 12 Dec (bug 11): an EFEK tournament shows its days and times in UK time.
   return (
-    <>
+    <EventTimeProvider efek={tournament.efek === true}>
       <CompetitionHeader
         name={tournament.name}
         facts={finished ? finishedTournamentFacts(tournament) : tournamentFacts(tournament)}
@@ -215,7 +217,7 @@ function Body({
         }}
         onDismissed={runAfterSheet}
       />
-    </>
+    </EventTimeProvider>
   );
 }
 
@@ -255,7 +257,7 @@ function EfekBody({ tournament, fallback }: { tournament: Tournament; fallback: 
           <Banner tone="danger" message={t('efek.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: efek.reload }} />
         ) : state.data ? (
           <>
-            <EfekCard tournament={state.data} />
+            <EfekCard tournament={state.data} signUp={tournament.signUp} />
             <EfekTeams teams={state.data.teams} myTeamId={state.data.myTeamId} />
           </>
         ) : null}

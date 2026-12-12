@@ -18,6 +18,7 @@ import { useTranslation } from '@/lib/i18n';
 import { formatMatchWhen } from '@/lib/match/format';
 import type { MatchToLog } from '@/lib/match/log-score-api';
 import { makeStyles } from '@/lib/theme';
+import { sideName } from '@/lib/match/side-name';
 
 /** The longest last pair of words kept together on the teams line: at 100%
  *  the text column is about 135 pt, and 16 letters of callout measure under
@@ -38,7 +39,7 @@ export function LogScoreCard({ match }: { match: MatchToLog }) {
   const styles = useStyles();
   const { large } = useTextScale();
   const title = match.state === 'mismatch' ? t('match.log.scoresDiffer') : t('match.logTheScore');
-  const teams = t('match.versus', { a: match.labelA, b: match.labelB });
+  const teams = t('match.versus', { a: sideName(match.labelA), b: sideName(match.labelB) });
   const when = formatMatchWhen(match.kickoffAt);
   const line = t('match.teamsWhen', { teams, when });
   return (

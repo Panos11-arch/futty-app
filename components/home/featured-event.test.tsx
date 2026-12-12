@@ -121,6 +121,18 @@ describe('Home "Featured event": a tournament (S10B, image 01)', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/leagues/tournament/[id]', params: { id: 't1' } });
   });
 
+  // Android bug hunt 12 Dec (bug 10): only Join answered a tap. The whole
+  // card now opens the event, read as one button with its kind and status.
+  it('tapping anywhere on the card opens the event, the same place Join goes', async () => {
+    mockState = { status: 'ready', event: { ...cup, comingSoon: false, signUp: 'open' } };
+    await render(<FeaturedEvent refreshSignal={0} />);
+    const card = screen.getByTestId('home-featured-event');
+    expect(card.props.accessibilityRole).toBe('button');
+    expect(card.props.accessibilityLabel).toBe('Nuevo Campo Cup, Tournament, Sign-up open');
+    await fireEvent.press(card);
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/leagues/tournament/[id]', params: { id: 't1' } });
+  });
+
   it('the fee is the short form only, never the organiser line; cents show when not whole', async () => {
     mockState = { status: 'ready', event: { ...cup, entryFeeCents: 650 } };
     await render(<FeaturedEvent refreshSignal={0} />);
@@ -153,7 +165,8 @@ describe('Home "Featured event": a tournament (S10B, image 01)', () => {
     for (const comingSoon of [true, false]) {
       mockState = { status: 'ready', event: { ...cup, comingSoon, signUp: comingSoon ? 'not_open' : 'open' } };
       const view = await render(<FeaturedEvent refreshSignal={0} />);
-      const button = screen.getByRole('button');
+      // Bug hunt 12 Dec (bug 10): the card is a button too; the words rule is for Join / Coming soon.
+      const button = screen.getByTestId(comingSoon ? 'home-featured-coming-soon' : 'home-featured-join');
       expect(button.props.accessibilityLabel.split(' ').length).toBeLessThanOrEqual(3);
       expect(screen.getByText('Featured event')).toBeTruthy();
       expect(screen.getByTestId('home-featured-event')).not.toHaveTextContent(/\.\s|!/);

@@ -40,6 +40,34 @@ Deno.test('a language the app does not have, or none, is English', () => {
   strictEqual(wordsLanguage(null), 'en');
 });
 
+// Android bug hunt 12 Dec (bug 11): the _clock value kind, across both 2026
+// clock changes (the UK and Cyprus both move at 01:00 UTC).
+Deno.test('a _clock value: HH:MM in UK time with "UK time" for EFEK, Cyprus time otherwise', () => {
+  const n = (clock: string, efek: boolean) => ({
+    type: 'match_reminder_2h',
+    title: 'Kick-off in 2 hours',
+    body: '',
+    data: { words: 'values', venue: 'X', time: 'old', time_clock: clock, efek, players_clause: 'in', players_count: 6, paid_clause: 'all_paid' },
+  });
+  const cases: [string, string, string][] = [
+    ['2026-03-29T00:30:00+00:00', '00:30 UK time', '02:30'],
+    ['2026-03-29T01:30:00+00:00', '02:30 UK time', '04:30'],
+    ['2026-10-25T00:30:00+00:00', '01:30 UK time', '03:30'],
+    ['2026-10-25T01:30:00+00:00', '01:30 UK time', '03:30'],
+    ['2026-12-12T23:30:00+00:00', '23:30 UK time', '01:30'],
+  ];
+  for (const [clock, uk, cyprus] of cases) {
+    strictEqual(notificationText(n(clock, true), 'en').body, `X at ${uk}. 6 in, all paid.`, clock);
+    strictEqual(notificationText(n(clock, false), 'en').body, `X at ${cyprus}. 6 in, all paid.`, clock);
+  }
+  strictEqual(notificationText(n('2026-12-12T23:30:00+00:00', true), 'el').body, 'X στις 23:30 ώρα Αγγλίας. Συμμετέχουν 6, όλοι έχουν πληρώσει.');
+});
+
+Deno.test('a _clock value that is not an instant is shown as it is', () => {
+  const data = { words: 'values', venue: 'X', time_clock: 'soon', players_clause: 'in', players_count: 6, paid_clause: 'all_paid' };
+  strictEqual(notificationText({ type: 'match_reminder_2h', title: 't', body: 'b', data }, 'en').body, 'X at soon. 6 in, all paid.');
+});
+
 Deno.test('a missing value is empty, as SQL format() writes a null', () => {
   const n = { type: 'booking_invite_declined', title: 'Game invite', body: 'x', data: { words: 'values', day: '2026-09-05', time: '20:00' } };
   strictEqual(notificationText(n, 'en').body, ' declined your game invite for Sat 5 Sep at 20:00.');

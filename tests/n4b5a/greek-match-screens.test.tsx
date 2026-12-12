@@ -162,6 +162,23 @@ describe.each(CASES)('match screens in Greek, %s, %s', (scheme, _label, slider, 
   });
 });
 
+// Android bug hunt 12 Dec, bugs 18 and 30: a pickup's stored «Bibs» and
+// «Non-bibs», and its «5-a-side» format, read in Greek; the stray «Έπαιξες»
+// line is gone.
+describe('the match page of a pickup in Greek (bug hunt 12 Dec)', () => {
+  it('the sides read «Σαλιάρες» / «Χωρίς σαλιάρες» and the format «5x5»; no English and no «Έπαιξες»', async () => {
+    mockPage = { status: 'ready', page: mockMatchPage() };
+    await show(<MatchScreen />, 'light', 1, 1);
+    const facts = [0, 1, 2, 3].map((i) => screen.getByTestId(`match-hero-facts-${i}`).props.accessibilityLabel);
+    expect(facts[3]).toBe('5x5');
+    expect(screen.getByTestId('match-hero')).toHaveTextContent(/Σαλιάρες.*Χωρίς σαλιάρες/);
+    expect(screen.getByLabelText('Σαλιάρες 2, Χωρίς σαλιάρες 1')).toBeTruthy();
+    expect(screen.queryByText(/^(Bibs|Non-bibs|5-a-side)$/)).toBeNull();
+    expect(screen.queryByText('Έπαιξες')).toBeNull();
+    expect(screen.queryByTestId('match-you-played')).toBeNull();
+  });
+});
+
 describe('After the game: voting for the star of the match', () => {
   it('a player who played sees «Αστέρι του αγώνα» and picks someone', async () => {
     mockPage = { status: 'ready', page: mockMatchPage() };

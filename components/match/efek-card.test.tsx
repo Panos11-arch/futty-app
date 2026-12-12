@@ -10,6 +10,7 @@ import { EfekCard } from '@/components/match/efek-card';
 import { EfekTeams } from '@/components/match/efek-teams';
 import { i18n } from '@/lib/i18n';
 import type { EfekTeamRow, EfekTournament } from '@/lib/match/efek-api';
+import { signUpLabel } from '@/lib/match/tournament-api';
 
 import { CASES, expectNotCut, show } from '../../tests/r4c/scale';
 
@@ -55,9 +56,9 @@ beforeEach(() => {
 
 describe('the EFEK card', () => {
   it.each(CASES)('%s, %s: the name, one fact per pill, Sign up your team', async (scheme, _label, slider, phone) => {
-    await show(<EfekCard tournament={tournament()} />, scheme, slider, phone);
+    await show(<EfekCard tournament={tournament()} signUp="open" />, scheme, slider, phone);
     expect(screen.getByText('EFEK tournament')).toBeTruthy();
-    for (const fact of ['Coming soon', '11 to 18 players', 'One team per name']) expect(screen.getByLabelText(fact)).toBeTruthy();
+    for (const fact of ['Tournament', 'Sign-up open', '11 to 18 players', 'One team per name']) expect(screen.getByLabelText(fact)).toBeTruthy();
     expect(screen.queryByText(/·/)).toBeNull();
     expectNotCut('EFEK tournament');
     await fireEvent.press(screen.getByTestId('efek-card-sign-up'));
@@ -69,9 +70,23 @@ describe('the EFEK card', () => {
     expect(screen.getByText('7 to 9 players')).toBeTruthy();
   });
 
-  it('dates set: no Coming soon', async () => {
-    await show(<EfekCard tournament={tournament({ comingSoon: false })} />, 'light', 1, 1);
+  // Android bug hunt 12 Dec (bug 10): Home said «Εγγραφές ανοιχτές» and this
+  // card «Έρχεται σύντομα» (no dates yet) for the same tournament. The card
+  // now shows the server's sign-up status, the same field as Home, and calls
+  // it a tournament like Home does.
+  it('the status is the server’s sign-up status, as on Home, never "Coming soon" for missing dates', async () => {
+    await show(<EfekCard tournament={tournament({ comingSoon: true })} signUp="open" />, 'light', 1, 1);
+    expect(screen.getByLabelText('Sign-up open')).toBeTruthy();
     expect(screen.queryByText('Coming soon')).toBeNull();
+    await show(<EfekCard tournament={tournament({ signUpOpen: false })} signUp="not_open" />, 'light', 1, 1);
+    expect(screen.getByLabelText(signUpLabel('not_open'))).toBeTruthy();
+  });
+
+  it('no status known yet: no status pill (never a guess)', async () => {
+    await show(<EfekCard tournament={tournament()} />, 'light', 1, 1);
+    expect(screen.queryByText('Coming soon')).toBeNull();
+    expect(screen.queryByText('Sign-up open')).toBeNull();
+    expect(screen.getByLabelText('Tournament')).toBeTruthy();
   });
 
   it('sign-up not open: no button', async () => {
@@ -89,8 +104,8 @@ describe('the EFEK card', () => {
 
   it('in Greek', async () => {
     await i18n.changeLanguage('el');
-    await show(<EfekCard tournament={tournament()} />, 'dark', 2, 1);
-    for (const word of ['Έρχεται σύντομα', '11 έως 18 παίκτες', 'Μία ομάδα ανά όνομα', 'Δήλωσε την ομάδα σου']) {
+    await show(<EfekCard tournament={tournament()} signUp="open" />, 'dark', 2, 1);
+    for (const word of ['Τουρνουά', 'Εγγραφές ανοιχτές', '11 έως 18 παίκτες', 'Μία ομάδα ανά όνομα', 'Δήλωσε την ομάδα σου']) {
       expect(screen.getByText(word)).toBeTruthy();
     }
   });

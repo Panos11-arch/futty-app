@@ -60,13 +60,13 @@ const open = (over: Partial<Parameters<typeof FootballerSearchSheet>[0]> = {}) =
 
 it('opens filtered to the spot’s position, most famous first, with a skeleton until results', async () => {
   await open();
-  expect(screen.getByText('Pick a GK')).toBeTruthy();
+  expect(screen.getByText('Pick a Goalkeeper')).toBeTruthy();
   expect(screen.getByTestId('dream-team-search-skeleton')).toBeTruthy();
   await settle();
   expect(mockSearch).toHaveBeenCalledWith('', 'GK');
   expect(screen.getByText('Víctor Valdés')).toBeTruthy();
   // R4c: the facts as small pills.
-  expect(screen.getAllByTestId('footballer-fact').map((f) => f.props.accessibilityLabel)).toEqual(['Spain', 'GK', '2002–2017']);
+  expect(screen.getAllByTestId('footballer-fact').map((f) => f.props.accessibilityLabel)).toEqual(['Spain', 'Goalkeeper', '2002–2017']);
 });
 
 it('searches what is typed, after a pause', async () => {
@@ -98,8 +98,8 @@ it('picks a player and marks one already in the team', async () => {
   const onPick = jest.fn();
   await open({ onPick, inTeam: ['Q9001'] });
   await settle();
-  expect(screen.getAllByTestId('footballer-fact').map((f) => f.props.accessibilityLabel)).toEqual(['Spain', 'GK', '2002–2017', 'In team']);
-  expect(screen.getByTestId('dream-team-search-row').props.accessibilityLabel).toBe('Víctor Valdés, Spain · GK · 2002–2017 · In team');
+  expect(screen.getAllByTestId('footballer-fact').map((f) => f.props.accessibilityLabel)).toEqual(['Spain', 'Goalkeeper', '2002–2017', 'In team']);
+  expect(screen.getByTestId('dream-team-search-row').props.accessibilityLabel).toBe('Víctor Valdés, Spain · Goalkeeper · 2002–2017 · In team');
   await fireEvent.press(screen.getByTestId('dream-team-search-row'));
   expect(onPick).toHaveBeenCalledWith(valdes);
 });
@@ -137,13 +137,37 @@ it('the guess variant: every position, guesses marked, its own testIDs', async (
   await settle();
   expect(mockSearch).toHaveBeenCalledWith('', null);
   expect(screen.queryByTestId('dream-team-search-all-positions')).toBeNull();
-  // One fact per pill; the row still reads them all.
-  expect(screen.getAllByTestId('footballer-fact').map((p) => p.props.accessibilityLabel)).toEqual(['Spain', 'GK', '2002–2017', 'Guessed']);
-  expect(screen.getByTestId('guess-search-row').props.accessibilityLabel).toBe('Víctor Valdés, Spain · GK · 2002–2017 · Guessed');
+  // Android bug hunt 12 Dec (bug 19): the games' list is names only (no
+  // nationality, position or years: they gave the clues away); a guess
+  // already made is still marked.
+  expect(screen.queryAllByTestId('footballer-fact').map((p) => p.props.accessibilityLabel)).toEqual(['Guessed']);
+  expect(screen.getByTestId('guess-search-row').props.accessibilityLabel).toBe('Víctor Valdés, Guessed');
   await fireEvent.changeText(screen.getByTestId('guess-search-input'), 'valdes');
   await settle();
   await fireEvent.press(screen.getByTestId('guess-search-row'));
   expect(onPick).toHaveBeenCalledWith(valdes);
+});
+
+// Android bug hunt 12 Dec (bug 19): «Μάντεψε» opened the search without
+// focusing the field, so typing went nowhere. The games' search focuses
+// itself; the Dream Team's doesn't (it opens on a list to browse).
+it('the guess variant focuses the search field; the Dream Team does not', async () => {
+  await open({ variant: 'guess', position: null });
+  expect(screen.getByTestId('guess-search-input').props.autoFocus).toBe(true);
+  await open({ position: 'GK' });
+  expect(screen.getByTestId('dream-team-search-input').props.autoFocus).toBeFalsy();
+});
+
+it.each([
+  ['Guess the player and Career path', { variant: 'guess' as const, position: null }],
+  ['Grid', { variant: 'guess' as const, position: null, title: 'Sample FC × Spain' }],
+])('%s: names only, never cut', async (_, over) => {
+  mockSearch.mockResolvedValue({ data: [{ ...valdes, name: 'Víctor Valdés Arribas Long Second Name', countryCode: 'ES' }], error: null });
+  await open(over);
+  await settle();
+  expect(screen.queryAllByTestId('footballer-search-flag')).toHaveLength(0);
+  expect(screen.queryAllByTestId('footballer-fact')).toHaveLength(0);
+  expect(screen.getByText('Víctor Valdés Arribas Long Second Name').props.numberOfLines).toBeUndefined();
 });
 
 it('the guess variant: nothing found', async () => {
@@ -171,7 +195,7 @@ describe('the flag beside each name', () => {
     expect(within(row).getAllByLabelText('Spain')).toHaveLength(2);
     expect(within(row).getByTestId('footballer-search-flag')).toBeTruthy();
     expect(within(row).getByText('Víctor Valdés')).toBeTruthy();
-    expect(row.props.accessibilityLabel).toBe('Víctor Valdés, Spain · GK · 2002–2017');
+    expect(row.props.accessibilityLabel).toBe('Víctor Valdés, Spain · Goalkeeper · 2002–2017');
     expect(row.props.accessibilityRole).toBe('button');
   });
 
@@ -185,7 +209,9 @@ describe('the flag beside each name', () => {
     expect(within(row).getByText('Víctor Valdés')).toBeTruthy();
   });
 
-  it('every row has its flag, in the guess variant too', async () => {
+  // Android bug hunt 12 Dec (bug 19): in the games a flag is a clue, so the
+  // guess variant shows the name with a plain initials circle instead.
+  it('the guess variant: no flag, an initials circle and the name', async () => {
     const xavi = { ...valdes, id: 'Q9003', name: 'Xavi', countryCode: 'ES' };
     const kane = { ...valdes, id: 'Q9005', name: 'Harry Kane', nationality: 'England', countryCode: 'GB-ENG' };
     mockSearch.mockResolvedValue({ data: [xavi, kane], error: null });
@@ -193,8 +219,11 @@ describe('the flag beside each name', () => {
     await settle();
     const rows = screen.getAllByTestId('guess-search-row');
     expect(rows).toHaveLength(2);
-    expect(within(rows[0]).getByTestId('footballer-search-flag').props.accessibilityLabel).toBe('Spain');
-    expect(within(rows[1]).getByTestId('footballer-search-flag').props.accessibilityLabel).toBe('England');
+    expect(within(rows[0]).queryByTestId('footballer-search-flag')).toBeNull();
+    expect(within(rows[0]).getByTestId('guess-search-initials')).toBeTruthy();
+    expect(within(rows[1]).queryByLabelText('England')).toBeNull();
+    expect(rows[1].props.accessibilityLabel).toBe('Harry Kane');
+    expect(within(rows[1]).queryByText(/2002|GK|DEF|MID|FWD/)).toBeNull();
   });
 
   it('a row is at least 44 points tall', async () => {
@@ -206,11 +235,11 @@ describe('the flag beside each name', () => {
 });
 
 // Decided by Panos, 1 December: the flag from the moment the list appears.
+// Android bug hunt 12 Dec (bug 19): the games' guess lists are names only,
+// so this now covers the Dream Team's two lists.
 describe.each([
   ['Dream Team', { position: 'GK' as const }],
   ['Pick a sub', { position: null }],
-  ['Guess the player and Career path', { variant: 'guess' as const, position: null }],
-  ['Grid', { variant: 'guess' as const, position: null, title: 'Sample FC × Spain' }],
 ])('%s', (_, over) => {
   it('flags on the first list, before anything is typed', async () => {
     mockSearch.mockResolvedValue({
@@ -341,7 +370,7 @@ describe('the two looks', () => {
     await settle();
     expect(StyleSheet.flatten(screen.getByTestId('text-field-search').props.style)).toMatchObject({ minHeight: 48, borderRadius: 999 });
     expect(screen.getByTestId('dream-team-search-input').props.placeholder).toBe('Search');
-    expect(screen.getAllByTestId('footballer-fact').map((f) => f.props.accessibilityLabel)).toEqual(['Spain', 'GK', '2002–2017']);
+    expect(screen.getAllByTestId('footballer-fact').map((f) => f.props.accessibilityLabel)).toEqual(['Spain', 'Goalkeeper', '2002–2017']);
     expect(screen.getByText('Pick')).toBeTruthy();
     expect(screen.queryByTestId('guess-search-categories', hidden)).toBeNull();
     const row = StyleSheet.flatten(screen.getByTestId('dream-team-search-row').props.style);

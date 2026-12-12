@@ -10,6 +10,7 @@ import { formatEurosShort } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { greekDayLabel, tCount } from '@/lib/i18n/format';
+import { eventParts, withEventTimeLabel } from '@/lib/calendar/event-time';
 
 type RpcError = { message: string } | null;
 
@@ -424,24 +425,32 @@ const cyprusParts = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
 });
 
-function parts(iso: string): Record<string, string> {
+/** Android bug hunt 12 Dec (bug 11): an EFEK tournament shows its days and
+ *  times in UK time (lib/calendar/event-time.ts); every other in Cyprus time. */
+type Shown = { efek?: boolean };
+
+function parts(iso: string, { efek = false }: Shown = {}): Record<string, string> {
+  if (efek) {
+    const p = eventParts(iso, { efek });
+    return { ...p, year: p.year.slice(-2) };
+  }
   const out: Record<string, string> = {};
   for (const p of cyprusParts.formatToParts(new Date(iso))) out[p.type] = p.value;
   return out;
 }
 
-/** "AP" (after penalties), "FT", the Cyprus kick-off time ("19:00"), or "". */
-export function fixtureStatusLabel(f: Pick<TournamentFixture, 'status' | 'kickoffAt' | 'homePens' | 'awayPens'>): string {
+/** "AP" (after penalties), "FT", the kick-off time ("19:00" Cyprus, "17:00 UK time" for EFEK), or "". */
+export function fixtureStatusLabel(f: Pick<TournamentFixture, 'status' | 'kickoffAt' | 'homePens' | 'awayPens'>, shown: Shown = {}): string {
   if (f.status === 'completed') return wentToPens(f) ? t('leagues.tournament.ap') : t('leagues.status.ft');
   if (!f.kickoffAt) return '';
-  const p = parts(f.kickoffAt);
-  return `${p.hour}:${p.minute}`;
+  const p = parts(f.kickoffAt, shown);
+  return withEventTimeLabel(`${p.hour}:${p.minute}`, shown.efek === true);
 }
 
-/** "07/12/26": the Cyprus day; empty without a kick-off. */
-export function fixtureDateLabel(f: Pick<TournamentFixture, 'kickoffAt'>): string {
+/** "07/12/26": the day (UK for EFEK, Cyprus otherwise); empty without a kick-off. */
+export function fixtureDateLabel(f: Pick<TournamentFixture, 'kickoffAt'>, shown: Shown = {}): string {
   if (!f.kickoffAt) return '';
-  const p = parts(f.kickoffAt);
+  const p = parts(f.kickoffAt, shown);
   return `${p.day}/${p.month}/${p.year}`;
 }
 
@@ -457,12 +466,12 @@ export function notScheduled(): string {
   return t('leagues.status.notScheduled');
 }
 
-/** By date: one section per Cyprus day, earliest first, then Not scheduled. */
-export function groupFixturesByDate(rows: TournamentFixture[]): FixtureSection[] {
+/** By date: one section per day (UK for EFEK, Cyprus otherwise), earliest first, then Not scheduled. */
+export function groupFixturesByDate(rows: TournamentFixture[], shown: Shown = {}): FixtureSection[] {
   const dated = rows.filter((f) => f.kickoffAt).sort((a, b) => a.kickoffAt!.localeCompare(b.kickoffAt!));
   const sections: FixtureSection[] = [];
   for (const f of dated) {
-    const p = parts(f.kickoffAt!);
+    const p = parts(f.kickoffAt!, shown);
     const key = `20${p.year}-${p.month}-${p.day}`;
     const last = sections[sections.length - 1];
     if (last && last.key === key) last.data.push(f);

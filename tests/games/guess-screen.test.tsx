@@ -15,7 +15,7 @@ const mockReload = jest.fn();
 let mockPicked: Footballer | null = null;
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), canGoBack: jest.fn(() => true) },
   Stack: { Screen: () => null },
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -241,7 +241,8 @@ describe('Guess the player', () => {
     // The right guess isn't listed as wrong.
     expect(screen.getAllByTestId('guess-wrong-row')).toHaveLength(1);
     await fireEvent.press(screen.getByTestId('guess-done'));
-    expect(router.back).toHaveBeenCalled();
+    // Bug hunt 12 Dec (bug 19): back to the games hub, never Home.
+    expect(router.dismissTo).toHaveBeenCalledWith('/games');
   });
 
   it('lost: Out of lives, with the answer', async () => {
@@ -258,7 +259,7 @@ describe('Guess the player', () => {
     mockState = { status: 'ready', play: play({ status: 'won', answer }), busy: false, actionError: null };
     await render(<GuessThePlayerScreen />);
     await fireEvent.press(screen.getByTestId('guess-done'));
-    expect(router.replace).toHaveBeenCalledWith('/games');
+    expect(router.dismissTo).toHaveBeenCalledWith('/games');
   });
 
   it('Premium Plus: unlimited lives', async () => {

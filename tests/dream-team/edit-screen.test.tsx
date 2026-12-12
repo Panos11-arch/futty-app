@@ -105,7 +105,7 @@ it('a new team: "Your 5-a-side", "Players 0/5" in red, the default formation and
   expect(colourOf(count)).toBe(lightPalette.danger);
   expect(screen.getByTestId('dream-team-formation-1-2-1').props.accessibilityState).toMatchObject({ selected: true });
   for (const f of ['2-1-1', '2-2']) expect(screen.getByTestId(`dream-team-formation-${f}`)).toBeTruthy();
-  expect(screen.getByLabelText('GK: empty')).toBeTruthy();
+  expect(screen.getByLabelText('Goalkeeper: empty')).toBeTruthy();
   expect(screen.getByTestId('dream-team-autofill')).toBeTruthy();
   expect(screen.getByTestId('dream-team-save')).toBeTruthy();
 });
@@ -136,7 +136,7 @@ it('starts from the saved team', async () => {
   await layout();
   expect(screen.getByTestId('dream-team-formation-2-2').props.accessibilityState).toMatchObject({ selected: true });
   expect(screen.getByTestId('dream-team-count').props.children).toBe('1/5');
-  expect(screen.getByLabelText('GK: Víctor Valdés')).toBeTruthy();
+  expect(screen.getByLabelText('Goalkeeper: Víctor Valdés')).toBeTruthy();
   expect(screen.getByLabelText('Bench: Xavi')).toBeTruthy();
 });
 
@@ -144,13 +144,13 @@ it('tapping an empty spot searches that position; picking fills it', async () =>
   await render(<DreamTeamEditScreen />);
   await layout();
   await fireEvent.press(screen.getByTestId('dream-team-slot-S2'));
-  expect(screen.getByText('Pick a DEF')).toBeTruthy();
+  expect(screen.getByText('Pick a Defender')).toBeTruthy();
   await act(async () => {
     await new Promise((r) => setTimeout(r, 300));
   });
   expect(mockSearch).toHaveBeenCalledWith('', 'DEF');
   await fireEvent.press(screen.getByTestId('dream-team-search-row'));
-  expect(screen.getByLabelText('DEF: Carles Puyol')).toBeTruthy();
+  expect(screen.getByLabelText('Defender: Carles Puyol')).toBeTruthy();
   expect(screen.getByTestId('dream-team-count').props.children).toBe('1/5');
 });
 
@@ -161,7 +161,7 @@ it('a filled spot offers Replace and Remove', async () => {
   await fireEvent.press(screen.getByTestId('dream-team-slot-S1'));
   expect(screen.getByTestId('dream-team-replace')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('dream-team-remove'));
-  expect(screen.getByLabelText('GK: empty')).toBeTruthy();
+  expect(screen.getByLabelText('Goalkeeper: empty')).toBeTruthy();
   expect(screen.getByTestId('dream-team-count').props.children).toBe('0/5');
 });
 
@@ -171,7 +171,7 @@ it('Replace opens the search for that spot', async () => {
   await layout();
   await fireEvent.press(screen.getByTestId('dream-team-slot-S1'));
   await fireEvent.press(screen.getByTestId('dream-team-replace'));
-  expect(screen.getByText('Pick a GK')).toBeTruthy();
+  expect(screen.getByText('Pick a Goalkeeper')).toBeTruthy();
 });
 
 it('Auto-fill fills every empty spot; the count turns green when full', async () => {
@@ -197,9 +197,9 @@ it('changing formation keeps the players and moves the spots', async () => {
   mockState = { status: 'ready', team: team({ formation: '1-2-1', players: [{ ...xavi, slot: 'S3' }] }) };
   await render(<DreamTeamEditScreen />);
   await layout();
-  expect(screen.getByLabelText('MID: Xavi')).toBeTruthy();
+  expect(screen.getByLabelText('Midfielder: Xavi')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('dream-team-formation-2-2'));
-  expect(screen.getByLabelText('DEF: Xavi')).toBeTruthy();
+  expect(screen.getByLabelText('Defender: Xavi')).toBeTruthy();
 });
 
 it('Save (a partial team is fine) sends the slots, buzzes, and opens the team', async () => {

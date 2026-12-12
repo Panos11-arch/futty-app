@@ -140,7 +140,8 @@ describe('Futty Games words in Greek (lib/games)', () => {
   it('names positions in full on the Grid and in the Quiz; codes stay codes', () => {
     expect(categoryText({ kind: 'position', id: 'MID', name: 'Midfielder' })).toBe('Κέντρο');
     expect(categoryText({ kind: 'nation', id: 'n1', name: 'Brazil' })).toBe('Brazil');
-    expect(categoryShortText({ kind: 'position', id: 'DEF', name: 'Defender' })).toBe('DEF');
+    // Bug hunt 12 Dec (bug 18): the Grid's position circle has Greek's own short form.
+    expect(categoryShortText({ kind: 'position', id: 'DEF', name: 'Defender' })).toBe('ΑΜΥ');
     expect(gridSquareLabel({ kind: 'club', id: 'c', name: 'Real Madrid' }, { kind: 'position', id: 'GK', name: 'GK' }, null)).toBe(
       'Real Madrid, Τέρμα, κενό',
     );
@@ -291,13 +292,15 @@ describe('Dream Team in Greek (lib/dream-teams, lib/dream-team-share)', () => {
     expect(formatTitle(11, null)).toBe('Η ομάδα σου 11x11');
   });
 
+  // Bug hunt 12 Dec (bug 18): the line says the position in full; the codes
+  // are Greek's own short forms (the Dream Team pitch's empty slots).
   it('writes years and a footballer’s line; position codes are keys', () => {
     expect(yearsActive(2004, null)).toBe('2004–σήμερα');
     expect(yearsActive(null, 2019)).toBe('Έως 2019');
     expect(yearsActive(2001, 2019)).toBe('2001–2019');
     expect(yearsActive(null, null)).toBeNull();
-    expect(footballerLine(messi)).toBe('Argentina · FWD · 2004–σήμερα');
-    expect(['GK', 'DEF', 'MID', 'FWD'].map((p) => positionCode(p as Footballer['position']))).toEqual(['GK', 'DEF', 'MID', 'FWD']);
+    expect(footballerLine(messi)).toBe('Argentina · Επίθεση · 2004–σήμερα');
+    expect(['GK', 'DEF', 'MID', 'FWD'].map((p) => positionCode(p as Footballer['position']))).toEqual(['ΤΕΡ', 'ΑΜΥ', 'ΚΕΝ', 'ΕΠΙ']);
     expect(['GK', 'DEF', 'MID', 'FWD'].map((p) => positionName(p as Footballer['position']))).toEqual([
       'Τέρμα',
       'Άμυνα',

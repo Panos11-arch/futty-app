@@ -94,6 +94,16 @@ describe('labels', () => {
     expect(payDeadlineLine('2027-07-10T15:30:00Z')).toBe('By Sat 10 Jul, 18:30');
   });
 
+  // Android bug hunt 12 Dec (bug 11): an EFEK tournament's deadline shows in
+  // UK time, labelled. The deadline itself (the server's instant) is unchanged.
+  it('EFEK: the deadline in UK time, with "UK time"', () => {
+    expect(deadlineText('2026-12-05T16:00:00Z', true)).toBe('Sat 5 Dec, 16:00 UK time');
+    expect(payDeadlineLine('2026-12-05T16:00:00Z', true)).toBe('By Sat 5 Dec, 16:00 UK time');
+    expect(payDeadlineLine('2027-07-10T15:30:00Z', true)).toBe('By Sat 10 Jul, 16:30 UK time');
+    expect(startersShortLine(1, 5, '2026-12-05T16:00:00Z', true)).toMatch(/Sat 5 Dec, 16:00 UK time/);
+    expect(deadlineText('2026-12-05T16:00:00Z')).toBe('Sat 5 Dec, 18:00');
+  });
+
   it('the deadline alone, as the pay line writes it', () => {
     expect(deadlineText('2026-12-05T16:00:00Z')).toBe('Sat 5 Dec, 18:00');
   });

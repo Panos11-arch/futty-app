@@ -203,7 +203,7 @@ describe.each(CASES)('match parts in Greek, %s, %s', (scheme, _label, slider, ph
       slider,
       phone,
     );
-    expectGreek(['Me Player, Bibs, βαθμολογία 8,2']);
+    expectGreek(['Me Player, Σαλιάρες, βαθμολογία 8,2']);
   });
 
   it('a match row: cancelled, a draw, a forfeit, each spoken in Greek', async () => {

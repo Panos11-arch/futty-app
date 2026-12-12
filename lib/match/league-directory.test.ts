@@ -239,6 +239,23 @@ describe('buildLeagueDirectory', () => {
       expect(one.tournaments!.subtitle).toBe('1 tournament');
     });
 
+    // Android bug hunt 12 Dec (bug 16): «3 τουρνουά» over 2 rows. The EFEK
+    // tournament has its own card above the list, so the group neither
+    // lists nor counts it.
+    it('the EFEK tournament is not in the group: the count is what is listed', () => {
+      const dir = buildLeagueDirectory([], [], {
+        tournaments: [
+          header({ id: 'efek', efek: true, status: 'registration', comingSoon: false, signUp: 'open' }),
+          header({ id: 't2', status: 'registration', comingSoon: false, signUp: 'open' }),
+          header({ id: 't3', status: 'groups', comingSoon: false }),
+        ],
+      });
+      expect(dir.tournaments!.entries.map((e) => e.tournament.id)).toEqual(['t2', 't3']);
+      expect(dir.tournaments!.subtitle).toBe('2 tournaments');
+      const onlyEfek = buildLeagueDirectory([], [], { tournaments: [header({ id: 'efek', efek: true })] });
+      expect(onlyEfek.tournaments).toBeNull();
+    });
+
     it('a tournament pin shows under Pinned, marked, and leaves league pins alone', () => {
       const dir = buildLeagueDirectory(
         [league({ scope: 'Limassol', format: '5-a-side' })],

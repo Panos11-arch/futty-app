@@ -4,6 +4,11 @@
 // team while sign-up is open. A player already in a team opens it instead
 // (my call). Every number comes from the server. The button fits its label:
 // full width is only for a screen's pinned main action (common rules 8).
+//
+// Android bug hunt 12 Dec (bug 10): the status pill is the server's sign-up
+// status (tournament_header_json's signUp, the same field Home's featured
+// card shows), not "Coming soon" for a tournament with no dates yet; and the
+// card says «Τουρνουά» first, as Home does. With no status known, no pill.
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -12,13 +17,15 @@ import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { efekTeamHref, type EfekTournament } from '@/lib/match/efek-api';
+import { signUpLabel, type SignUpStatus } from '@/lib/match/tournament-api';
 import { makeStyles } from '@/lib/theme';
 
-export function EfekCard({ tournament }: { tournament: EfekTournament }) {
+export function EfekCard({ tournament, signUp = null }: { tournament: EfekTournament; signUp?: SignUpStatus | null }) {
   const styles = useStyles();
   const { t } = useTranslation();
   const facts = [
-    tournament.comingSoon ? t('efek.comingSoon') : null,
+    t('home.featured.tournament'),
+    signUp ? signUpLabel(signUp) : null,
     t('efek.playersRange', { min: tournament.minPlayers, max: tournament.maxPlayers }),
     t('efek.oneTeamPerName'),
   ].filter((f): f is string => !!f);

@@ -187,6 +187,21 @@ describe('MatchShare', () => {
     await waitFor(() => expect(screen.queryByText('Share the match')).toBeNull());
   });
 
+  // Android bug hunt 12 Dec (bug 29): the button shrank to the spinner while
+  // busy, so the spinner sat off the card's centre. It keeps the column's
+  // width, busy or not, so the spinner is centred and nothing moves.
+  it('the share button keeps the card column width while busy, with the spinner in it', async () => {
+    let finish: () => void = () => {};
+    mockShare.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+    await openSheet();
+    const width = () => StyleSheet.flatten(screen.getByTestId('share-result').props.style);
+    expect(width()).toMatchObject({ alignSelf: 'stretch' });
+    await fireEvent.press(screen.getByTestId('share-result'));
+    await waitFor(() => expect(screen.getByTestId('button-spinner')).toBeTruthy());
+    expect(width()).toMatchObject({ alignSelf: 'stretch' });
+    finish();
+  });
+
   it('a light haptic on share; an error haptic when it fails', async () => {
     await openSheet();
     await fireEvent.press(screen.getByTestId('share-result'));

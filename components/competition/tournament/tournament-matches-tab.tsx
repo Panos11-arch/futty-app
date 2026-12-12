@@ -22,6 +22,7 @@ import {
 import { useTournamentMatches } from '@/lib/match/use-tournament';
 import { makeStyles } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
+import { useEfekTimes } from '@/lib/calendar/event-time-context';
 
 type Mode = 'date' | 'group' | 'round' | 'team';
 
@@ -49,14 +50,16 @@ export function TournamentMatchesTab({
   const [picking, setPicking] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const matches = useTournamentMatches(tournamentId, mode === 'team' ? teamId : null);
+  // Bug hunt 12 Dec (bug 11): an EFEK tournament's days are UK days.
+  const efek = useEfekTimes();
 
   const sections = useMemo(() => {
     const rows = matches.status === 'ready' ? matches.matches : [];
     if (mode === 'group') return groupFixturesByGroup(rows);
     if (mode === 'round') return groupFixturesByRound(rows);
     if (mode === 'team' && !teamId) return [];
-    return groupFixturesByDate(rows);
-  }, [mode, matches, teamId]);
+    return groupFixturesByDate(rows, { efek });
+  }, [mode, matches, teamId, efek]);
 
   const pickMode = (m: Mode) => {
     setMode(m);

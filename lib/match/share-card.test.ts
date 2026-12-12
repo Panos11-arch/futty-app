@@ -57,7 +57,8 @@ describe('shareCardData', () => {
     const nikos = mockPagePlayer('p-nikos').name;
     expect(shareCardData(page)).toEqual({
       matchId: 'm1',
-      a: { label: 'Limassol Lions', score: 3, scorers: [booker, 'Own goal', booker], team: { kitColour: 'kitRed' } },
+      // Bug hunt 12 Dec (bug 29): a player's goals are one line, «Name ×2».
+      a: { label: 'Limassol Lions', score: 3, scorers: [`${booker} ×2`, 'Own goal'], team: { kitColour: 'kitRed' } },
       b: { label: 'Nicosia Nomads', score: 1, scorers: [nikos], team: { kitColour: null } },
       motm: [booker, nikos],
       venue: 'Nuevo Campo',
@@ -65,6 +66,30 @@ describe('shareCardData', () => {
       // 17:00 UTC is 19:00 in Cyprus in November.
       date: 'Sat 14 Nov · 19:00',
     });
+  });
+
+  // Android bug hunt 12 Dec (bug 29): a 2-goal scorer was listed twice.
+  it('lists each scorer once, in the order of their first goal, with ×N from 2 goals', () => {
+    const p = (id: string, name: string) => ({ playerId: id, profileId: null, name, guestName: null });
+    const page = mockMatchPage({
+      sides: [
+        { side: 'a', label: 'A', teamId: null, score: 6 },
+        { side: 'b', label: 'B', teamId: null, score: 1 },
+      ],
+      goals: [
+        { side: 'a', scorer: p('x', 'Xenis'), assist: null },
+        { side: 'a', scorer: p('y', 'Yiannis'), assist: null },
+        { side: 'a', scorer: p('x', 'Xenis'), assist: null },
+        { side: 'a', scorer: null, assist: null },
+        { side: 'a', scorer: p('x', 'Xenis'), assist: null },
+        { side: 'a', scorer: null, assist: null },
+        // The same name on two different players stays two lines.
+        { side: 'b', scorer: p('y2', 'Yiannis'), assist: null },
+      ],
+    });
+    const data = shareCardData(page)!;
+    expect(data.a.scorers).toEqual(['Xenis ×3', 'Yiannis', 'Own goal ×2']);
+    expect(data.b.scorers).toEqual(['Yiannis']);
   });
 
   it('has no venue when the server sends none, and Bibs / Non-bibs for a pickup', () => {

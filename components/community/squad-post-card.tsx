@@ -4,7 +4,7 @@
 // same age group, not blocked: S20).
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ActorRow } from '@/components/community/actor-row';
 import { PostChips } from '@/components/community/post-chips';
@@ -56,8 +56,23 @@ export function SquadPostCard({ item, now }: { item: SquadPostItem; now?: Date }
   return (
     <Card testID={`feed-post-${item.item_id}`} style={styles.card}>
       <ActorRow item={item} subtitle={postSubtitle(item, now)} />
-      {/* Community polish: the facts as chips, not a sentence. */}
-      <PostChips chips={postChips(item, now)} itemId={item.item_id} />
+      {/* Community polish: the facts as chips, not a sentence. Bug hunt 12 Dec
+          (bug 20): they open the post, the same place its main button goes;
+          only the name line opens the poster's profile. */}
+      {href ? (
+        <Pressable
+          testID={`feed-post-open-${item.item_id}`}
+          // The card's own button does the same for screen readers.
+          accessible={false}
+          importantForAccessibility="no"
+          accessibilityLabel={t('community.squad.openPost')}
+          onPress={join}
+          style={({ pressed }) => pressed && styles.pressed}>
+          <PostChips chips={postChips(item, now)} itemId={item.item_id} />
+        </Pressable>
+      ) : (
+        <PostChips chips={postChips(item, now)} itemId={item.item_id} />
+      )}
       {href ? (
         <View style={styles.actions}>
           <View style={canMessage ? styles.flex : undefined}>
@@ -102,4 +117,5 @@ const useStyles = makeStyles(() => ({
   card: { gap: space.md },
   actions: { flexDirection: 'row', gap: space.md },
   flex: { flex: 1 },
+  pressed: { opacity: 0.8 },
 }));

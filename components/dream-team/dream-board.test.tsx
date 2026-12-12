@@ -86,8 +86,8 @@ describe('the board', () => {
     expect(screen.getByText('FWD')).toBeTruthy();
     expect(screen.getAllByText('SUB')).toHaveLength(2);
     expect(screen.getByTestId('dream-team-disc-S2-empty')).toBeTruthy();
-    expect(screen.getByLabelText('GK: Víctor Valdés')).toBeTruthy();
-    expect(screen.getByLabelText('DEF: empty')).toBeTruthy();
+    expect(screen.getByLabelText('Goalkeeper: Víctor Valdés')).toBeTruthy();
+    expect(screen.getByLabelText('Defender: empty')).toBeTruthy();
     expect(screen.getByLabelText('Bench: Xavi')).toBeTruthy();
   });
 
@@ -130,7 +130,7 @@ describe('the board', () => {
       expect(names('S1').props.numberOfLines).toBe(1);
       expect(StyleSheet.flatten(names('S1').props.style).maxWidth).toBeCloseTo(pitchDisc.size[11] * pitchDisc.nameShare);
       // The spoken label keeps the whole name.
-      expect(screen.getByLabelText('MID: Giovanni van Bronckhorst')).toBeTruthy();
+      expect(screen.getByLabelText('Midfielder: Giovanni van Bronckhorst')).toBeTruthy();
     });
   });
 
@@ -199,7 +199,7 @@ describe('the board', () => {
   });
 
   it('every slot has an at-least-44-point target and a spoken label', () => {
-    expect(slotA11yLabel('FWD', undefined)).toBe('FWD: empty');
+    expect(slotA11yLabel('FWD', undefined)).toBe('Forward: empty');
     expect(slotA11yLabel(null, xavi)).toBe('Bench: Xavi');
   });
 });

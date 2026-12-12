@@ -8,6 +8,7 @@ import { t } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
 import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { formatScore, scoreSpeech } from '@/lib/match/score-format';
+import { sideName } from '@/lib/match/side-name';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -109,12 +110,14 @@ export function scoreLabel(
   item: Pick<MatchResultItem, 'side_a_label' | 'side_b_label' | 'side_a_score' | 'side_b_score' | 'forfeit_side'>,
 ): string {
   if (item.forfeit_side) {
-    const winner = item.forfeit_side === 'a' ? item.side_b_label : item.side_a_label;
+    const winner = sideName(item.forfeit_side === 'a' ? item.side_b_label : item.side_a_label);
     return t('community.feed.wonByForfeit', { name: winner });
   }
   // A side nobody logged: the names only, never a 0 the screen doesn't show (my call).
-  if (item.side_a_score === null || item.side_b_score === null) return `${item.side_a_label}, ${item.side_b_label}`;
-  return scoreSpeech(item.side_a_label, item.side_a_score, item.side_b_score, item.side_b_label);
+  const a = sideName(item.side_a_label);
+  const b = sideName(item.side_b_label);
+  if (item.side_a_score === null || item.side_b_score === null) return `${a}, ${b}`;
+  return scoreSpeech(a, item.side_a_score, item.side_b_score, b);
 }
 
 export function feedKey(item: Pick<FeedItem, 'kind' | 'item_id'>): string {

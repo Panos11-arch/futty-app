@@ -44,6 +44,7 @@ import {
 } from '@/lib/match/share-card';
 import { storyPoints } from '@/lib/match/share-export';
 import { teamKit } from '@/lib/team-kit';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 
 /** The card's colours: Futty Night, whatever the phone's mode. */
 const C = darkPalette;
@@ -316,17 +317,18 @@ function TeamAvatar({ name, team, scale, place, testID }: { name: string; team: 
 }
 
 /** Each side's scorers in a column under its name, in the server's order; lines tighten when there are many. */
-function Scorers({ data, bottom }: { data: ShareCardData; bottom: number }) {
+function Scorers({ data, bottom, dy = 0 }: { data: ShareCardData; bottom: number; dy?: number }) {
   const { t } = useTranslation();
   const most = Math.max(data.a.scorers.length, data.b.scorers.length);
   if (most === 0) return null;
-  const step = Math.min(type.callout.lineHeight, (bottom - SCORERS_TITLE_Y) / most);
+  const titleY = SCORERS_TITLE_Y + dy;
+  const step = Math.min(type.callout.lineHeight, (bottom - titleY) / most);
   const font = { ...type.callout, fontSize: Math.min(type.callout.fontSize, step) };
   const column = (names: string[], side: 'a' | 'b') =>
     names.map((name, i) => (
       <Line
         key={`${side}${i}`}
-        y={SCORERS_TITLE_Y + step * (i + 1)}
+        y={titleY + step * (i + 1)}
         x={COLUMN[side]}
         font={fit(font, name, WIDTH / 2 - space.lg)}
         fill={C.onNight}
@@ -336,7 +338,7 @@ function Scorers({ data, bottom }: { data: ShareCardData; bottom: number }) {
     ));
   return (
     <>
-      <Line y={SCORERS_TITLE_Y} font={type.caption} fill={C.onNightMuted}>
+      <Line y={titleY} font={type.caption} fill={C.onNightMuted}>
         {t('match.page.scorers')}
       </Line>
       {column(data.a.scorers, 'a')}
@@ -346,16 +348,16 @@ function Scorers({ data, bottom }: { data: ShareCardData; bottom: number }) {
 }
 
 /** The surface strip under the result card's panel: the star, "Man of the match" and the names. */
-function MotmStrip({ names }: { names: string }) {
+function MotmStrip({ names, top = STRIP_TOP }: { names: string; top?: number }) {
   const { t } = useTranslation();
   const r = STRIP_HEIGHT / 2 - space.md;
   const cx = EDGE + space.md + r;
   const textX = cx + r + space.md;
-  const labelY = STRIP_TOP + space.md + type.caption.fontSize;
+  const labelY = top + space.md + type.caption.fontSize;
   return (
     <>
-      <Rect testID="card-motm-strip" x={EDGE} y={STRIP_TOP} width={WIDTH} height={STRIP_HEIGHT} rx={radius.control} fill={C.surface} />
-      <Star cx={cx} cy={STRIP_TOP + STRIP_HEIGHT / 2} r={r} />
+      <Rect testID="card-motm-strip" x={EDGE} y={top} width={WIDTH} height={STRIP_HEIGHT} rx={radius.control} fill={C.surface} />
+      <Star cx={cx} cy={top + STRIP_HEIGHT / 2} r={r} />
       <Line y={labelY} x={textX} anchor="start" font={type.caption} fill={C.featureLeagues} testID="card-motm-label">
         {t('match.motm.title')}
       </Line>
@@ -371,11 +373,35 @@ function MotmStrip({ names }: { names: string }) {
   );
 }
 
+/**
+ * Android bug hunt 12 Dec (bug 29): where the result card's night panel and
+ * strip go. The panel ends a gap under its last line instead of running to a
+ * fixed foot, and the panel (with the man of the match strip under it) sits
+ * in the middle of the room between the pill and the Book on Futty band (my
+ * call). When the scorers need all the room, it is the old full panel and
+ * the lines tighten as before. `dy` moves everything in the panel down.
+ */
+export function resultLayout(data: ShareCardData) {
+  const most = Math.max(data.a.scorers.length, data.b.scorers.length);
+  const lastLine = most > 0 ? SCORERS_TITLE_Y + type.callout.lineHeight * most : NAME_Y;
+  const panelHeight = lastLine + space.lg - CONTENT_TOP;
+  const strip = data.motm.length > 0 ? space.md + STRIP_HEIGHT : 0;
+  const room = CONTENT_BOTTOM - CONTENT_TOP;
+  if (panelHeight + strip >= room) {
+    const bottom = strip ? PANEL_ABOVE_STRIP : CONTENT_BOTTOM;
+    return { dy: 0, panelTop: CONTENT_TOP, panelBottom: bottom, stripTop: STRIP_TOP };
+  }
+  const dy = (room - panelHeight - strip) / 2;
+  const panelTop = CONTENT_TOP + dy;
+  const panelBottom = panelTop + panelHeight;
+  return { dy, panelTop, panelBottom, stripTop: panelBottom + space.md };
+}
+
 /** Result card: both teams' avatars, the score, names and scorers on night; the man of the match once decided. */
 export function ResultCard({ data, width, instagram, ref }: CardProps<ShareCardData>) {
   const { t } = useTranslation();
   const motm = data.motm.join(', ');
-  const panelBottom = motm ? PANEL_ABOVE_STRIP : CONTENT_BOTTOM;
+  const { dy, panelTop, panelBottom, stripTop } = resultLayout(data);
   const score = formatScore(data.a.score, data.b.score);
   const scoreFont = fit(SCORE, score, COLUMN.b - COLUMN.a - AVATAR_BOX - space.sm, 0.45);
   const sides = (['a', 'b'] as const).map((side) => ({ side, ...data[side] }));
@@ -385,7 +411,7 @@ export function ResultCard({ data, width, instagram, ref }: CardProps<ShareCardD
           {
             key: side,
             left: COLUMN[side] - AVATAR_BOX / 2,
-            top: AVATAR_TOP,
+            top: AVATAR_TOP + dy,
             size: AVATAR_BOX,
             render: (scale: number, place: ViewStyle) => (
               <TeamAvatar name={label} team={team} scale={scale} place={place} testID={`card-avatar-${side}`} />
@@ -403,20 +429,20 @@ export function ResultCard({ data, width, instagram, ref }: CardProps<ShareCardD
       overlays={overlays}
       ref={ref}
       testID="result-card">
-      <Panel top={CONTENT_TOP} bottom={panelBottom} />
-      <Line y={AVATAR_MID_Y + scoreFont.fontSize * 0.35} font={scoreFont} fill={C.green} testID="card-score">
+      <Panel top={panelTop} bottom={panelBottom} />
+      <Line y={AVATAR_MID_Y + dy + scoreFont.fontSize * 0.35} font={scoreFont} fill={C.green} testID="card-score">
         {score}
       </Line>
       {sides.map(({ side, label, team }) =>
         team ? (
-          <Line key={side} y={NAME_Y} x={COLUMN[side]} font={fit(type.headline, label, WIDTH / 2 - space.lg)} fill={C.onNight} testID={`card-side-${side}`}>
+          <Line key={side} y={NAME_Y + dy} x={COLUMN[side]} font={fit(type.headline, label, WIDTH / 2 - space.lg)} fill={C.onNight} testID={`card-side-${side}`}>
             {label}
           </Line>
         ) : (
           // A side with no team (a pickup): its name alone, where the avatar would be.
           <Line
             key={side}
-            y={AVATAR_MID_Y + type.title.fontSize * 0.35}
+            y={AVATAR_MID_Y + dy + type.title.fontSize * 0.35}
             x={COLUMN[side]}
             font={fit(type.title, label, WIDTH / 2 - space.lg)}
             fill={C.onNight}
@@ -425,8 +451,8 @@ export function ResultCard({ data, width, instagram, ref }: CardProps<ShareCardD
           </Line>
         ),
       )}
-      <Scorers data={data} bottom={panelBottom - space.md} />
-      {motm ? <MotmStrip names={motm} /> : null}
+      <Scorers data={data} bottom={panelBottom - space.md} dy={dy} />
+      {motm ? <MotmStrip names={motm} top={stripTop} /> : null}
     </Canvas>
   );
 }
@@ -524,7 +550,7 @@ export function TotwPlayerCard({ data, width, instagram, ref }: CardProps<TotwPl
         {data.name}
       </Line>
       <Line y={formatY} font={type.headline} fill={C.onNightMuted} testID="card-format">
-        {data.format}
+        {gameFormatLabel(data.format)}
       </Line>
     </Canvas>
   );
@@ -558,7 +584,7 @@ export function TotwTeamCard({ data, width, instagram, ref }: CardProps<TotwTeam
       testID="totw-team-card">
       <Panel top={CONTENT_TOP} bottom={CONTENT_BOTTOM} />
       <Line y={formatY} font={type.headline} fill={C.onNightMuted} testID="card-format">
-        {data.format}
+        {gameFormatLabel(data.format)}
       </Line>
       {all.map((text, i) => (
         <Line

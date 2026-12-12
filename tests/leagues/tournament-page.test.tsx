@@ -5,7 +5,7 @@ import './mocks';
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { AccessibilityInfo, Modal } from 'react-native';
+import { AccessibilityInfo, Modal, StyleSheet } from 'react-native';
 
 import TournamentPage, { tournamentFacts } from '@/app/(tabs)/leagues/tournament/[id]';
 import { stageState } from '@/components/competition/tournament/tournament-overview';
@@ -323,7 +323,7 @@ describe('Tournament page: header', () => {
       'Standings',
       'Player stats, Premium',
       'Knockout',
-      'Stats',
+      'Team stats',
       'Power rankings',
     ]);
     expect(tournamentFacts({ area: 'island-wide', format: '7-a-side' })).toEqual(['Cyprus', '7-a-side tournament']);
@@ -361,7 +361,7 @@ describe('Tournament page: header', () => {
       'Awards',
       'Player stats, Premium',
       'Knockout',
-      'Stats',
+      'Team stats',
       'Power rankings',
     ]);
     await tab('awards');
@@ -416,6 +416,11 @@ describe('Overview', () => {
     expect(within(screen.getByTestId('tournament-registration')).getByText('Sign-up open')).toBeTruthy();
     expect(screen.getAllByText('Sign-up open')).toHaveLength(1);
     expect(screen.queryByText(/Coming soon/)).toBeNull();
+    // Android bug hunt 12 Dec (bug 33): the status and its chips no longer touch.
+    const stack = screen.getByTestId('tournament-registration-stack');
+    expect(Number(StyleSheet.flatten(stack.props.style).gap)).toBeGreaterThan(0);
+    expect(within(stack).getByTestId('tournament-sign-up-status')).toBeTruthy();
+    expect(within(stack).getByTestId('tournament-teams-count')).toBeTruthy();
     // No dates and no venue yet: no line for them.
     expect(screen.queryByTestId('tournament-dates')).toBeNull();
     expect(screen.getByTestId('tournament-entry-fee')).toHaveTextContent('€12 per player');

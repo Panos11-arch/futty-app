@@ -1,11 +1,12 @@
 // Futty Redesign 2: a footballer's nationality, position and years, one fact
 // per pill. The nationality is named from its code in the language shown
 // (WORDS-GREEK-GAMES), the server's English name only without a code.
+// Android bug hunt 12 Dec (bug 18): the position in full («Άμυνα», not DEF).
 import { View } from 'react-native';
 
 import { StatusPill, type StatusTone } from '@/components/ui/status-pill';
 import { space } from '@/constants/futty-theme';
-import { type Footballer, positionCode, yearsActive } from '@/lib/dream-teams';
+import { type Footballer, positionName, yearsActive } from '@/lib/dream-teams';
 import { countryText } from '@/lib/flags';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
@@ -25,7 +26,7 @@ export function FootballerFacts({
   const styles = useStyles();
   // Read again when the language changes (the country and the position code are words).
   useTranslation();
-  const facts = [countryText(footballer.nationality, footballer.countryCode), positionCode(footballer.position), yearsActive(footballer.activeFrom, footballer.activeTo)].filter(
+  const facts = [countryText(footballer.nationality, footballer.countryCode), positionName(footballer.position), yearsActive(footballer.activeFrom, footballer.activeTo)].filter(
     (f): f is string => !!f,
   );
   return (

@@ -129,6 +129,9 @@ export function MatchShareSheet({ page, visible, onClose }: MatchShareProps & { 
                 onPress={() => share(kind)}
                 loading={cards.busy === kind}
                 disabled={cards.busy !== null && cards.busy !== kind}
+                // Bug hunt 12 Dec (bug 29): the card column's width, busy or
+                // not, so the spinner sits in the middle and nothing moves.
+                fullWidth
                 testID={CARDS[kind].testID}
               />
             </View>

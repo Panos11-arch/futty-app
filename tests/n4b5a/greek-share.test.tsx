@@ -131,6 +131,19 @@ describe('the share cards’ artwork in Greek', () => {
     expectGreek(['Ομάδα της εβδομάδας']);
   });
 
+  // Android bug hunt 12 Dec (bug 18): «5-a-side» and «Bibs» stayed English.
+  it('a pickup reads «Σαλιάρες» / «Χωρίς σαλιάρες»; Team of the Week cards read «7x7»', async () => {
+    const data = shareCardData(mockMatchPage())!;
+    await render(<ResultCard data={data} width={120} instagram={null} />);
+    expect(screen.getByTestId('card-side-a')).toHaveTextContent('Σαλιάρες');
+    expect(screen.getByTestId('card-side-b')).toHaveTextContent('Χωρίς σαλιάρες');
+    const week = { format: '7-a-side', week: '16–22 Νοε', area: 'Λεμεσός', venueId: null };
+    await render(<TotwPlayerCard data={{ ...week, name: 'Panos Alepis' }} width={120} instagram={null} />);
+    expect(screen.getByTestId('card-format')).toHaveTextContent('7x7');
+    await render(<TotwTeamCard data={{ ...week, rows: [['Panos Alepis']] }} width={120} instagram={null} />);
+    expect(screen.getByTestId('card-format')).toHaveTextContent('7x7');
+  });
+
   it('follow a language change: the same card reads English after a switch', async () => {
     const data = shareCardData(decided())!;
     await render(<MotmCard data={data} width={120} instagram={null} />);

@@ -45,6 +45,21 @@ const mockLeave = jest.fn();
 const mockDelete = jest.fn();
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// Android bug hunt 12 Dec (bug 6): the Team tab's rings read the server's
+// team_season_stats (the whole history), the same as the team page.
+const SEASON = { played: 10, won: 5, drawn: 2, lost: 3, win_pct: 50, goals_for: 20, goals_against: 9, clean_sheets: 1, longest_win_run: 2, motm: 0, average_rating: null };
+let mockSeason: Record<string, unknown> = { status: 'ready', stats: SEASON };
+const mockSeasonReload = jest.fn();
+const mockSeasonArgs: unknown[][] = [];
+beforeEach(() => {
+  mockSeason = { status: 'ready', stats: SEASON };
+});
+jest.mock('@/lib/match/use-stats', () => ({
+  useTeamSeasonStats: (...args: unknown[]) => {
+    mockSeasonArgs.push(args);
+    return { ...mockSeason, reload: mockSeasonReload };
+  },
+}));
 const mockSearchPlayers = jest.fn((..._a: unknown[]) => Promise.resolve({ data: [] as unknown[], error: null }));
 jest.mock('@/lib/community', () => ({
   ...jest.requireActual('@/lib/community'),
@@ -244,6 +259,61 @@ describe('S20A: members, captain tools, leave and delete', () => {
   });
 });
 
+// Android bug hunt 12 Dec (bug 6): the Team tab showed 0 matches, wins and
+// goals for a team with results. It read the old teams.played / won / goals
+// counters, which only the friendly path before the match system writes. It
+// now reads team_season_stats for the whole history, as the team page does:
+// confirmed matches where a side is this team (a Bibs / Non-bibs pickup has
+// no team, so it counts for the players, not the team).
+describe('Team tab rings (bug hunt 12 Dec)', () => {
+  beforeEach(() => {
+    mockSeason = { status: 'ready', stats: SEASON };
+    mockSeasonArgs.length = 0;
+    mockSeasonReload.mockClear();
+  });
+
+  it("the rings are the server's record for the whole history, not the old counters", async () => {
+    mockSeason = { status: 'ready', stats: { ...SEASON, played: 2, won: 1, drawn: 0, lost: 1, goals_for: 3, win_pct: 50 } };
+    mockTeams = { status: 'ready', teams: [{ team: { ...team, played: 0, won: 0, drawn: 0, lost: 0, goals: 0 }, role: 'player' }] };
+    await render(<TeamContent />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
+    expect(mockSeasonArgs.at(-1)).toEqual(['t1', { kind: 'all' }]);
+    expect(screen.getByLabelText('Played 2')).toBeTruthy();
+    expect(screen.getByLabelText('Won 1')).toBeTruthy();
+    expect(screen.getByLabelText('Lost 1')).toBeTruthy();
+    expect(screen.getByLabelText('Goals 3')).toBeTruthy();
+    expect(screen.getByLabelText('Win rate 50%')).toBeTruthy();
+  });
+
+  it('no confirmed match yet: zeros, and no win rate', async () => {
+    mockSeason = { status: 'ready', stats: null };
+    mockTeams = { status: 'ready', teams: [{ team, role: 'player' }] };
+    await render(<TeamContent />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
+    expect(screen.getByLabelText('Played 0')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Win rate/)).toBeNull();
+  });
+
+  it('loading: a dash in each ring, in the same slot', async () => {
+    mockSeason = { status: 'loading' };
+    mockTeams = { status: 'ready', teams: [{ team, role: 'player' }] };
+    await render(<TeamContent />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
+    expect(screen.getByTestId('team-stat-number-Played')).toHaveTextContent('–');
+    expect(screen.getByTestId('team-stat-number-Goals')).toHaveTextContent('–');
+  });
+
+  it('an error: one line with Try again, which loads them again', async () => {
+    mockSeason = { status: 'error', message: 'offline' };
+    mockTeams = { status: 'ready', teams: [{ team, role: 'player' }] };
+    await render(<TeamContent />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
+    expect(screen.getByText('Couldn’t load the season stats.')).toBeTruthy();
+    await fireEvent.press(within(screen.getByTestId('team-stats-error')).getByRole('button', { name: 'Try again' }));
+    expect(mockSeasonReload).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Teams segment', () => {
   it('shows a skeleton while loading', async () => {
     mockTeams = { status: 'loading' };
@@ -393,7 +463,8 @@ describe('Teams segment: the stats card rings at every text size', () => {
   const LABELS = ['Played', 'Won', 'Drawn', 'Lost', 'Goals', 'XP', 'Win rate'];
 
   async function ringSizes(xp: number, scheme: 'light' | 'dark', slider: number, phone: number, probeWidth: number) {
-    mockTeams = { status: 'ready', teams: [{ team: { ...team, xp, goals: 1234 }, role: 'player' }] };
+    mockTeams = { status: 'ready', teams: [{ team: { ...team, xp }, role: 'player' }] };
+    mockSeason = { status: 'ready', stats: { ...SEASON, goals_for: 1234 } };
     const view = await show(<TeamContent />, scheme, slider, phone);
     await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
     const probe = screen.getByTestId('team-stats-probe', hidden);
@@ -412,7 +483,8 @@ describe('Teams segment: the stats card rings at every text size', () => {
   }
 
   it.each(CASES)('%s, %s: Goals and XP use the same number size as Played; nothing shrinks to fit', async (scheme, _l, slider, phone) => {
-    mockTeams = { status: 'ready', teams: [{ team: { ...team, xp: 99999, goals: 1234 }, role: 'player' }] };
+    mockTeams = { status: 'ready', teams: [{ team: { ...team, xp: 99999 }, role: 'player' }] };
+    mockSeason = { status: 'ready', stats: { ...SEASON, goals_for: 1234 } };
     await show(<TeamContent />, scheme, slider, phone);
     await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
     const played = flatStyle(screen.getByTestId('team-stat-number-Played'));

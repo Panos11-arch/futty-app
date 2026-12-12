@@ -380,7 +380,7 @@ describe('Rankings header, sheets and the rating badge in Greek', () => {
       slider,
       phone,
     );
-    expectGreek(ENGLISH, ['Ομάδα της εβδομάδας', 'Power Ranking', '5x5', 'Πώς επιλέγεται']);
+    expectGreek(ENGLISH, ['Ομάδα της εβδομάδας', 'Δυναμικότητα', '5x5', 'Πώς επιλέγεται']);
     expect(screen.getByTestId('rankings-totw').props.accessibilityState).toMatchObject({ selected: true });
     expect(screen.getByTestId('rankings-format-5').props.accessibilityState).toMatchObject({ selected: true });
     expect(screen.getByLabelText('Κατατάξεις')).toBeTruthy();

@@ -209,6 +209,17 @@ describe('Create', () => {
     expect(router.replace).toHaveBeenCalledWith({ pathname: '/admin/tournaments/[id]', params: { id: 'NEW' } });
   });
 
+  // Android bug hunt 12 Dec (bug 11, Anghelo): EFEK times show in UK time to
+  // players, but the admin form still takes Cyprus time (how they're stored
+  // doesn't change), so its date and time fields say so. Admin stays English.
+  it('the date and time fields say "Cyprus time"', async () => {
+    await render(<NewTournamentScreen />);
+    for (const id of ['admin-tournament-start', 'admin-tournament-end', 'admin-tournament-deadline-day', 'admin-tournament-deadline-time']) {
+      expect(screen.getByTestId(id).props.accessibilityLabel ?? '').toMatch(/\(Cyprus time\)$/);
+    }
+    expect(screen.getByText('Deadline time (Cyprus time)')).toBeTruthy();
+  });
+
   it('a bad field says what to fix and sends nothing; a refusal says why', async () => {
     await render(<NewTournamentScreen />);
     await pressAsync('admin-tournament-save');

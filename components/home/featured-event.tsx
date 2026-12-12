@@ -10,6 +10,9 @@
 // (Tournament, League) is a leagues pill on its Soft and the sign-up status a
 // plain grey fact pill: one fact per pill. The trophy circle takes the leagues
 // tone and the section header the events circle; green stays only on Join.
+//
+// Android bug hunt 12 Dec (bug 10): a tap anywhere on the card opens the
+// event (the same route as Join), not only the button.
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -71,7 +74,13 @@ export function FeaturedEvent({ refreshSignal }: { refreshSignal: number }) {
   return (
     <View style={styles.section}>
       <SectionHeader title={t('home.featured.title')} feature="events" icon="flag.fill" />
-      <Card testID="home-featured-event" tone="night" style={styles.card}>
+      {/* Bug hunt 12 Dec (bug 10): the whole card opens the event, as Join does. */}
+      <Card
+        testID="home-featured-event"
+        tone="night"
+        style={styles.card}
+        onPress={open}
+        accessibilityLabel={t('home.featured.cardLabel', { name: event.name, kind: kindLabel(event), status: statusLabel(event) })}>
         <View style={styles.top}>
           <View style={styles.words}>
             <View style={styles.pills}>

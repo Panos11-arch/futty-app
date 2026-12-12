@@ -47,6 +47,12 @@
 // N4c-1e: a clause's words may hold the notification's other values
 // (outcome_clause: 'refund_card' with card_cents → "You get {card} back to
 // your card."): clauses are built last, from every other value.
+// Android bug hunt 12 Dec (bug 11): a name ending in _clock is an instant
+// (ISO), shown under the name without _clock as HH:MM in Cyprus time, or,
+// when the notification's efek value is true (an EFEK tournament, played in
+// the UK), in UK time with "UK time" / «ώρα Αγγλίας» (time_clock → {time}).
+// It is read after the other values, so it wins over the plain time the old
+// app builds read; anything that isn't an instant is shown as it is.
 import { formatEurosFor } from './money-format.ts';
 import { NOTIFICATION_WORDS } from './notification-words.ts';
 
@@ -86,6 +92,24 @@ const FORMAT = /^(\d+)(?:-a-side)?$/;
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+const CLOCK_ZONES = { cyprus: 'Asia/Nicosia', uk: 'Europe/London' } as const;
+const clockFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** Bug hunt 12 Dec (bug 11): "19:00 UK time" for EFEK, "21:00" (Cyprus) otherwise. */
+function formatClock(value: unknown, efek: boolean, language: Language): string {
+  if (typeof value !== 'string') return String(value ?? '');
+  const at = new Date(value);
+  if (Number.isNaN(at.getTime())) return value;
+  const zone = efek ? CLOCK_ZONES.uk : CLOCK_ZONES.cyprus;
+  let format = clockFormats.get(zone);
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    clockFormats.set(zone, format);
+  }
+  const time = format.format(at);
+  return efek ? pushWords(language, 'dates.uk_time', { time }) : time;
+}
 
 /** profiles.language: 'el' is Greek; none (or anything else) is English. */
 export function wordsLanguage(language: unknown): Language {
@@ -203,7 +227,7 @@ function formatTenths(value: unknown, language: Language): string {
 function params(data: Record<string, unknown>, language: Language, formatValue?: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [name, value] of Object.entries(data)) {
-    if (name === formatValue || name.endsWith('_clause')) continue;
+    if (name === formatValue || name.endsWith('_clause') || name.endsWith('_clock')) continue;
     if (name.endsWith('_tenths')) {
       out[name.slice(0, -'_tenths'.length)] = formatTenths(value, language);
     } else if (name.endsWith('_code')) {
@@ -222,6 +246,10 @@ function params(data: Record<string, unknown>, language: Language, formatValue?:
     } else {
       out[name] = value === null || value === undefined ? '' : String(value);
     }
+  }
+  // Bug hunt 12 Dec (bug 11): after the plain values, so time_clock wins over time.
+  for (const [name, value] of Object.entries(data)) {
+    if (name.endsWith('_clock')) out[name.slice(0, -'_clock'.length)] = formatClock(value, data.efek === true, language);
   }
   // Last, so its writer's value is the format whatever else data holds.
   if (formatValue !== undefined) out.format = formatWord(data[formatValue], language);
