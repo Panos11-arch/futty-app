@@ -1192,6 +1192,10 @@
     }
   },
   "auth": {
+    "session": {
+      "expired": "Your session expired. Sign in again.",
+      "offline": "No connection. We'll try again when you're back online."
+    },
     "common": {
       "email": "Email",
       "password": "Password",

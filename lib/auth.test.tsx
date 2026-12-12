@@ -1,10 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
 import { act, render, screen } from '@testing-library/react-native';
 import { Platform, Text } from 'react-native';
 
 import { AuthProvider, isOAuthCallbackUrl, parseAuthLink, SIGN_OUT_RELEASE_MS, useAuth } from '@/lib/auth';
 import { EmailTakenError } from '@/lib/auth-errors';
 import { i18n } from '@/lib/i18n';
+import { OFFLINE_RETRY_MS } from '@/lib/session-health';
 
 let mockInitialUrl: string | null = null;
 let mockUrlListener: ((event: { url: string }) => void) | null = null;
@@ -21,14 +23,20 @@ jest.mock('expo-linking', () => ({
 const mockSetSession = jest.fn();
 const mockSignOut = jest.fn();
 const mockSignUp = jest.fn();
-let mockSession: { user: { id: string } } | null = null;
+const mockRefreshSession = jest.fn();
+let mockSession: { user: { id: string }; expires_at?: number } | null = null;
+let mockAuthListener: ((event: string, session: unknown) => void) | null = null;
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     auth: {
-      getSession: () => Promise.resolve({ data: { session: mockSession } }),
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: jest.fn() } } }),
+      getSession: () => Promise.resolve({ data: { session: mockSession }, error: null }),
+      refreshSession: () => mockRefreshSession(),
+      onAuthStateChange: (listener: (event: string, session: unknown) => void) => {
+        mockAuthListener = listener;
+        return { data: { subscription: { unsubscribe: jest.fn() } } };
+      },
       setSession: (...args: unknown[]) => mockSetSession(...args),
-      signOut: () => mockSignOut(),
+      signOut: (...args: unknown[]) => mockSignOut(...args),
       signUp: (...args: unknown[]) => mockSignUp(...args),
     },
   },
@@ -92,6 +100,8 @@ beforeEach(async () => {
     mockCalls.push('clear');
   });
   mockSession = null;
+  mockAuthListener = null;
+  mockRefreshSession.mockResolvedValue({ error: null });
   mockInitialUrl = null;
   mockUrlListener = null;
   await AsyncStorage.clear();
@@ -238,6 +248,104 @@ describe('signOut lets go of this phone first', () => {
     mockSession = { user: { id: 'u1' } };
     await renderWithUrl(null);
     await expect(act(async () => auth.signOut())).rejects.toThrow('auth down');
+  });
+});
+
+// Bug hunt 11–12 December, bug 1.
+describe('a session that cannot be refreshed', () => {
+  function Health() {
+    auth = useAuth();
+    return (
+      <>
+        <Text>{`connection: ${auth.connection}`}</Text>
+        <Text>{`expired: ${auth.sessionExpired}`}</Text>
+        <Text>{`reconnects: ${auth.reconnects}`}</Text>
+      </>
+    );
+  }
+  async function renderStale() {
+    // Runs out within the refresh margin, so the provider refreshes it.
+    mockSession = { user: { id: 'u1' }, expires_at: Date.now() / 1000 + 10 };
+    await render(
+      <AuthProvider>
+        <Health />
+      </AuthProvider>
+    );
+    await act(async () => {});
+  }
+  afterEach(() => jest.useRealTimers());
+
+  it('no connection: stays signed in, says offline, and retries by itself until it works', async () => {
+    jest.useFakeTimers();
+    mockRefreshSession.mockResolvedValue({ error: new AuthRetryableFetchError('Failed to fetch', 0) });
+    await renderStale();
+
+    expect(screen.getByText('connection: offline')).toBeTruthy();
+    expect(screen.getByText('expired: false')).toBeTruthy();
+    expect(mockSignOut).not.toHaveBeenCalled();
+
+    // The connection comes back: the next retry refreshes the session.
+    mockRefreshSession.mockResolvedValue({ error: null });
+    await act(async () => {
+      jest.advanceTimersByTime(OFFLINE_RETRY_MS);
+    });
+    expect(screen.getByText('connection: online')).toBeTruthy();
+    expect(screen.getByText('reconnects: 1')).toBeTruthy();
+    expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
+  it('Supabase rejects the session: signs out on this phone and says it expired', async () => {
+    mockRefreshSession.mockResolvedValue({
+      error: new AuthApiError('Invalid Refresh Token: Refresh Token Not Found', 400, 'refresh_token_not_found'),
+    });
+    await renderStale();
+
+    expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(screen.getByText('expired: true')).toBeTruthy();
+
+    // Signing in again clears it.
+    await act(async () => mockAuthListener?.('SIGNED_IN', { user: { id: 'u1' } }));
+    expect(screen.getByText('expired: false')).toBeTruthy();
+  });
+
+  it('supabase-js signing out by itself also says the session expired', async () => {
+    mockSession = { user: { id: 'u1' } };
+    await render(
+      <AuthProvider>
+        <Health />
+      </AuthProvider>
+    );
+    await act(async () => {});
+    await act(async () => mockAuthListener?.('SIGNED_OUT', null));
+    expect(screen.getByText('expired: true')).toBeTruthy();
+  });
+
+  it('the player signing out is not an expired session', async () => {
+    mockSession = { user: { id: 'u1' } };
+    mockSignOut.mockImplementation(async () => {
+      mockAuthListener?.('SIGNED_OUT', null);
+      return { error: null };
+    });
+    await render(
+      <AuthProvider>
+        <Health />
+      </AuthProvider>
+    );
+    await act(async () => {});
+    await act(async () => auth.signOut());
+    expect(screen.getByText('expired: false')).toBeTruthy();
+  });
+
+  it('a fresh session is not refreshed', async () => {
+    mockSession = { user: { id: 'u1' }, expires_at: Date.now() / 1000 + 3600 };
+    await render(
+      <AuthProvider>
+        <Health />
+      </AuthProvider>
+    );
+    await act(async () => {});
+    expect(mockRefreshSession).not.toHaveBeenCalled();
+    expect(screen.getByText('connection: online')).toBeTruthy();
   });
 });
 

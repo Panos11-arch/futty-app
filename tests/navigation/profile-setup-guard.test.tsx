@@ -18,9 +18,14 @@ jest.mock('@/lib/supabase', () => ({
 }));
 
 const mockSignOut = jest.fn();
-const mockAuthState: { session: { user: { id: string } } | null; isRecovering: boolean } = {
+const mockAuthState: {
+  session: { user: { id: string } } | null;
+  isRecovering: boolean;
+  connection: 'online' | 'offline';
+} = {
   session: null,
   isRecovering: false,
+  connection: 'online',
 };
 jest.mock('@/lib/auth', () => ({
   ...jest.requireActual<typeof import('@/lib/auth')>('@/lib/auth'),
@@ -95,6 +100,7 @@ beforeEach(async () => {
   jest.clearAllMocks();
   mockAuthState.session = null;
   mockAuthState.isRecovering = false;
+  mockAuthState.connection = 'online';
   await AsyncStorage.clear();
   mockRpc.mockResolvedValue({ data: 'ok', error: null });
 });
@@ -230,6 +236,29 @@ describe('age guard', () => {
       markAgeStatus('ok');
     });
     expect(screen.getByText('Home screen')).toBeTruthy();
+  });
+});
+
+// Bug hunt 11–12 December, bug 1: no connection keeps the player signed in,
+// in the app, with a "no connection" banner until the refresh works.
+describe('offline banner', () => {
+  beforeEach(() => {
+    signedInAs('u1');
+    mockProfileRead.mockResolvedValue({ data: { username: 'dimitris' }, error: null });
+  });
+
+  it('offline: the player stays in the app and sees the banner', async () => {
+    mockAuthState.connection = 'offline';
+    await open('/');
+    expect(screen.getByText('Home screen')).toBeTruthy();
+    expect(screen.getByTestId('offline-banner')).toBeTruthy();
+    expect(screen.getByText("No connection. We'll try again when you're back online.")).toBeTruthy();
+  });
+
+  it('online: no banner', async () => {
+    await open('/');
+    expect(screen.getByText('Home screen')).toBeTruthy();
+    expect(screen.queryByTestId('offline-banner')).toBeNull();
   });
 });
 

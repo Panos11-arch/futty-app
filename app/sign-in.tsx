@@ -12,6 +12,7 @@ import {
   PasswordStrengthMeter,
 } from '@/components/auth-form';
 import { DateOfBirthField } from '@/components/date-of-birth-field';
+import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
@@ -32,7 +33,7 @@ type Mode = 'sign-in' | 'sign-up';
 export default function SignInScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
-  const { signIn, signUp, isUsernameAvailable, resendConfirmation, linkError, clearLinkError } =
+  const { signIn, signUp, isUsernameAvailable, resendConfirmation, linkError, clearLinkError, sessionExpired } =
     useAuth();
   // Set by confirm-email (lib/auth.tsx signInHref). On web the email comes
   // through memory instead, so it never sits in the address bar.
@@ -187,6 +188,9 @@ export default function SignInScreen() {
     <AuthScreen>
       <AuthWordmark />
       <AuthTitle>{isSignUp ? t('auth.common.createAccount') : t('auth.signIn.welcomeBack')}</AuthTitle>
+
+      {/* Bug hunt bug 1: Supabase rejected the session and the app signed out. */}
+      {sessionExpired && !isSignUp ? <Banner tone="warning" message={t('auth.session.expired')} /> : null}
 
       <TextField
         testID="sign-in-email"

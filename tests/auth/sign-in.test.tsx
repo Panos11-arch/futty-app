@@ -48,7 +48,22 @@ beforeEach(() => {
   mockAuth.isUsernameAvailable.mockResolvedValue(true);
   mockAuth.signUp.mockResolvedValue({ needsEmailConfirmation: true });
   mockAuth.linkError = null;
+  mockAuth.sessionExpired = false;
   (useLocalSearchParams as jest.Mock).mockReturnValue({});
+});
+
+// Bug hunt 11–12 December, bug 1: Supabase rejected the session.
+describe('Sign in after the session expired', () => {
+  it('says the session expired', async () => {
+    mockAuth.sessionExpired = true;
+    await render(<SignInScreen />);
+    expect(screen.getByText('Your session expired. Sign in again.')).toBeTruthy();
+  });
+
+  it('says nothing of it otherwise', async () => {
+    await render(<SignInScreen />);
+    expect(screen.queryByText('Your session expired. Sign in again.')).toBeNull();
+  });
 });
 
 describe('Sign in', () => {

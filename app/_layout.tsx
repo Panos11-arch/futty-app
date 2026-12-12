@@ -31,6 +31,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
@@ -39,6 +40,9 @@ import { LanguageSync } from '@/components/language-sync';
 import { KickoffSplash } from '@/components/launch/kickoff-splash';
 import { LoadingTip } from '@/components/loading-tip';
 import { LockScreen } from '@/components/lock-screen';
+import { Banner } from '@/components/ui/banner';
+import { TAB_BAR_HEIGHT } from '@/components/ui/foundation';
+import { space } from '@/constants/futty-theme';
 import { PremiumIconSync } from '@/components/premium-icon-sync';
 import { AppLockProvider, useAppLock } from '@/lib/app-lock';
 import { useAgeStatus } from '@/lib/age';
@@ -99,8 +103,27 @@ function ProfileCheckScreen() {
   );
 }
 
+/** Floats just above the tab bar, so nothing under it is pushed about. */
+function OfflineBanner() {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      testID="offline-banner"
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: space.lg,
+        right: space.lg,
+        bottom: insets.bottom + TAB_BAR_HEIGHT + space.sm,
+      }}>
+      <Banner tone="warning" message={t('auth.session.offline')} />
+    </View>
+  );
+}
+
 export function RootNavigator({ onFirstScreen }: { onFirstScreen?: () => void } = {}) {
-  const { session, initializing, isRecovering } = useAuth();
+  const { session, initializing, isRecovering, connection } = useAuth();
   const { locked } = useAppLock();
   const brandedHeaderOptions = useBrandedHeaderOptions();
   // Every title is read here, on each render, so it follows the app's
@@ -311,6 +334,10 @@ export function RootNavigator({ onFirstScreen }: { onFirstScreen?: () => void } 
       {/* The Premium home-screen icon, checked once per launch. */}
       {inApp ? <PremiumIconSync /> : null}
       {inApp ? <LanguageSync /> : null}
+      {/* Bug hunt bug 1: the session can't be refreshed for want of a
+          connection. The player stays signed in, and the refresh is tried
+          again by itself (lib/auth.tsx); the banner goes when it works. */}
+      {inApp && connection === 'offline' ? <OfflineBanner /> : null}
     </View>
   );
 }

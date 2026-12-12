@@ -65,6 +65,7 @@ export const mockAuth = {
   recoveryError: null as string | null,
   linkError: null as string | null,
   clearLinkError: jest.fn(),
+  sessionExpired: false,
   signIn: jest.fn(),
   signUp: jest.fn(),
   signOut: jest.fn(),
