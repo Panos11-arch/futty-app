@@ -37,6 +37,7 @@ import { useMatchLog } from '@/lib/match/use-match-log';
 import { useMatchPage, useMatchRoster } from '@/lib/match/use-match-page';
 import { useAuth } from '@/lib/auth';
 import { makeStyles } from '@/lib/theme';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 import { useTranslation } from '@/lib/i18n';
 
 export default function AfterGameScreen() {
@@ -62,6 +63,8 @@ export default function AfterGameScreen() {
     reloadPage();
     reloadRoster();
   }, [reload, reloadPage, reloadRoster]);
+  // Only after an error: a score being logged keeps its steps.
+  useReloadOnReconnect(() => (log.status === 'error' ? reloadAll() : undefined), { failed: log.status === 'error' });
 
   const openMatch = useCallback(() => {
     if (matchId) router.replace({ pathname: '/match/[id]', params: { id: matchId } });

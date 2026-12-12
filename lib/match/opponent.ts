@@ -10,7 +10,7 @@ import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import type { FormResult } from '@/lib/match/types';
 import { t } from '@/lib/i18n';
-import { formatDecimal, tCount } from '@/lib/i18n/format';
+import { formatDate, formatDecimal, tCount } from '@/lib/i18n/format';
 import { areaLabel, formatLabel } from '@/lib/match/league-directory';
 
 // ---- Types (the server's shapes) -------------------------------------------
@@ -371,9 +371,10 @@ export const ISO_DAYS: { day: number; readonly label: string }[] = [1, 2, 3, 4, 
   },
 }));
 
-/** "Mon" for 1 … "Sun" for 7, in the app's language. */
+/** "Mon" for 1 … "Sun" for 7, in the app's language, from the shared
+ *  helper (12 December): 1 to 7 June 2026 run Monday to Sunday. */
 export function isoDayLabel(day: number): string {
-  return t(`stats.opponent.days.${day}`);
+  return formatDate(new Date(Date.UTC(2026, 5, day, 12)), { timeZone: 'UTC', weekday: 'short' });
 }
 
 /** "Mon, Wed" in week order; every day is "Any day". */

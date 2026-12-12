@@ -236,3 +236,24 @@ describe('Home "Recent results": one card and See all (Home polish, 11 December)
     });
   });
 });
+
+// Reload when the connection comes back (12 December): the section loads
+// again by itself, without Try again.
+let mockReconnects = 0;
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ reconnects: mockReconnects }) }));
+
+describe('Home "Recent results": the connection comes back', () => {
+  beforeEach(() => {
+    mockReload.mockClear();
+    mockReconnects = 0;
+  });
+
+  it('an error loads again by itself', async () => {
+    mockResults = { status: 'error', message: 'boom' };
+    const view = await render(<RecentResults refreshSignal={0} />);
+    expect(mockReload).not.toHaveBeenCalled();
+    mockReconnects = 1;
+    await view.rerender(<RecentResults refreshSignal={0} />);
+    expect(mockReload).toHaveBeenCalledTimes(1);
+  });
+});

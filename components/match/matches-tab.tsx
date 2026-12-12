@@ -25,6 +25,7 @@ import {
   type MatchesFilter,
 } from '@/lib/match/day-fixtures';
 import { useDayFixtures } from '@/lib/match/use-day-fixtures';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 /** The calendar day a picker shows for "YYYY-MM-DD" (noon, so no clock change moves it). */
@@ -56,6 +57,7 @@ export function MatchesTab({ today, myTeamIds, pinnedKeys, names, cities, onTogg
   const [filterOpen, setFilterOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const fixtures = useDayFixtures(day);
+  useReloadOnReconnect(fixtures.reload, { failed: fixtures.status === 'error' });
 
   const groups = useMemo(
     () =>

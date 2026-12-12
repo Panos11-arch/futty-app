@@ -48,6 +48,9 @@ import { i18n, t, useTranslation } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
 import { cityLabel } from '@/lib/player-card';
 import { useTeamSeasonStats } from '@/lib/match/use-stats';
+import { formatLevel } from '@/lib/match/levels';
+import { useTeamLevel } from '@/lib/match/use-team-level';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 
 /** "Captain", "Substitute" or "Player", in the player's language. */
 function roleLabel(role: string) {
@@ -60,7 +63,7 @@ function roleLabel(role: string) {
 // Panos's phone check (4 December): Goals and XP showed a tiny number,
 // because StatRing is a fixed circle that shrinks a long number to fit. This
 // card draws its own rings in StatRing's look, all one size, set once for
-// the widest number it can realistically show (XP 99999) at the current text
+// the widest number it can realistically show (99999 goals) at the current text
 // size, so every number is the normal ring number and no ring changes size
 // as a team's numbers grow. At 200% the card wraps to fewer rings per row.
 const RING_TONES: Record<StatRingTone, ColorName> = { green: 'green', warning: 'ratingTop', info: 'info', neutral: 'border' };
@@ -116,8 +119,15 @@ function StatTile({
  * the old teams.played / won / goals counters, which only the friendly path
  * before the match system writes. Confirmed matches where a side is this
  * team count; a Bibs / Non-bibs pickup has no team, so it counts for the
- * players only. XP is still teams.xp. While loading each ring shows a dash in
- * the same slot; an error is one line with Try again.
+ * players only. While loading each ring shows a dash in the same slot; an
+ * error is one line with Try again.
+ *
+ * 12 December: a line under the rings says they count team matches only, and
+ * the team level replaces the XP ring (match-record.md point 6). The level is
+ * the server's team_level for the team's first saved format (Anghelo), one
+ * decimal as player levels are, with the format and the Provisional pill
+ * player levels use, each fact its own pill. Loading, an error or no saved
+ * format: a dash in the same slot.
  */
 function TeamStatRings({ team }: { team: Team }) {
   const styles = useStyles();
@@ -147,15 +157,38 @@ function TeamStatRings({ team }: { team: Team }) {
         <StatTile word="stats.teams.team.stats.drawn" value={shown(stats?.drawn)} size={size} />
         <StatTile word="stats.teams.team.stats.lost" value={shown(stats?.lost)} size={size} />
         <StatTile word="profile.stats.goals" value={shown(stats?.goals_for)} tone="info" size={size} />
-        <StatTile word="stats.teams.team.stats.xp" value={team.xp} tone="warning" size={size} />
         {winRate !== null ? (
           <StatTile word="profile.stats.winRate" value={t('stats.teams.team.percent', { value: winRate })} tone="green" size={size} />
         ) : null}
       </View>
+      <Text variant="caption" tone="inkMuted" style={styles.centred} testID="team-stats-team-only">
+        {t('stats.teams.team.stats.teamOnly')}
+      </Text>
+      <TeamLevelRow teamId={team.id} />
       {season.status === 'error' ? (
         <View testID="team-stats-error">
           <Banner tone="danger" message={t('stats.rankings.season.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: season.reload }} />
         </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** The team's level, its format and Provisional (12 December). */
+function TeamLevelRow({ teamId }: { teamId: string }) {
+  const styles = useStyles();
+  const { t } = useTranslation();
+  const { state } = useTeamLevel(teamId);
+  const level = state.status === 'ready' ? state : null;
+  const shown = level?.level != null ? formatLevel(level.level) : DASH;
+  return (
+    <View style={styles.levelRow}>
+      <Text variant="headline" testID="team-level">
+        {t('profile.level', { level: shown })}
+      </Text>
+      {level?.format ? <StatusPill label={gameFormatLabel(level.format)} tone="neutral" size="sm" testID="team-level-format" /> : null}
+      {level?.level != null && level.provisional ? (
+        <StatusPill label={t('stats.teams.level.provisional')} tone="neutral" size="sm" testID="team-level-provisional" />
       ) : null}
     </View>
   );
@@ -655,6 +688,7 @@ const useStyles = makeStyles(({ colors }) => ({
   centred: { textAlign: 'center' },
   // Drawn so it can be measured, never seen or read.
   probe: { position: 'absolute', opacity: 0, top: 0, left: 0 },
+  levelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: space.sm, minHeight: MIN_TOUCH },
   rows: { gap: space.sm },
   inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   sheetActions: { gap: space.sm },

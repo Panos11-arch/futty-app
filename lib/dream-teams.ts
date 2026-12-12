@@ -308,6 +308,13 @@ export function searchFootballers(query: string, position: Position | null) {
   return call<Footballer[]>('search_footballers', { p_query: query, p_position: position, p_limit: 30 });
 }
 
+/** The games' guess list (12 December): one row per name, so nothing in it
+ *  tells same-name footballers apart; the server accepts the name if any
+ *  footballer of that name is right. */
+export function searchGuessFootballers(query: string) {
+  return call<Footballer[]>('search_guess_footballers', { p_query: query, p_limit: 30 });
+}
+
 export const fetchAutofill: AutofillFetch = async (position, exclude, count) => {
   const result = await call<Footballer[]>('footballers_for_autofill', {
     p_position: position,

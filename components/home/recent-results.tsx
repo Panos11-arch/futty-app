@@ -18,6 +18,7 @@ import { Pressable, View } from 'react-native';
 import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { InlineError } from '@/components/home/inline-error';
 import { useReloadOn, useReloadOnRefocus } from '@/components/home/refresh';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 import { ResultCircle } from '@/components/match/result-circle';
 import { ResultTeamRows } from '@/components/match/result-team-rows';
 import { Card } from '@/components/ui/card';
@@ -49,6 +50,7 @@ export function RecentResults({ refreshSignal }: { refreshSignal: number }) {
   // A score logged on the after-game screens shows on the way back.
   useReloadOnRefocus(results.reload);
   useReloadOn(refreshSignal, results.reload);
+  useReloadOnReconnect(results.reload, { failed: results.status === 'error' });
 
   if (results.status === 'loading') {
     return (

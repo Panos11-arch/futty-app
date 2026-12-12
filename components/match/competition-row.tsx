@@ -13,6 +13,7 @@ import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { keepLastWords } from '@/lib/community-feed';
 import { useTranslation } from '@/lib/i18n';
+import { allCaps } from '@/lib/i18n/format';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 /** A lib subtitle ("Island-wide · 6 leagues") as its facts, one per pill. */
@@ -117,37 +118,8 @@ export function CompetitionRow({ title, facts, badge, expanded, pin, onPress, te
   );
 }
 
-/** The combining acute accent (the Greek tonos once a letter is split). */
-const TONOS = String.fromCharCode(0x301);
-/** The combining diaeresis (the Greek dialytika). */
-const DIALYTIKA = String.fromCharCode(0x308);
-
-/** An accented vowel that, with its accent gone, would join the next ι or υ
- *  into one sound (αι, ει, οι, υι; αυ, ευ, ου): that ι or υ takes a dialytika. */
-const letters = (...codes: number[]) => String.fromCharCode(...codes);
-/** α ε ο and their capitals; ι υ; υ; ι (code points, so no Greek sits in the code). */
-const ALPHA_EPSILON_OMICRON = letters(0x3b1, 0x3b5, 0x3bf, 0x391, 0x395, 0x39f);
-const IOTA_UPSILON = letters(0x3b9, 0x3c5, 0x399, 0x3a5);
-const UPSILON = letters(0x3c5, 0x3a5);
-const IOTA = letters(0x3b9, 0x399);
-const SPLIT_PAIR = new RegExp(
-  `([${ALPHA_EPSILON_OMICRON}]${TONOS}[${IOTA_UPSILON}]|[${UPSILON}]${TONOS}[${IOTA}])(${DIALYTIKA})?`,
-  'g',
-);
-
-/** All capitals. Greek capitals carry no accent (N4b-5b): «Όλα» is «ΟΛΑ»,
- *  never «ΌΛΑ»; a vowel pair the accent kept apart keeps apart with a
- *  dialytika («Ρολόι» is «ΡΟΛΟΪ»). English is plain toUpperCase(). */
-export function allCaps(text: string): string {
-  return text
-    .normalize('NFD')
-    // A pair that already has its dialytika («Τρόλεϊ») keeps it as it is.
-    .replace(SPLIT_PAIR, (whole: string, pair: string, has?: string) => (has ? whole : `${pair}${DIALYTIKA}`))
-    .split(TONOS)
-    .join('')
-    .normalize('NFC')
-    .toUpperCase();
-}
+/** All capitals, Greek without accents: moved to lib/i18n/format.ts (12 December). */
+export { allCaps };
 
 /** "PINNED (1)" or "ALL" above a block of rows. */
 export function DirectoryLabel({ label, expanded, onPress, testID }: { label: string; expanded?: boolean; onPress?: () => void; testID?: string }) {

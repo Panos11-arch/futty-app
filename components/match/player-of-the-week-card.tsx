@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
+import { allCaps } from '@/lib/i18n/format';
 import { formatRating, playerOfTheWeekLine, type TeamOfTheWeekPlayer } from '@/lib/match/stats-api';
 import { makeStyles } from '@/lib/theme';
 
@@ -30,7 +31,7 @@ export function PlayerOfTheWeekCard({ player }: { player: TeamOfTheWeekPlayer })
         </View>
         <View style={styles.text}>
           <Text variant="caption" tone="inkMuted" style={styles.kicker}>
-            {t('games.totw.playerOfTheWeek')}
+            {allCaps(t('games.totw.playerOfTheWeek'))}
           </Text>
           <Text variant="title" numberOfLines={1}>
             {player.name}
@@ -62,7 +63,8 @@ const useStyles = makeStyles(({ colors }) => ({
     overflow: 'hidden',
   },
   text: { flex: 1, gap: space.xs },
-  kicker: { textTransform: 'uppercase', letterSpacing: 1 },
+  // Capitals from allCaps, never textTransform uppercase: Greek capitals carry no accents (Panos, 12 December).
+  kicker: { letterSpacing: 1 },
   rating: { backgroundColor: colors.ratingTop, borderRadius: radius.chip, paddingHorizontal: space.md },
   onRating: { color: colors.onRatingTop },
 }));

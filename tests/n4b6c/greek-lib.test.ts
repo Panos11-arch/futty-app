@@ -133,14 +133,14 @@ describe('setup refusals and lines in Greek', () => {
     expect(hoursLabel({ weekday: 6, opens: '09:00', closes: '24:00' })).toBe('09:00–μεσάνυχτα');
     expect(hoursLabel(undefined)).toBe('Κλειστό');
     expect(closureLabel({ id: 'c', starts_on: '2026-12-24', ends_on: '2026-12-26', reason: null })).toBe(
-      'Πεμ 24 Δεκ 2026 – Σαβ 26 Δεκ 2026',
+      'Πέμ 24 Δεκ 2026 – Σάβ 26 Δεκ 2026',
     );
     expect(priceSummary({ format: '5-a-side', price_cents: 5000 })).toBe(`${eur('50,00')} την ώρα`);
   });
 
   it('the week’s day names are Greek, read when shown', async () => {
     expect(WEEKDAYS.map((d) => d.long)).toEqual(['Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο', 'Κυριακή']);
-    expect(WEEKDAYS.map((d) => d.short)).toEqual(['Δευ', 'Τρι', 'Τετ', 'Πεμ', 'Παρ', 'Σαβ', 'Κυρ']);
+    expect(WEEKDAYS.map((d) => d.short)).toEqual(['Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ', 'Κυρ']);
     mockLanguage = 'en';
     await i18n.changeLanguage('en');
     expect(WEEKDAYS.map((d) => d.short)).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
@@ -188,14 +188,14 @@ describe('the venue page’s lines in Greek', () => {
 
   it('days, hours and an offer’s window', () => {
     expect(weekdaysLabel([1, 2, 3, 4, 5])).toBe('Δευ–Παρ');
-    expect(weekdaysLabel([6, 7])).toBe('Σαβ, Κυρ');
+    expect(weekdaysLabel([6, 7])).toBe('Σάβ, Κυρ');
     expect(weekdaysLabel([1, 2, 3, 4, 5, 6, 7])).toBe('Κάθε μέρα');
     expect(offerWhen({ available_from: '17:00:00', available_to: '23:59:59', available_weekdays: [1, 2, 3, 4, 5] })).toBe(
       'Δευ–Παρ, 17:00–00:00',
     );
     expect(openingHours([{ weekday: 1, opens: '15:00:00', closes: '23:00:00' }]).slice(0, 2)).toEqual([
       { day: 'Δευ', hours: '15:00–23:00' },
-      { day: 'Τρι', hours: 'Κλειστό' },
+      { day: 'Τρί', hours: 'Κλειστό' },
     ]);
   });
 

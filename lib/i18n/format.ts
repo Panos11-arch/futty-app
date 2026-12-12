@@ -43,25 +43,51 @@ export function dateFormat(requested: Intl.DateTimeFormatOptions): Intl.DateTime
   return format;
 }
 
-/** Greek's acute accent (tonos), as Unicode decomposes it. */
-const TONOS = /\u0301/g;
-
-/** A Greek weekday without its accent: «Σάβ» → «Σαβ», «Πέμ» → «Πεμ», as the
- *  calendar's «Σα», «Πε» (bug hunt 1a, bug 32). A dialytika stays. */
-export function plainGreekWeekday(weekday: string): string {
-  return weekday.normalize('NFD').replace(TONOS, '').normalize('NFC');
+/** `date.toLocaleDateString('en-GB', options)`, in the app's language.
+ *  Short Greek weekdays keep their accents («Δευ, Τρί, Τετ, Πέμ, Παρ, Σάβ,
+ *  Κυρ»): Panos, 12 December, replacing bug hunt 1a's plain ones. */
+export function formatDate(date: Date, options: Intl.DateTimeFormatOptions): string {
+  return dateFormat(options).format(date);
 }
 
-/** `date.toLocaleDateString('en-GB', options)`, in the app's language. In
- *  Greek a short weekday has no accent, so every screen writes it as the
- *  calendar does (bug 32); full names («Σάββατο») and English are untouched. */
-export function formatDate(date: Date, options: Intl.DateTimeFormatOptions): string {
-  const format = dateFormat(options);
-  if (options.weekday !== 'short' || appLocale() !== 'el-GR' || typeof format.formatToParts !== 'function') return format.format(date);
-  return format
-    .formatToParts(date)
-    .map((part) => (part.type === 'weekday' ? plainGreekWeekday(part.value) : part.value))
-    .join('');
+/** The combining acute accent (the Greek tonos once a letter is split). */
+const TONOS = String.fromCharCode(0x301);
+/** The combining diaeresis (the Greek dialytika). */
+const DIALYTIKA = String.fromCharCode(0x308);
+const letters = (...codes: number[]) => String.fromCharCode(...codes);
+/** α ε ο and their capitals; ι υ; υ; ι (code points, so no Greek sits in the code). */
+const ALPHA_EPSILON_OMICRON = letters(0x3b1, 0x3b5, 0x3bf, 0x391, 0x395, 0x39f);
+const IOTA_UPSILON = letters(0x3b9, 0x3c5, 0x399, 0x3a5);
+const UPSILON = letters(0x3c5, 0x3a5);
+const IOTA = letters(0x3b9, 0x399);
+/** An accented vowel that, with its accent gone, would join the next ι or υ
+ *  into one sound (αι, ει, οι, υι; αυ, ευ, ου): that ι or υ takes a dialytika. */
+const SPLIT_PAIR = new RegExp(
+  `([${ALPHA_EPSILON_OMICRON}]${TONOS}[${IOTA_UPSILON}]|[${UPSILON}]${TONOS}[${IOTA}])(${DIALYTIKA})?`,
+  'g',
+);
+
+/** All capitals. Greek capitals carry no accent (N4b-5b): «Όλα» is «ΟΛΑ»,
+ *  never «ΌΛΑ»; a vowel pair the accent kept apart keeps apart with a
+ *  dialytika («Ρολόι» is «ΡΟΛΟΪ»). English is plain toUpperCase(). Use it
+ *  instead of textTransform uppercase, which keeps Greek accents. (Moved
+ *  here from components/match/competition-row.tsx, 12 December.) */
+export function allCaps(text: string): string {
+  return text
+    .normalize('NFD')
+    // A pair that already has its dialytika («Τρόλεϊ») keeps it as it is.
+    .replace(SPLIT_PAIR, (whole: string, pair: string, has?: string) => (has ? whole : `${pair}${DIALYTIKA}`))
+    .split(TONOS)
+    .join('')
+    .normalize('NFC')
+    .toUpperCase();
+}
+
+/** A short weekday in capitals, for the places that show weekdays in
+ *  capitals: «ΔΕΥ, ΤΡΙ, ΤΕΤ, ΠΕΜ, ΠΑΡ, ΣΑΒ, ΚΥΡ» in Greek, with no accents
+ *  (Panos, 12 December); "SAT" in English. */
+export function weekdayCaps(date: Date, timeZone: string): string {
+  return allCaps(formatDate(date, { weekday: 'short', timeZone }));
 }
 
 /**

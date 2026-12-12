@@ -10,6 +10,9 @@ import { FootballerSearchSheet, SEARCH_DEBOUNCE_MS } from './footballer-search-s
 loadWithFile(Modal, FootballerSearchSheet);
 
 const mockSearch = jest.fn();
+// Same-name footballers (12 December): the games search their own list, one
+// row per name; it answers through mockSearch with no position.
+const mockGuessSearch = jest.fn((query: string) => mockSearch(query, null));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 // The SVG drawings (flags, the silhouette) as plain views: parsing each
 // flag's SVG under Jest is slow and not what these tests check.
@@ -25,6 +28,7 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('@/lib/dream-teams', () => ({
   ...jest.requireActual('@/lib/dream-teams'),
   searchFootballers: (...a: unknown[]) => mockSearch(...a),
+  searchGuessFootballers: (query: string) => mockGuessSearch(query),
 }));
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
@@ -50,6 +54,7 @@ async function settle() {
 beforeEach(() => {
   jest.useFakeTimers();
   mockSearch.mockReset().mockResolvedValue({ data: [valdes], error: null });
+  mockGuessSearch.mockClear();
 });
 afterEach(() => jest.useRealTimers());
 
@@ -135,6 +140,7 @@ it('the guess variant: every position, guesses marked, its own testIDs', async (
   expect(screen.getByText('Guess')).toBeTruthy();
   expect(screen.getByTestId('guess-search-skeleton')).toBeTruthy();
   await settle();
+  expect(mockGuessSearch).toHaveBeenCalledWith('');
   expect(mockSearch).toHaveBeenCalledWith('', null);
   expect(screen.queryByTestId('dream-team-search-all-positions')).toBeNull();
   // Android bug hunt 12 Dec (bug 19): the games' list is names only (no
@@ -146,6 +152,22 @@ it('the guess variant: every position, guesses marked, its own testIDs', async (
   await settle();
   await fireEvent.press(screen.getByTestId('guess-search-row'));
   expect(onPick).toHaveBeenCalledWith(valdes);
+});
+
+// Same-name footballers (12 December): the list stands for a name with one
+// footballer; a name already guessed through another footballer of that
+// name (the Grid places the one who fits) is still marked, accents ignored.
+it('the guess variant marks a name already guessed, whichever footballer', async () => {
+  await open({ variant: 'guess', position: null, inTeam: ['Q7'], takenNames: ['VICTOR VALDES'] });
+  await settle();
+  expect(screen.getByTestId('guess-search-row').props.accessibilityLabel).toBe('Víctor Valdés, Guessed');
+});
+
+it('the Dream Team search ignores names: only its own footballers are marked', async () => {
+  await open({ inTeam: ['Q7'], takenNames: ['Víctor Valdés'] });
+  await settle();
+  expect(mockGuessSearch).not.toHaveBeenCalled();
+  expect(screen.queryAllByTestId('footballer-fact').map((p) => p.props.accessibilityLabel)).not.toContain('In team');
 });
 
 // Android bug hunt 12 Dec (bug 19): «Μάντεψε» opened the search without

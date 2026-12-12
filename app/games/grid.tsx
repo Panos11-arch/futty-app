@@ -47,6 +47,7 @@ export default function GridScreen() {
           visible={square !== null}
           position={null}
           inTeam={play?.guesses.map((g) => g.id) ?? []}
+          takenNames={grid?.cells.flatMap((c) => (c ? [c.name] : [])) ?? []}
           onClose={() => setSquare(null)}
           onPick={(f) => {
             const picked = square;

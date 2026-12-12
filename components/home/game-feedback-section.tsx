@@ -9,6 +9,7 @@ import { View } from 'react-native';
 
 import { InlineError } from '@/components/home/inline-error';
 import { useReloadOn, useReloadOnRefocus } from '@/components/home/refresh';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 import { TintCircle } from '@/components/home/tint-circle';
 import { GameFeedbackSheet } from '@/components/match/game-feedback-sheet';
 import { StarCircles } from '@/components/match/star-circles';
@@ -32,6 +33,7 @@ export function GameFeedbackSection({ refreshSignal }: { refreshSignal: number }
   const [open, setOpen] = useState<Open | null>(null);
   useReloadOn(refreshSignal, due.reload);
   useReloadOnRefocus(due.reload);
+  useReloadOnReconnect(due.reload, { failed: due.status === 'error' });
 
   if (due.status === 'loading') return null;
   if (due.status === 'error') {

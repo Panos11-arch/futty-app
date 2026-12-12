@@ -38,15 +38,17 @@ export type EventCard = {
 
 export type EventFilters = { query: string; format: string | null; day: string | null; type: EventType | null };
 
-const dayFormat = () => dateFormat({ timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
+// The weekday comes from the shared helper (12 December), as every screen's.
+const dayFormat = () => dateFormat({ timeZone: 'UTC', day: 'numeric', month: 'short' });
 // Android bug hunt 12 Dec (bug 11): an EFEK tournament's kick-off in UK time, labelled.
 const timeFormat = (efek: boolean) => dateFormat({ timeZone: eventTimeZone(efek), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /** "Sun 6 Dec" for a Cyprus day (YYYY-MM-DD). */
 function dayLabel(day: string): string {
   const p: Record<string, string> = {};
-  for (const part of dayFormat().formatToParts(new Date(`${day}T12:00:00Z`))) p[part.type] = part.value;
-  return `${p.weekday} ${p.day} ${p.month}`;
+  const noon = new Date(`${day}T12:00:00Z`);
+  for (const part of dayFormat().formatToParts(noon)) p[part.type] = part.value;
+  return `${formatDate(noon, { timeZone: 'UTC', weekday: 'short' })} ${p.day} ${p.month}`;
 }
 
 export function eventCard(tour: TournamentHeader): EventCard {

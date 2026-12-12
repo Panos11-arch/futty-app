@@ -46,6 +46,7 @@
 // plain values, so it wins over the time old app builds read.
 import { formatEventTime } from '@/lib/calendar/event-time';
 import { i18n, t } from '@/lib/i18n';
+import { formatDate } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
 
 type Stored = { type: string; title: string; body: string; data: Record<string, unknown> | null };
@@ -88,15 +89,20 @@ export function hasValueWords(data: Record<string, unknown> | null | undefined):
   return !!data && data.words === 'values';
 }
 
+/** A short weekday from the shared helper (12 December), as every screen's:
+ *  "Sat" / «Σάβ» for the weekday of a Cyprus date read at noon UTC. */
+function shortWeekday(year: number, month: number, date: number): string {
+  return formatDate(new Date(Date.UTC(year, month - 1, date, 12)), { timeZone: 'UTC', weekday: 'short' });
+}
+
 /** "Sat 5 Dec" / "Σάβ 5 Δεκ" for a Cyprus date; anything else as it is. */
 function formatDay(value: string): string {
   const match = DAY.exec(value);
   if (!match) return value;
   const [year, month, date] = [Number(match[1]), Number(match[2]), Number(match[3])];
   // The date is already Cyprus's: read at noon UTC, only its weekday is needed.
-  const weekday = new Date(Date.UTC(year, month - 1, date, 12)).getUTCDay();
   return t(pushKey('dates', 'day'), {
-    weekday: t(pushKey('dates', 'weekdays', WEEKDAYS[weekday])),
+    weekday: shortWeekday(year, month, date),
     date: String(date),
     month: t(pushKey('dates', 'months', MONTHS[month - 1])),
   });
@@ -113,7 +119,7 @@ function formatDateStyle(value: string, style: DateStyle): string {
   const weekdays = style === 'padday' ? 'weekdays' : 'weekdays_long';
   const months = style === 'longdate' ? 'months_long' : 'months';
   return t(pushKey('dates', style), {
-    weekday: t(pushKey('dates', weekdays, WEEKDAYS[weekday])),
+    weekday: style === 'padday' ? shortWeekday(year, month, date) : t(pushKey('dates', weekdays, WEEKDAYS[weekday])),
     date: style === 'longdate' ? String(date) : String(date).padStart(Number(t(pushKey('dates', 'day_digits'))), '0'),
     month: t(pushKey('dates', months, MONTHS[month - 1])),
   });
@@ -131,8 +137,7 @@ function formatDuration(value: unknown): string {
 function formatWeekday(value: string): string {
   const match = DAY.exec(value);
   if (!match) return value;
-  const weekday = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12)).getUTCDay();
-  return t(pushKey('dates', 'weekdays', WEEKDAYS[weekday]));
+  return shortWeekday(Number(match[1]), Number(match[2]), Number(match[3]));
 }
 
 /** N4c-FMT: "5-a-side" / «5x5» from '5-a-side', '5' or 5; anything else as stored, a null as nothing. */

@@ -9,7 +9,7 @@ import { eventTimeZone, withEventTimeLabel } from '@/lib/calendar/event-time';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
-import { dateFormat, tCount } from '@/lib/i18n/format';
+import { dateFormat, formatDate, tCount } from '@/lib/i18n/format';
 
 const tryAgain = () => t('leagues.entry.startFailed');
 
@@ -71,9 +71,9 @@ export function roleChipLabel(role: 'starter' | 'sub'): string {
   return t(role === 'sub' ? 'leagues.register.subShort' : 'leagues.register.starter');
 }
 
+// The weekday comes from the shared helper (12 December), as every screen's.
 const deadlineFormat = (efek: boolean) => dateFormat({
   timeZone: eventTimeZone(efek),
-  weekday: 'short',
   day: 'numeric',
   month: 'short',
   hour: '2-digit',
@@ -87,7 +87,8 @@ const deadlineFormat = (efek: boolean) => dateFormat({
 export function deadlineText(iso: string, efek = false): string {
   const p: Record<string, string> = {};
   for (const part of deadlineFormat(efek).formatToParts(new Date(iso))) p[part.type] = part.value;
-  return withEventTimeLabel(`${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`, efek);
+  const weekday = formatDate(new Date(iso), { timeZone: eventTimeZone(efek), weekday: 'short' });
+  return withEventTimeLabel(`${weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`, efek);
 }
 
 /** "By Sat 5 Dec, 18:00": the deadline in Cyprus time (UK time for EFEK). */

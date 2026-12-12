@@ -45,6 +45,7 @@ import { tCount } from '@/lib/i18n/format';
 import { useTournament, useTournamentKnockout, useTournamentStandings } from '@/lib/match/use-tournament';
 import { makeStyles } from '@/lib/theme';
 import { useMyTeams } from '@/lib/use-my-teams';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 import { EventTimeProvider } from '@/lib/calendar/event-time-context';
 
 function backToLeagues() {
@@ -132,6 +133,7 @@ function Body({
   const refreshAll = async () => {
     await Promise.all([reload(), standings.reload(), knockout.reload(), myTeams.reload()]);
   };
+  useReloadOnReconnect(refreshAll);
 
   const panel = (key: CompetitionTab, node: React.ReactNode) =>
     visited.has(key) ? (
@@ -230,6 +232,7 @@ function EfekBody({ tournament, fallback }: { tournament: Tournament; fallback: 
   const styles = useStyles();
   const { t } = useTranslation();
   const efek = useEfekTournament();
+  useReloadOnReconnect(efek.reload, { failed: efek.state.status === 'error' });
   const [refreshing, setRefreshing] = useState(false);
   const state = efek.state;
   if (state.status === 'ready' && state.data?.id !== tournament.id) return <>{fallback}</>;
@@ -280,6 +283,10 @@ function TournamentPageContent() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ id: string; tab?: string }>();
   const tournament = useTournament(params.id);
+  // A page that couldn't load loads again; a loaded one refreshes in its body.
+  useReloadOnReconnect(() => (tournament.status === 'error' ? tournament.reload() : undefined), {
+    failed: tournament.status === 'error',
+  });
   const initialTab = isTab(params.tab) ? params.tab : 'overview';
   const tour = tournament.status === 'ready' ? tournament.tournament : null;
 

@@ -65,6 +65,7 @@ import { VoteMotmCard } from '@/components/match/vote-motm-card';
 import { MatchShare } from '@/components/match/match-share';
 import { MatchPageSection } from '@/components/match/page-section';
 import { useReloadOnRefocus } from '@/components/home/refresh';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 import { PostMatchOffers } from '@/components/offers/post-match-offers';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -241,6 +242,7 @@ function MatchPageScreen() {
   // Each read loads when the screen opens; coming back to it reloads them
   // (step A: not a second time on the first focus).
   useReloadOnRefocus(reloadAll);
+  useReloadOnReconnect(reloadAll);
 
   const skeleton = (
     <View testID="match-skeleton" style={styles.stack}>

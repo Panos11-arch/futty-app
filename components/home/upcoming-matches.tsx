@@ -10,6 +10,7 @@ import { View } from 'react-native';
 import { NextBookingCard } from '@/components/booking/next-game-card';
 import { InlineError } from '@/components/home/inline-error';
 import { useReloadOn, useReloadOnRefocus } from '@/components/home/refresh';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { space } from '@/constants/futty-theme';
@@ -37,6 +38,7 @@ export function UpcomingMatches({ refreshSignal }: { refreshSignal: number }) {
 
   // Home stays mounted behind My bookings: a cancel there must show here.
   useReloadOnRefocus(myBookings.reload);
+  useReloadOnReconnect(myBookings.reload, { failed: myBookings.status === 'error' });
   useReloadOn(refreshSignal, () => {
     myBookings.reload();
     venuesState.reload();

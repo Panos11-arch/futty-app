@@ -23,6 +23,7 @@ import { cyprusYear, defaultScope, type LeaderboardBoard, type LeaderboardScope 
 import { useAuth } from '@/lib/auth';
 import { useLeaderboard, useLeaderboardScopes } from '@/lib/match/use-stats';
 import { useProfile } from '@/lib/use-profile';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 import { useTranslation } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
 
@@ -60,6 +61,13 @@ function LeaderboardsScreenContent() {
   const city = profile.status === 'ready' ? profile.profile.city : null;
   const scope = list.find((option) => scopeId(option) === picked) ?? defaultScope(list, city);
   const rows = useLeaderboard(scope, year, board);
+  useReloadOnReconnect(
+    () => {
+      void scopes.reload();
+      void rows.reload();
+    },
+    { failed: scopes.status === 'error' || rows.status === 'error' },
+  );
   const min = scopes.status === 'ready' ? scopes.min : null;
 
   return (

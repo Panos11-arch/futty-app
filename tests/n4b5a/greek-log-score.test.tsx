@@ -82,7 +82,7 @@ describe.each(CASES)('logging the score in Greek, %s, %s', (scheme, _label, slid
     await show(<PitchStep log={log} draft={draft} mode="assists" onChange={jest.fn()} />, scheme, slider, phone);
     expectGreek(['Ασίστ', 'Σαλιάρες 1 από έως 2 · προαιρετικό', 'Γκολ: ']);
     await show(<ReviewStep log={log} draft={draft} />, scheme, slider, phone);
-    expectGreek(['Έλεγχος', 'Τελικό σκορ', 'ΝΙΚΗ', '2 από 2', '1 από 2 γκολ με ασίστ']);
+    expectGreek(['Έλεγχος', 'ΤΕΛΙΚΟ ΣΚΟΡ', 'ΝΙΚΗ', '2 από 2', '1 από 2 γκολ με ασίστ']);
     await show(<ReviewStep log={mockNamedLog()} draft={setScore(draftFrom(mockNamedLog()), 'b', 4)} />, scheme, slider, phone);
     expectGreek(['4 γκολ', 'Καταχώριση από τον/την αρχηγό τους']);
   });

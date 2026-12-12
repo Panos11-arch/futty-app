@@ -26,7 +26,7 @@ afterEach(async () => {
 
 describe.each([
   ['en', 'Sat 5 Dec · 19:00', 'Today', 'Sun 6', 'Sat 5 Dec · 19:00–20:00', 'December 2026', 'Tomorrow', 'Sunday 6 Dec'],
-  ['el', 'Σάβ 5 Δεκ · 19:00', 'Σήμερα', 'Κυρ 6', 'Σαβ 5 Δεκ · 19:00–20:00', 'Δεκέμβριος 2026', 'Αύριο', 'Κυριακή 6 Δεκ'],
+  ['el', 'Σάβ 5 Δεκ · 19:00', 'Σήμερα', 'Κυρ 6', 'Σάβ 5 Δεκ · 19:00–20:00', 'Δεκέμβριος 2026', 'Αύριο', 'Κυριακή 6 Δεκ'],
 ])('%s: dates', (lang, matchWhen, today, chip, slot, month, tomorrow, longDay) => {
   beforeEach(() => i18n.changeLanguage(lang));
 
@@ -75,7 +75,7 @@ describe('Greek only', () => {
     expect(venueDayTitle('2026-12-05', '2026-12-05')).toBe('Σήμερα');
     expect(venueDayTitle('2026-12-06', '2026-12-05')).toBe('Αύριο');
     expect(venueDayTitle('2026-12-04', '2026-12-05')).toBe('Χθες');
-    expect(venueDayTitle('2026-12-12', '2026-12-05')).toBe('Σαβ 12 Δεκ');
+    expect(venueDayTitle('2026-12-12', '2026-12-05')).toBe('Σάβ 12 Δεκ');
   });
 
   it('venue money: day, period and month titles', () => {

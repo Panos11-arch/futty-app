@@ -22,6 +22,7 @@ import { useTranslation } from '@/lib/i18n';
 import { feedKey } from '@/lib/community-feed';
 import { useHiddenContent, useUnderAgeViewer } from '@/lib/posts/use-posts';
 import { useCommunityFeed } from '@/lib/use-community-feed';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 /** G4a: one banner ad every 8 posts. */
@@ -62,6 +63,8 @@ export function FeedList({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const feed = useCommunityFeed(scope);
+  // The connection is back: an error loads again; a list in view refreshes in place.
+  useReloadOnReconnect(feed.status === 'error' ? feed.reload : feed.refresh, { failed: feed.status === 'error' });
   const hidden = useHiddenContent();
   const underAge = useUnderAgeViewer();
 

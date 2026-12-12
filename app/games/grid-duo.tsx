@@ -36,6 +36,7 @@ import {
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useGridDuo } from '@/lib/use-grid-duo';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 
 const MARKS: Mark[] = ['x', 'o'];
 
@@ -57,6 +58,8 @@ export default function GridDuoScreen() {
   const [square, setSquare] = useState<number | null>(null);
 
   const { phase, state } = duo;
+  // Only after an error: a game for two in progress is never restarted.
+  useReloadOnReconnect(() => (phase.status === 'error' ? duo.retry() : undefined), { failed: phase.status === 'error' });
   const game = phase.status === 'playing' ? phase.game : null;
   const over = state.outcome !== null;
   const personsTurn = game !== null && !over && !duo.botsTurn;
@@ -179,6 +182,7 @@ export default function GridDuoScreen() {
         visible={square !== null && personsTurn}
         position={null}
         inTeam={game?.cells.flatMap((c) => (c ? [c.id] : [])) ?? []}
+        takenNames={game?.cells.flatMap((c) => (c ? [c.name] : [])) ?? []}
         onClose={() => setSquare(null)}
         onPick={(f) => {
           const picked = square;
