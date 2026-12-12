@@ -26,7 +26,7 @@ async function bothLanguages<T>(ask: () => T | Promise<T>) {
 
 describe('Premium', () => {
   it('the price per month: one key with the price inside', async () => {
-    expect(await bothLanguages(() => personalPremiumPriceLabel(null, '€3.99'))).toEqual({ en: '€3.99/mo', el: '€3.99/μήνα' });
+    expect(await bothLanguages(() => personalPremiumPriceLabel(null, '€3.99'))).toEqual({ en: '€3.99/mo', el: '3,99\u00a0€/μήνα' });
     expect(await bothLanguages(() => personalPremiumPriceLabel(null, null))).toEqual({ en: '', el: '' });
   });
 
@@ -67,7 +67,7 @@ describe('Premium', () => {
     expect(el[0]).toEqual(['Βασικό', 'Δωρεάν', null]);
     expect(el[1][0]).toBe('Premium');
     const plus = el.find((row) => row[0] === 'Premium Plus');
-    expect(plus).toEqual(['Premium Plus', '€5.99/μήνα', ['Όλα όσα έχει το Premium', 'Χωρίς διαφημίσεις']]);
+    expect(plus).toEqual(['Premium Plus', '5,99\u00a0€/μήνα', ['Όλα όσα έχει το Premium', 'Χωρίς διαφημίσεις']]);
   });
 });
 
