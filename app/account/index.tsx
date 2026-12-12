@@ -167,13 +167,16 @@ export default function AccountMenuScreen() {
           {/* tab-play: this row now does the old Play tab's job (.maestro). */}
           <MenuRow
             testID="tab-play"
+            tone="night"
             icon="sportscourt.fill"
             label={t('nav.tabs.play')}
             onPress={() => router.push('/play')}
           />
-          {/* G1: Futty Games, also Home's last section. */}
+          {/* G1: Futty Games, also Home's last section. Play and Futty Games use
+              the night circles of the rows above (re-check 12 December, bug 33). */}
           <MenuRow
             testID="account-futty-games"
+            tone="night"
             icon="soccerball"
             label={t('games.title')}
             onPress={() => router.push('/games')}

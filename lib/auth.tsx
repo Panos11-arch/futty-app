@@ -1,4 +1,4 @@
-import type { Session, User } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type Session, type User } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import {
   createContext,
@@ -223,6 +223,48 @@ async function releaseThisPhone(profileId: string) {
   clearTimeout(timer);
 }
 
+/** What a fetch that never reached a server says, on native and on web. */
+const NO_CONNECTION = /network request failed|failed to fetch|fetch failed|network ?error|load failed/i;
+
+/** True when a fetch failed for want of a connection: not an abort, and not
+ *  an HTTP error (the server answered those). */
+export function isNoConnectionError(error: unknown) {
+  if (!(error instanceof Error) || error.name === 'AbortError') return false;
+  return error instanceof TypeError || NO_CONNECTION.test(error.message);
+}
+
+/**
+ * Re-check 12 December: screens reload by themselves only on a return from
+ * offline, and the session check alone notices offline only at a refresh
+ * (about hourly). So every fetch the app makes is watched while signed in:
+ * one that fails for want of a connection reports onFailure, and one that
+ * gets an answer reports onSuccess. Responses and errors pass through
+ * untouched. supabase-js reads the global fetch on each call, so its data,
+ * function and storage calls are all seen. Returns the undo.
+ */
+export function watchFetch(
+  handlers: { onFailure: () => void; onSuccess: () => void },
+  target: { fetch: typeof fetch } = globalThis,
+) {
+  const original = target.fetch;
+  const watched: typeof fetch = (...args) =>
+    original(...args).then(
+      (response) => {
+        handlers.onSuccess();
+        return response;
+      },
+      (error: unknown) => {
+        if (isNoConnectionError(error)) handlers.onFailure();
+        throw error;
+      },
+    );
+  target.fetch = watched;
+  return () => {
+    // Only if nothing has wrapped it since; otherwise leave theirs in place.
+    if (target.fetch === watched) target.fetch = original;
+  };
+}
+
 export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [initializing, setInitializing] = useState(true);
@@ -339,12 +381,71 @@ export function AuthProvider({ children }: PropsWithChildren) {
   // connection keeps the player signed in; a session Supabase rejects signs
   // out cleanly. (lib/supabase.ts also restarts supabase-js's own refresh
   // timer on the way back to the front, as Supabase's React Native guide does.)
+  //
+  // Re-check 12 December: a data fetch that fails for want of a connection
+  // also says offline (watchFetch above). Then the connection is probed with
+  // getUser every OFFLINE_RETRY_MS, or a fetch that gets through ends it at
+  // once; either way reconnects counts up and screens reload. That path never
+  // signs anyone out: any answer from the server only means the connection
+  // is back.
   const userId = session?.user.id ?? null;
   useEffect(() => {
     if (!userId) return;
     let active = true;
     let retry: ReturnType<typeof setTimeout> | null = null;
+    let probe: ReturnType<typeof setTimeout> | null = null;
+    // Offline is either the session check's or a failed fetch's; online
+    // again only once neither says so.
+    const offline = { session: false, fetch: false };
     let wasOffline = false;
+
+    function update() {
+      if (!active) return;
+      if (offline.session || offline.fetch) {
+        wasOffline = true;
+        setConnection('offline');
+        return;
+      }
+      setConnection('online');
+      if (wasOffline) setReconnects((n) => n + 1);
+      wasOffline = false;
+    }
+
+    function fetchBack() {
+      if (probe) clearTimeout(probe);
+      probe = null;
+      if (!offline.fetch) return;
+      offline.fetch = false;
+      update();
+    }
+
+    async function probeConnection() {
+      probe = null;
+      let reached = false;
+      try {
+        const { error } = await supabase.auth.getUser();
+        reached = !error || !isAuthRetryableFetchError(error);
+      } catch (error) {
+        reached = !isNoConnectionError(error);
+      }
+      if (!active || !offline.fetch) return;
+      if (reached) fetchBack();
+      else if (!probe) probe = setTimeout(probeConnection, OFFLINE_RETRY_MS);
+    }
+
+    const unwatch = watchFetch({
+      onFailure() {
+        if (!active) return;
+        if (!offline.fetch) {
+          offline.fetch = true;
+          update();
+        }
+        if (!probe) probe = setTimeout(probeConnection, OFFLINE_RETRY_MS);
+      },
+      onSuccess() {
+        if (active && offline.fetch) fetchBack();
+      },
+    });
 
     async function check() {
       if (retry) clearTimeout(retry);
@@ -352,14 +453,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const health = await checkSessionHealth(supabase.auth);
       if (!active) return;
       if (health === 'offline') {
-        wasOffline = true;
-        setConnection('offline');
+        offline.session = true;
+        update();
         retry = setTimeout(check, OFFLINE_RETRY_MS);
       } else if (health === 'ok') {
-        setConnection('online');
-        if (wasOffline) setReconnects((n) => n + 1);
-        wasOffline = false;
+        offline.session = false;
+        update();
       } else if (health === 'expired') {
+        offline.session = false;
+        offline.fetch = false;
+        wasOffline = false;
         setSessionExpired(true);
         setConnection('online');
         // Local only: the server already refused this session.
@@ -381,6 +484,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return () => {
       active = false;
       if (retry) clearTimeout(retry);
+      if (probe) clearTimeout(probe);
+      unwatch();
       sub.remove();
     };
   }, [userId]);
