@@ -7,6 +7,9 @@
 // way; lib/payment-in-flight) is never offered as owed. With nothing else
 // owed, the card says the payment is being confirmed, with no Pay, and asks
 // the server again until the share leaves my_owed.
+// Re-check N2 (Panos, 12 December): an unpaid booking or share shows the
+// server's deadline and the time left; when it lapses the card says the
+// booking (or spot) expired, with no Pay, until Home is read again.
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -17,6 +20,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { deadlineLine } from '@/lib/booking-pay-window';
+import { useNow } from '@/lib/booking-search';
 import { useTranslation } from '@/lib/i18n';
 import { usePaymentConfirmation, useSharesInFlight } from '@/lib/payment-in-flight';
 import { makeStyles } from '@/lib/theme';
@@ -43,7 +48,16 @@ function owedBannerTitle(owed: Owed): string | undefined {
   return owed.payments[0]?.venue_name;
 }
 
-export function OwedBanner({ refreshSignal }: { refreshSignal: number }) {
+/** The deadline of the payment the banner is about: only when no debt
+ *  takes the banner, and only a payment_due with the server's pay_by. */
+function bannerDeadline(owed: Owed): { payBy: string; kind: 'booking' | 'spot' } | null {
+  if (debtBlockMessage(owed)) return null;
+  const first = owed.payments[0];
+  if (first?.kind !== 'payment_due' || !first.pay_by) return null;
+  return { payBy: first.pay_by, kind: first.is_booker === false ? 'spot' : 'booking' };
+}
+
+export function OwedBanner({ refreshSignal, now: nowOverride }: { refreshSignal: number; now?: Date }) {
   const styles = useStyles();
   const { t } = useTranslation();
   const owed = useOwed();
@@ -52,6 +66,9 @@ export function OwedBanner({ refreshSignal }: { refreshSignal: number }) {
   const sharesInFlight = useSharesInFlight();
   const split = owed.state.status === 'ready' ? splitInFlight(owed.state.data, sharesInFlight) : null;
   const confirmation = usePaymentConfirmation((split?.inFlight.length ?? 0) > 0, owed.refresh);
+  const deadline = split ? bannerDeadline(split.owed) : null;
+  const clock = useNow(deadline ? 1000 : 30_000);
+  const now = nowOverride ?? clock;
 
   if (!split) return null;
   const message = owedBannerMessage(split.owed);
@@ -68,6 +85,7 @@ export function OwedBanner({ refreshSignal }: { refreshSignal: number }) {
     );
   }
   const title = owedBannerTitle(split.owed);
+  const line = deadline ? deadlineLine(deadline.payBy, now, deadline.kind) : null;
 
   return (
     <Card testID="owed-banner" style={styles.card}>
@@ -76,11 +94,16 @@ export function OwedBanner({ refreshSignal }: { refreshSignal: number }) {
         <View style={styles.text}>
           {title ? <Text variant="headline">{title}</Text> : null}
           <Text variant="callout" tone="danger">
-            {message}
+            {line?.expired ? line.text : message}
           </Text>
+          {line && !line.expired ? (
+            <Text testID="owed-banner-deadline" variant="caption" tone="danger" tabular>
+              {line.text}
+            </Text>
+          ) : null}
         </View>
       </View>
-      <Button label={t('home.owed.pay')} size="sm" onPress={openPayOwed} testID="owed-banner-pay" />
+      {line?.expired ? null : <Button label={t('home.owed.pay')} size="sm" onPress={openPayOwed} testID="owed-banner-pay" />}
     </Card>
   );
 }

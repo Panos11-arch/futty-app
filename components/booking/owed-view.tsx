@@ -9,7 +9,8 @@ import { Banner, Button, Card, EmptyState, SectionHeader, SkeletonBlock, Skeleto
 import { space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
-import type { LoadState } from '@/lib/booking-search';
+import { useNow, type LoadState } from '@/lib/booking-search';
+import { deadlineLine, toFinishLine } from '@/lib/booking-pay-window';
 import { formatEuros } from '@/lib/money/format';
 import type { PaymentConfirming as PaymentConfirmingState } from '@/lib/payment-in-flight';
 import {
@@ -42,6 +43,8 @@ export type OwedViewProps = {
   /** Shares Stripe already has, their webhook on its way (lib/payment-in-
    *  flight): their rows show the payment being confirmed, never Pay. */
   inFlight?: ({ shareIds: ReadonlySet<string> } & PaymentConfirmingState) | null;
+  /** For tests; the screen uses the clock (every second while a deadline counts down). */
+  now?: Date;
 };
 
 export function OwedView(props: OwedViewProps) {
@@ -56,9 +59,12 @@ export function OwedView(props: OwedViewProps) {
   );
 }
 
-function OwedSections({ owed, onRetryOwed, onPay, payingKey, inFlight = null }: OwedViewProps) {
+function OwedSections({ owed, onRetryOwed, onPay, payingKey, inFlight = null, now: nowOverride }: OwedViewProps) {
   const styles = useStyles();
   const { t } = useTranslation();
+  const counting = owed.status === 'ready' && owed.data.payments.some((p) => p.kind === 'payment_due' && p.pay_by);
+  const clock = useNow(counting ? 1000 : 30_000);
+  const now = nowOverride ?? clock;
   if (owed.status === 'loading') {
     return (
       <View testID="owed-skeleton" style={styles.section}>
@@ -74,11 +80,18 @@ function OwedSections({ owed, onRetryOwed, onPay, payingKey, inFlight = null }: 
   }
   const { debts, payments, debt_cents } = owed.data;
   const busy = payingKey !== null;
+  // Re-check N3: a payment still to finish is owed too; "You owe nothing"
+  // only when there's nothing at all (a payment being confirmed is paid).
+  const toFinish = payments.filter((p) => !(inFlight !== null && isPaymentInFlight(p, inFlight.shareIds))).length;
   return (
     <>
       <View style={styles.section}>
         <SectionHeader title={t('payments.owed.whatYouOwe')} />
-        {debts.length === 0 ? (
+        {debts.length === 0 && toFinish > 0 ? (
+          <Text testID="owed-to-finish" variant="body">
+            {toFinishLine(toFinish)}
+          </Text>
+        ) : debts.length === 0 ? (
           <Text variant="body" tone="inkMuted">
             {t('payments.owed.nothing')}
           </Text>
@@ -129,6 +142,12 @@ function OwedSections({ owed, onRetryOwed, onPay, payingKey, inFlight = null }: 
             const amount = paymentAmountCents(payment);
             const hold = holdLabel(payment);
             const confirming = inFlight !== null && isPaymentInFlight(payment, inFlight.shareIds);
+            // Re-check N2: the server's deadline and the time left; once it
+            // passes, the expiry line and no Pay.
+            const deadline =
+              payment.kind === 'payment_due' && payment.pay_by
+                ? deadlineLine(payment.pay_by, now, payment.is_booker === false ? 'spot' : 'booking')
+                : null;
             return (
               <Card key={key} testID={`payment-${key}`} style={styles.card}>
                 <View style={styles.titleRow}>
@@ -146,9 +165,18 @@ function OwedSections({ owed, onRetryOwed, onPay, payingKey, inFlight = null }: 
                 </View>
                 {confirming && inFlight ? (
                   <PaymentConfirming phase={inFlight.phase} onRetry={inFlight.onRetry} />
+                ) : deadline?.expired ? (
+                  <Text testID={`payment-expired-${key}`} variant="body" tone="danger">
+                    {deadline.text}
+                  </Text>
                 ) : (
                   <>
                     <Text variant="body">{paymentRowSentence(payment)}</Text>
+                    {deadline ? (
+                      <Text testID={`payment-deadline-${key}`} variant="callout" tone="danger" tabular>
+                        {deadline.text}
+                      </Text>
+                    ) : null}
                     {hold ? (
                       <Text variant="caption" tone="inkMuted" tabular>
                         {hold}

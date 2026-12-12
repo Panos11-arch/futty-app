@@ -156,11 +156,15 @@ describe('payShare', () => {
     expect(isShareInFlight('s1')).toBe(false);
   });
 
-  it('shows Stripe’s message when the sheet fails', async () => {
+  // Re-check N1: never Stripe's own text, a plain line from its codes.
+  it('shows a plain line, never Stripe’s message, when the sheet fails', async () => {
     expect(await payShare('s1', card, sheet({ error: { code: 'Failed', message: 'Card declined' } }))).toEqual({
       status: 'error',
-      message: 'Card declined',
+      message: "The payment didn't go through. Try again.",
     });
+    expect(
+      await payShare('s1', card, sheet({ error: { code: 'Failed', message: 'raw', stripeErrorCode: 'card_declined' } })),
+    ).toEqual({ status: 'error', message: 'Your card was declined. Try another card.' });
   });
 });
 

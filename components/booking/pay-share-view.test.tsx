@@ -1,8 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { PayShareView, type PayShareViewProps } from '@/components/booking/pay-share-view';
+import { i18n } from '@/lib/i18n';
 import { detailFixture } from '@/lib/booking-search.fixtures';
 import type { PayShareData } from '@/lib/booking-search';
+import { setCachedRules } from '@/lib/rules';
+import { primeRules, SPEC_RULES } from '@/lib/rules.fixtures';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('react-native-safe-area-context', () => ({
@@ -34,13 +37,47 @@ const CASH_CHIP = 'Pay the pitch in cash at the venue';
 const isDisabled =(name: string | RegExp) => screen.getByRole('button', { name }).props.accessibilityState?.disabled === true;
 
 describe('PayShareView', () => {
-  // S20A (b): an invited card player's 15 minutes, one warning line.
-  it('shows the pay-by line while the share is unpaid; none without one', async () => {
-    await render(<PayShareView {...props({}, { payByLine: 'Pay by 19:15 or your spot is released.' })} />);
-    expect(screen.getByText('Pay by 19:15 or your spot is released.')).toBeTruthy();
+  // Re-check N2: the server's deadline (08:15 UTC = 10:15 Cyprus) and the time left.
+  it('shows the deadline and countdown while the share is unpaid; none without one', async () => {
+    await render(<PayShareView {...props({}, { payBy: at(15) })} />);
+    expect(screen.getByText('Pay by 10:15 · 15:00 left')).toBeTruthy();
     await screen.unmount();
     await render(<PayShareView {...props()} />);
-    expect(screen.queryByText(/or your spot is released/)).toBeNull();
+    expect(screen.queryByTestId('pay-share-deadline')).toBeNull();
+  });
+
+  describe('the 15 minutes run out (re-check N2)', () => {
+    afterEach(async () => {
+      setCachedRules(null);
+      await i18n.changeLanguage('en');
+    });
+
+    it('past the deadline: the expiry line, no Pay, no moments', async () => {
+      primeRules(SPEC_RULES);
+      await i18n.changeLanguage('el');
+      await render(<PayShareView {...props({}, { payBy: at(-1) })} />);
+      expect(screen.getByText('Η κράτηση έληξε γιατί δεν πληρώθηκε μέσα σε 15 λεπτά')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /^Πληρωμή/ })).toBeNull();
+      expect(screen.queryByTestId('pay-share-deadline')).toBeNull();
+    });
+
+    it('the server says it expired: the expiry line in place of "nothing to pay"', async () => {
+      primeRules(SPEC_RULES);
+      const cancelled = detailFixture({ me: { status: 'cancelled' } });
+      await render(<PayShareView {...props({ detail: cancelled }, { expired: true })} />);
+      expect(screen.getByText("Your booking expired because it wasn't paid within 15 minutes")).toBeTruthy();
+      expect(screen.queryByText(/Nothing to pay/i)).toBeNull();
+      await screen.unmount();
+      await render(<PayShareView {...props({ detail: cancelled }, { expired: true, expiryKind: 'spot' })} />);
+      expect(screen.getByText("Your spot expired because it wasn't paid within 15 minutes")).toBeTruthy();
+    });
+  });
+
+  // Re-check 23 (b10-pay-share-page): one format pill, not «5×5» twice.
+  it('shows the format once', async () => {
+    await render(<PayShareView {...props()} />);
+    const facts = screen.getByTestId('pay-share-facts');
+    expect(within(facts).getAllByText(/5/)).toHaveLength(1);
   });
 
   it('shows the player’s own share exactly as the server sent it (680 → €6.80)', async () => {
@@ -263,11 +300,11 @@ describe('PayShareView: a payment in flight', () => {
 
   it('one processing line and no Pay button', async () => {
     await render(
-      <PayShareView {...props({}, { confirming: confirming('confirming'), payByLine: 'Pay by 19:15 or your spot is released.' })} />,
+      <PayShareView {...props({}, { confirming: confirming('confirming'), payBy: at(15) })} />,
     );
     expect(screen.getByText('Confirming your payment…')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Pay/ })).toBeNull();
-    expect(screen.queryByText(/or your spot is released/)).toBeNull();
+    expect(screen.queryByTestId('pay-share-deadline')).toBeNull();
   });
 
   it('not confirmed yet: the order screen’s line, Try again, still no Pay', async () => {

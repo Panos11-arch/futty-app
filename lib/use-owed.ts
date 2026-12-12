@@ -15,7 +15,8 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
 import type { PaymentMode } from '@/lib/booking-actions';
-import type { PaymentSheet, PayOutcome } from '@/lib/booking-checkout';
+import { sheetPayLabel, type PaymentSheet, type PayOutcome } from '@/lib/booking-checkout';
+import { stripeErrorLine } from '@/lib/booking-stripe-errors';
 import { describeBookingErrorMessage } from '@/lib/booking-errors';
 import { useLoad } from '@/lib/booking-search';
 import { cyprusWallTime, CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
@@ -52,6 +53,9 @@ export type OwedDebt = {
  *                collection */
 export type OwedPayment = {
   kind: 'card_failed' | 'payment_due' | 'cash_unpaid';
+  /** payment_due only (re-check N2): when it must be paid, the server's
+   *  15-minute window; null or absent when it has no deadline. */
+  pay_by?: string | null;
   booking_id: string;
   share_id: string | null;
   venue_name: string;
@@ -330,14 +334,18 @@ export function describeOwedError(code: string): string {
 type OwedPaymentResponse = { clientSecret?: string | null; amountCents?: number };
 type GuaranteeCardResponse = { setupIntentClientSecret?: string | null };
 
+/** Stripe's sheet. Re-check N1 and N12: Stripe's own text is never shown
+ *  (stripeErrorLine), and the button says the server's amount in the app's
+ *  money format. */
 async function present(
   secret: { paymentIntentClientSecret: string } | { setupIntentClientSecret: string },
   sheet: PaymentSheet,
+  amountCents?: number,
 ): Promise<PayOutcome> {
-  const { error: initError } = await sheet.init({ merchantDisplayName: 'Futty', ...walletPayOptions, ...secret });
-  if (initError) return { status: 'error', message: initError.message };
+  const { error: initError } = await sheet.init({ merchantDisplayName: 'Futty', ...walletPayOptions, ...sheetPayLabel(amountCents), ...secret });
+  if (initError) return { status: 'error', message: stripeErrorLine(initError) };
   const { error } = await sheet.present();
-  if (error) return error.code === 'Canceled' ? { status: 'cancelled' } : { status: 'error', message: error.message };
+  if (error) return error.code === 'Canceled' ? { status: 'cancelled' } : { status: 'error', message: stripeErrorLine(error) };
   return { status: 'paid' };
 }
 
@@ -351,7 +359,7 @@ async function refusal(error: unknown): Promise<PayOutcome> {
 export async function payOwed(target: OwedTarget, sheet: PaymentSheet): Promise<PayOutcome> {
   const { data, error } = await supabase.functions.invoke<OwedPaymentResponse>('pay-owed', { body: target });
   if (error || !data?.clientSecret) return refusal(error);
-  return present({ paymentIntentClientSecret: data.clientSecret }, sheet);
+  return present({ paymentIntentClientSecret: data.clientSecret }, sheet, data.amountCents);
 }
 
 /** The booker replaces the card behind a failed guarantee. */

@@ -112,6 +112,8 @@ describe('Premium plan', () => {
     expect(screen.getByTestId('premium-plan-premium')).toBeTruthy();
     expect(screen.queryByTestId('premium-plan-premium_plus')).toBeNull();
     expect(screen.queryByText(/Premium Plus|No ads/)).toBeNull();
+    // Re-check N11: the current plan opens selected; the player picks the one to buy.
+    await fireEvent.press(screen.getByTestId('premium-plan-premium'));
     await fireEvent.press(screen.getByTestId('premium-action'));
     expect(mockRequestPurchase).toHaveBeenCalledWith({ request: { apple: { sku: PERSONAL_PREMIUM_SKU } }, type: 'subs' });
   });
@@ -120,6 +122,7 @@ describe('Premium plan', () => {
     mockSubscriptions = both();
     await render(<PremiumPlanScreen />);
     expect(screen.getByTestId('premium-plan-basic').props.accessibilityLabel).toBe('Basic, Free, Current');
+    await fireEvent.press(screen.getByTestId('premium-plan-premium_plus'));
     await fireEvent.press(screen.getByTestId('premium-action'));
     expect(mockRequestPurchase).toHaveBeenCalledWith({ request: { apple: { sku: PREMIUM_PLUS_SKU } }, type: 'subs' });
   });
@@ -129,6 +132,8 @@ describe('Premium plan', () => {
     mockProfile = { status: 'ready', profile: { is_premium: true, premium_tier: 'premium' } };
     await render(<PremiumPlanScreen />);
     expect(screen.getByTestId('premium-plan-premium').props.accessibilityLabel).toBe('Premium, £2.79/mo, Current');
+    expect(screen.getByRole('button', { name: 'Manage' })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('premium-plan-premium_plus'));
     expect(screen.getByRole('button', { name: 'Upgrade' })).toBeTruthy();
   });
 
@@ -144,6 +149,7 @@ describe('Premium plan', () => {
   it('Upgrade stays off until the store connects; Close works as before', async () => {
     mockConnected = false;
     await render(<PremiumPlanScreen />);
+    await fireEvent.press(screen.getByTestId('premium-plan-premium'));
     await fireEvent.press(screen.getByTestId('premium-action'));
     expect(mockRequestPurchase).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
@@ -206,6 +212,7 @@ describe('Premium plan: ads switched off', () => {
     expect(screen.getByTestId('premium-plan-premium')).toBeTruthy();
     expect(screen.queryByTestId('premium-plan-premium_plus')).toBeNull();
     expect(screen.queryByText(/Premium Plus|No ads/)).toBeNull();
+    await fireEvent.press(screen.getByTestId('premium-plan-premium'));
     await fireEvent.press(screen.getByTestId('premium-action'));
     expect(mockRequestPurchase).toHaveBeenCalledWith({ request: { apple: { sku: PERSONAL_PREMIUM_SKU } }, type: 'subs' });
   });
@@ -319,6 +326,7 @@ describe('Premium plan: manage and double taps', () => {
   it('Upgrade asks the store once, however often it is tapped while the purchase is open', async () => {
     mockRequestPurchase.mockReturnValue(new Promise(() => {}));
     await render(<PremiumPlanScreen />);
+    await fireEvent.press(screen.getByTestId('premium-plan-premium'));
     const upgrade = screen.getByTestId('premium-action');
     await fireEvent.press(upgrade);
     await fireEvent.press(upgrade);

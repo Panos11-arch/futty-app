@@ -313,8 +313,9 @@ export function checkoutMoments(
   const payAll = choice.way === 'pay_all';
   if (choice.cash) return { moments: m, back: 'cash', feePerPlayer: false };
   // Bug hunt 1a, bug 33: no way to pay chosen yet, so no amount back: the
-  // times only, until the player picks one.
-  if (choice.way === null) return { moments: m, back: 'none', feePerPlayer: false };
+  // times only, until the player picks one. Re-check 33: the fee is the
+  // per-player one then, and says so («0,50 € ανά άτομο»).
+  if (choice.way === null) return { moments: m, back: 'none', feePerPlayer: true };
   if (payAll && choice.kind === 'whole' && !choice.credit && !choice.losersPay) {
     return { moments: { ...m, fee_cents: m.pay_all_fee_cents, card_back_cents: m.pay_all_card_back_cents }, back: 'money', feePerPlayer: false };
   }

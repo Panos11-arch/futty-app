@@ -22,7 +22,8 @@ import {
   Text,
 } from '@/components/ui';
 import { ICON } from '@/components/ui/foundation';
-import { FactPill, FactRow, NightStatusPill, QuickAction } from '@/components/booking/booking-pills';
+import { FactPill, FactRow, formatFact, NightStatusPill, QuickAction } from '@/components/booking/booking-pills';
+import { AskTinaButton } from '@/components/futty-ai/tina-avatar';
 import { GipedoPanel } from '@/components/booking/gipedo-panel';
 import { InviteMany, type InviteManyProps } from '@/components/booking/invite-many';
 import { InviteUsername } from '@/components/booking/invite-username';
@@ -39,7 +40,6 @@ import type { CancellationQuote } from '@/lib/booking-actions';
 import { CancelTimeline } from '@/components/booking/cancel-timeline';
 import { cancelTimeline } from '@/lib/cancel-moments';
 import { t as translate, useTranslation } from '@/lib/i18n';
-import { formatSize, gameFormatLabel } from '@/lib/i18n/game-format';
 import {
   acceptedVenuePlayers,
   cancelMySpotBack,
@@ -91,6 +91,8 @@ export type BookingDetailViewProps = {
   onAddToCalendar: () => void;
   inCalendar: boolean;
   onDirections: () => void;
+  /** Re-check N5: Ask Tina about this booking (she gets its own fee and refund). */
+  onAskTina?: () => void;
   onPayShare: () => void;
   /** Stripe's sheet succeeded for the caller's share but the server still
    *  says pending (the webhook is on its way): one processing line in
@@ -162,14 +164,8 @@ const PILL_FOR_BOOKING: Record<string, 'confirmed' | 'pending'> = {
   pending_payment: 'pending',
 };
 
-/** The format pill: «5x5», or «5x5 · 6x6» only when the game is played at
- *  another size than its format (6 v 6 on a 5-a-side pitch). Bug hunt 1a,
- *  bug 23: it said «5x5 · 5x5». */
-export function formatFact(format: string, playersPerSide: number | null | undefined): string {
-  const label = gameFormatLabel(format);
-  if (!playersPerSide || formatSize(format) === playersPerSide) return label;
-  return translate('booking.detail.formatFact', { format: label, size: playersPerSide });
-}
+/** The format pill (components/booking/booking-pills). */
+export { formatFact };
 
 export function BookingDetailView(props: BookingDetailViewProps) {
   const styles = useStyles();
@@ -215,6 +211,7 @@ function BookingDetailReady({
   onAddToCalendar,
   inCalendar,
   onDirections,
+  onAskTina,
   onPayShare,
   paymentConfirming = null,
   notice,
@@ -560,6 +557,18 @@ function BookingDetailReady({
             label={t('venuePage.directions')}
             onPress={onDirections}
           />
+          {!cancelled && onAskTina ? (
+            <View style={styles.tinaAction}>
+              <AskTinaButton testID="booking-detail-ask-tina" accessibilityLabel={t('ai.ask')} onPress={onAskTina} />
+              <Text
+                variant="caption"
+                style={styles.tinaLabel}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants">
+                {t('ai.ask')}
+              </Text>
+            </View>
+          ) : null}
         </View>
 
         {/* R6: what the viewer paid for this booking, when they have a line on it. */}
@@ -953,6 +962,8 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   grow: { flex: 1 },
   quick: { flexDirection: 'row', justifyContent: 'space-around', gap: space.sm },
+  tinaAction: { alignItems: 'center', gap: space.xs, flex: 1 },
+  tinaLabel: { textAlign: 'center' },
   // Cards: surface, radius 24, no heavy border.
   card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: space.lg, gap: space.md },
   cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, flexWrap: 'wrap' },

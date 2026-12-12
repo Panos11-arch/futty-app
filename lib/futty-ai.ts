@@ -20,9 +20,13 @@ export const NEW_CHAT = 'new';
 export const FUTTY_AI_HREF: Href = '/futty-ai';
 
 /** One chat, or a new one. From a venue page, the venue too: Tina then
- *  knows its cancellation rules (bug hunt bug 13). */
-export function futtyAiHref(chatId: string, venueId?: string | null): Href {
-  return { pathname: '/futty-ai/[id]', params: venueId ? { id: chatId, venueId } : { id: chatId } };
+ *  knows its cancellation rules (bug hunt bug 13). From a booking, the
+ *  booking as well: she knows its own fee and refund (re-check N5). */
+export function futtyAiHref(chatId: string, venueId?: string | null, bookingId?: string | null): Href {
+  return {
+    pathname: '/futty-ai/[id]',
+    params: { id: chatId, ...(venueId ? { venueId } : {}), ...(bookingId ? { bookingId } : {}) },
+  };
 }
 
 export type AiChat = { id: string; title: string; created_at: string; last_message_at: string };
@@ -144,6 +148,9 @@ export async function sendAiMessage(input: {
   photos: string[];
   /** The venue the chat was opened from: the server reads its rules itself. */
   venueId?: string | null;
+  /** The booking it was opened from (re-check N5): the server works out its
+   *  fee and refund itself, for the caller only. */
+  bookingId?: string | null;
 }): Promise<SendResult> {
   const { data, error } = await supabase.functions.invoke<SendResult>('futty-ai-chat', {
     body: {
@@ -151,6 +158,7 @@ export async function sendAiMessage(input: {
       text: input.text,
       photos: input.photos,
       ...(input.venueId ? { venue_id: input.venueId } : {}),
+      ...(input.bookingId ? { booking_id: input.bookingId } : {}),
     },
   });
   if (error || !data?.chat_id) throw new Error(await errorLine(error as InvokeError));

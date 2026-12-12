@@ -180,6 +180,8 @@ describe('Premium opens without waiting for the store', () => {
     const slide = slowSlide();
     const store = heldConnection();
     await render(<PremiumPlanScreen />);
+    // Re-check N11: the current plan opens selected; the player picks the one to buy.
+    await fireEvent.press(screen.getByTestId('premium-plan-premium'));
     await fireEvent.press(screen.getByTestId('premium-action'));
     expect(screen.getByTestId('premium-action').props.accessibilityState).toMatchObject({ disabled: true });
     expect(mockRequestPurchase).not.toHaveBeenCalled();
@@ -200,6 +202,7 @@ describe('Premium opens without waiting for the store', () => {
     expect(screen.getByText("Couldn't reach the store. Try again later.")).toBeTruthy();
     expect(screen.queryByText(/iTunes/)).toBeNull();
     expect(screen.getByTestId('premium-price').props.children).toBe('€3.99/mo');
+    await fireEvent.press(screen.getByTestId('premium-plan-premium'));
     expect(screen.getByTestId('premium-action').props.accessibilityState).toMatchObject({ disabled: true });
     expect(mockIapMounts).toBe(0);
   });

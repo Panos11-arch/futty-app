@@ -13,7 +13,7 @@ import {
   payLabel,
   payOwedAction,
 } from '@/components/booking/checkout-parts';
-import { FactPill, FactRow } from '@/components/booking/booking-pills';
+import { FactPill, FactRow, formatFact } from '@/components/booking/booking-pills';
 import {
   Banner,
   Chip,
@@ -28,7 +28,7 @@ import { PayErrorLine } from '@/components/booking/pay-error-line';
 import { PaymentConfirming as ConfirmingLine } from '@/components/booking/payment-confirming';
 import { space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
-import { gameFormatLabel } from '@/lib/i18n/game-format';
+import { deadlineLine, expiredLine, isPastDeadline, type ExpiryKind } from '@/lib/booking-pay-window';
 import { makeStyles } from '@/lib/theme';
 import type { PayOptions } from '@/lib/booking-checkout';
 import type { PaymentConfirming } from '@/lib/payment-in-flight';
@@ -42,8 +42,13 @@ export type PayShareViewProps = {
   error: string | null;
   /** Opens "Pay what I owe" from the debt line. */
   onPayOwed?: () => void;
-  /** S20A (b): "Pay by HH:MM or your spot is released." while an invited card player's spot waits. */
-  payByLine?: string | null;
+  /** Re-check N2: when this share must be paid (my_share_payment's pay_by:
+   *  the booker's 15 minutes, or an invited player's), shown with a countdown. */
+  payBy?: string | null;
+  /** The server says this share's payment window ran out unpaid. */
+  expired?: boolean;
+  /** Whose words the expiry uses: the booker's booking, or a player's spot. */
+  expiryKind?: ExpiryKind;
   /** Stripe's sheet succeeded but the server still says pending (its
    *  webhook is on its way): one processing line in place of Pay. */
   confirming?: PaymentConfirming | null;
@@ -88,12 +93,15 @@ function PayShareReady({
   paying,
   error,
   onPayOwed,
-  payByLine = null,
+  payBy = null,
+  expired = false,
+  expiryKind = 'booking',
   confirming = null,
   now: nowOverride,
 }: Omit<PayShareViewProps, 'data' | 'onRetry'> & { data: PayShareData }) {
   const styles = useStyles();
-  const clock = useNow();
+  // Every second while a deadline counts down.
+  const clock = useNow(payBy ? 1000 : 30_000);
   const now = nowOverride ?? clock;
   const [accepted, setAccepted] = useState(false);
   const { t } = useTranslation();
@@ -105,7 +113,9 @@ function PayShareReady({
   const pending = me?.status === 'pending';
   // Paid at Stripe, not confirmed by the webhook yet: nothing to pay here.
   const inFlight = pending && confirming !== null;
-  const payable = pending && !inFlight;
+  // Re-check N2: the 15 minutes ran out (the server says so, or its deadline passed).
+  const lapsed = !inFlight && (expired || (pending && isPastDeadline(payBy, now)));
+  const payable = pending && !inFlight && !lapsed;
   // The demo venue (spec 13 "Demo venue"): Pay at venue only, nothing by card.
   const demo = data.demo === true;
   const demoCashCents = me?.cash?.cash_cents ?? me?.cash_cents ?? 0;
@@ -133,24 +143,34 @@ function PayShareReady({
           </Text>
           {/* R5a: one fact per grey pill. */}
           <View testID="pay-share-facts">
+            {/* Re-check 23: the format once, as the booking screen shows it. */}
             <FactRow>
-              <FactPill label={gameFormatLabel(booking.format)} />
-              <FactPill label={t('payments.share.perSide', { n: booking.players_per_side })} />
+              <FactPill label={formatFact(booking.format, booking.players_per_side)} />
             </FactRow>
           </View>
         </View>
 
         {!me ? <Text variant="body">{t('payments.share.noSpot')}</Text> : null}
-        {me && !pending ? <Text variant="headline">{SETTLED[me.status] ? t(SETTLED[me.status]) : t('payments.share.nothingToPay')}</Text> : null}
+        {me && lapsed ? (
+          <Text testID="pay-share-expired" variant="headline">
+            {expiredLine(expiryKind)}
+          </Text>
+        ) : me && !pending ? (
+          <Text variant="headline">{SETTLED[me.status] ? t(SETTLED[me.status]) : t('payments.share.nothingToPay')}</Text>
+        ) : null}
 
         {me && payable && blocked ? <Banner tone="danger" message={debtLine()} action={payOwedAction(onPayOwed)} /> : null}
-        {me && payable && payByLine ? <Banner tone="warning" message={payByLine} /> : null}
+        {me && payable && payBy ? (
+          <View testID="pay-share-deadline">
+            <Banner tone="warning" message={deadlineLine(payBy, now, expiryKind).text} />
+          </View>
+        ) : null}
 
-        {me && pending && demo ? (
+        {me && pending && !lapsed && demo ? (
           <View style={styles.section}>
             <Text variant="callout">{cashSentence(0, demoCashCents)}</Text>
           </View>
-        ) : me && pending ? (
+        ) : me && pending && !lapsed ? (
           <View style={styles.section}>
             {cashOption ? (
               <Chip label={t('payments.share.cashAtVenue')} selected={cashOn} onPress={() => setCash((c) => !c)} />
@@ -187,7 +207,7 @@ function PayShareReady({
             P1b: a booking under the 7 December policy shows the server's three
             moments ("If you pay now" while unpaid); one made before it keeps
             its rules lines. */}
-        {demo ? null : data.moments ? (
+        {demo || lapsed ? null : data.moments ? (
           <IfYouPayNow
             testID="cancellation"
             moments={data.moments}

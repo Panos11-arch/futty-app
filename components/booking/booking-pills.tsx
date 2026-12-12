@@ -6,9 +6,21 @@ import { View } from 'react-native';
 
 import { IconButton, StatusPill, Text, type IconButtonVariant, type IconSymbolName, type Status } from '@/components/ui';
 import { radius, space } from '@/constants/futty-theme';
+import { t } from '@/lib/i18n';
+import { formatSize, gameFormatLabel } from '@/lib/i18n/game-format';
 import { makeStyles } from '@/lib/theme';
 
 const LETTER = /\p{L}/u;
+
+/** The format pill: «5x5», or «5x5 · 6x6» only when the game is played at
+ *  another size than its format (6 v 6 on a 5-a-side pitch). Bug hunt 1a,
+ *  bug 23: it said «5x5 · 5x5». Here since re-check 23, so Pay my share
+ *  shows the same single pill as the booking screen. */
+export function formatFact(format: string, playersPerSide: number | null | undefined): string {
+  const label = gameFormatLabel(format);
+  if (!playersPerSide || formatSize(format) === playersPerSide) return label;
+  return t('booking.detail.formatFact', { format: label, size: playersPerSide });
+}
 
 /** Tabular figures give a hyphen a wide fixed width ("5 - a - side"), so a
  *  pill keeps them only when its label has no letters: prices and times

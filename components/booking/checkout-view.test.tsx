@@ -342,10 +342,12 @@ describe('CheckoutView (Booking v2)', () => {
     // not a clock time from when checkout opened.
     expect(within(box).getByText('Free cancel for 1 hour after paying')).toBeTruthy();
     expect(within(box).queryByText(/Free cancel until/)).toBeNull();
-    expect(within(box).getByText('€0.50 fee until Thu 26 Nov, 08:00')).toBeTruthy();
+    // Re-check 33 (b07/b08): before a way to pay is chosen the fee says per player.
+    expect(within(box).getByText('€0.50 per player until Thu 26 Nov, 08:00')).toBeTruthy();
     // Bug 33: no amount back before a way to pay is chosen.
     expect(within(box).queryByText('€3.95 back to your card')).toBeNull();
     await fireEvent.press(screen.getByTestId('checkout-who-each-pays'));
+    expect(within(box).getByText('€0.50 fee until Thu 26 Nov, 08:00')).toBeTruthy();
     expect(within(screen.getByTestId('checkout-cancellation')).getByText('€3.95 back to your card')).toBeTruthy();
     expect(within(box).getByText('No refund after Thu 26 Nov, 08:00')).toBeTruthy();
     expect(within(box).getByText('Kickoff Thu 26 Nov, 20:00')).toBeTruthy();
@@ -725,5 +727,22 @@ describe('CheckoutView: the Pay error line', () => {
     await render(<CheckoutView {...props(undefined, { onPay, bookingHeld: false, heldChoice: null, error: 'Your hold ran out. Choose again.' })} />);
     await fireEvent.press(screen.getByTestId('checkout-pitch-2'));
     expect(selected('checkout-pitch-2')).toBe(true);
+  });
+});
+
+// Re-check 33, in Greek: «0,50 €» before a way to pay is chosen, then 5,00 € for everyone.
+describe('CheckoutView: the cancellation fee before a way to pay (re-check 33)', () => {
+  it('Greek: the per-person label until a way to pay is chosen', async () => {
+    const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+    await i18n.changeLanguage('el');
+    try {
+      await render(<CheckoutView {...props()} />);
+      const box = screen.getByTestId('checkout-cancellation');
+      expect(within(box).getByText(/^Χρέωση ακύρωσης 0,50\s€ ανά άτομο έως/u)).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
+      expect(within(box).getByText(/^Χρέωση ακύρωσης 5,00\s€ έως/u)).toBeTruthy();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 });

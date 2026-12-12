@@ -133,11 +133,11 @@ export function planAction(selected: PremiumTier, tier: PremiumTier): 'upgrade' 
   return TIER_RANK[selected] > TIER_RANK[tier] ? 'upgrade' : 'manage';
 }
 
-/** The plan picked when the screen opens: the best plan above the
- *  player's, or their own when there is none. */
+/** The plan picked when the screen opens: the player's own (re-check N11). */
 export function defaultPlan(plans: PremiumPlanCard[], tier: PremiumTier): PremiumTier {
-  const higher = plans.filter((p) => TIER_RANK[p.id] > TIER_RANK[tier]);
-  return higher.length > 0 ? higher[higher.length - 1].id : tier;
+  // Re-check N11: the current plan is the one selected, next to its
+  // «Τρέχον» tag; the player picks another to change.
+  return plans.some((p) => p.id === tier) ? tier : (plans[0]?.id ?? tier);
 }
 
 /** Bug hunt bug 3: Premium can be bought on iOS only for now. Elsewhere
