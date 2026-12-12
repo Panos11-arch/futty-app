@@ -148,8 +148,21 @@ it('the guess variant: every position, guesses marked, its own testIDs', async (
   // already made is still marked.
   expect(screen.queryAllByTestId('footballer-fact').map((p) => p.props.accessibilityLabel)).toEqual(['Guessed']);
   expect(screen.getByTestId('guess-search-row').props.accessibilityLabel).toBe('Víctor Valdés, Guessed');
+  // Android re-check (12 December): a row tagged Guessed can't be picked; its Pick pill reads as off.
+  expect(screen.getByTestId('guess-search-row').props.accessibilityState).toEqual({ disabled: true });
+  expect(screen.getByTestId('guess-search-pick').props.accessibilityState).toEqual({ disabled: true });
+  await fireEvent.press(screen.getByTestId('guess-search-row'));
+  expect(onPick).not.toHaveBeenCalled();
+});
+
+it('the guess variant picks a row not guessed yet', async () => {
+  const onPick = jest.fn();
+  await open({ variant: 'guess', position: null, inTeam: [], onPick });
+  await settle();
   await fireEvent.changeText(screen.getByTestId('guess-search-input'), 'valdes');
   await settle();
+  expect(screen.getByTestId('guess-search-row').props.accessibilityState).toEqual({ disabled: false });
+  expect(screen.getByTestId('guess-search-pick').props.accessibilityState).toEqual({ disabled: false });
   await fireEvent.press(screen.getByTestId('guess-search-row'));
   expect(onPick).toHaveBeenCalledWith(valdes);
 });

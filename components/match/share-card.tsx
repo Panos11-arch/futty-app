@@ -317,11 +317,10 @@ function TeamAvatar({ name, team, scale, place, testID }: { name: string; team: 
 }
 
 /** Each side's scorers in a column under its name, in the server's order; lines tighten when there are many. */
-function Scorers({ data, bottom, dy = 0 }: { data: ShareCardData; bottom: number; dy?: number }) {
+function Scorers({ data, bottom, titleY }: { data: ShareCardData; bottom: number; titleY: number }) {
   const { t } = useTranslation();
   const most = Math.max(data.a.scorers.length, data.b.scorers.length);
   if (most === 0) return null;
-  const titleY = SCORERS_TITLE_Y + dy;
   const step = Math.min(type.callout.lineHeight, (bottom - titleY) / most);
   const font = { ...type.callout, fontSize: Math.min(type.callout.fontSize, step) };
   const column = (names: string[], side: 'a' | 'b') =>
@@ -373,6 +372,47 @@ function MotmStrip({ names, top = STRIP_TOP }: { names: string; top?: number }) 
   );
 }
 
+/** Android re-check (12 December): the score's own line in the tall layout,
+ *  as a share of its size (digits: no descenders). */
+const SCORE_BOX = 1.1;
+/** Where the score's baseline sits in that line, as a share of its size. */
+const SCORE_BASELINE = 0.9;
+/** About how wide a headline letter is, for wrapping names between words (Inter: Latin about 0.5, Greek about 0.61); each line is drawn to fit its column. */
+const NAME_EM = 0.55;
+/** Each side's column for its name. */
+const NAME_WIDTH = WIDTH / 2 - space.lg;
+/** About how many letters of a name fit a line of its column. */
+const NAME_LETTERS = Math.floor(NAME_WIDTH / (type.headline.fontSize * NAME_EM));
+
+/**
+ * Android re-check (12 December): a name in lines between words, at most
+ * `max` letters a line where the words allow, balanced so the last line is
+ * never one short word on its own. A word longer than a line is a line of
+ * its own (drawn smaller); a name is never cut.
+ */
+export function wrapName(text: string, max = NAME_LETTERS): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const greedy = (width: number) => {
+    const out: string[] = [];
+    for (const word of words) {
+      const last = out.at(-1);
+      if (last !== undefined && last.length + 1 + word.length <= width) out[out.length - 1] = `${last} ${word}`;
+      else out.push(word);
+    }
+    return out;
+  };
+  let best = greedy(max);
+  for (let width = max - 1; width > 0; width -= 1) {
+    const next = greedy(width);
+    if (next.length > best.length) break;
+    best = next;
+  }
+  return best;
+}
+
+/** The tall layout's places: the score on its own line across the panel, the avatars and names under it. */
+type Tall = { scoreFont: Font; scoreY: number; avatarTop: number; nameY: number; names: { a: string[]; b: string[] } };
+
 /**
  * Android bug hunt 12 Dec (bug 29): where the result card's night panel and
  * strip go. The panel ends a gap under its last line instead of running to a
@@ -380,30 +420,64 @@ function MotmStrip({ names, top = STRIP_TOP }: { names: string; top?: number }) 
  * in the middle of the room between the pill and the Book on Futty band (my
  * call). When the scorers need all the room, it is the old full panel and
  * the lines tighten as before. `dy` moves everything in the panel down.
+ *
+ * Android re-check (12 December): the panel was limited by its width (the
+ * score squeezed between the avatars), so it still left a large empty band.
+ * When the room allows, the card is tall: the score on its own line across
+ * the panel at full size (smaller only to fit, never below the side-by-side
+ * size), each team's avatar under it with its name wrapping between words
+ * (my call, Anghelo's choice). Both sides need a team for it; otherwise, and
+ * when the room is too short, it is the side-by-side card as before.
  */
 export function resultLayout(data: ShareCardData) {
   const most = Math.max(data.a.scorers.length, data.b.scorers.length);
-  const lastLine = most > 0 ? SCORERS_TITLE_Y + type.callout.lineHeight * most : NAME_Y;
-  const panelHeight = lastLine + space.lg - CONTENT_TOP;
   const strip = data.motm.length > 0 ? space.md + STRIP_HEIGHT : 0;
   const room = CONTENT_BOTTOM - CONTENT_TOP;
+  const score = formatScore(data.a.score, data.b.score);
+  const sideBySide = fit(SCORE, score, COLUMN.b - COLUMN.a - AVATAR_BOX - space.sm, 0.45);
+
+  if (data.a.team && data.b.team) {
+    const names = { a: wrapName(data.a.label), b: wrapName(data.b.label) };
+    const nameLines = Math.max(names.a.length, names.b.length);
+    const scorers = most > 0 ? space.md + type.caption.lineHeight + type.callout.lineHeight * most : 0;
+    // Everything but the score's line.
+    const rest =
+      space.lg * 2 + space.sm + AVATAR_BOX + space.sm + type.headline.fontSize + (nameLines - 1) * type.headline.lineHeight + scorers;
+    const full = fit(SCORE, score, WIDTH - space.lg * 2, 0.45);
+    const size = Math.min(full.fontSize, (room - strip - rest) / SCORE_BOX);
+    if (size >= sideBySide.fontSize) {
+      const height = rest + size * SCORE_BOX;
+      const panelTop = CONTENT_TOP + (room - strip - height) / 2;
+      const scoreTop = panelTop + space.lg;
+      const avatarTop = scoreTop + size * SCORE_BOX + space.sm;
+      const nameY = avatarTop + AVATAR_BOX + space.sm + type.headline.fontSize;
+      const titleY = nameY + (nameLines - 1) * type.headline.lineHeight + space.md + type.caption.lineHeight;
+      const panelBottom = panelTop + height;
+      const tall: Tall = { scoreFont: { ...full, fontSize: size }, scoreY: scoreTop + size * SCORE_BASELINE, avatarTop, nameY, names };
+      return { dy: 0, panelTop, panelBottom, stripTop: panelBottom + space.md, titleY, tall };
+    }
+  }
+
+  const lastLine = most > 0 ? SCORERS_TITLE_Y + type.callout.lineHeight * most : NAME_Y;
+  const panelHeight = lastLine + space.lg - CONTENT_TOP;
   if (panelHeight + strip >= room) {
     const bottom = strip ? PANEL_ABOVE_STRIP : CONTENT_BOTTOM;
-    return { dy: 0, panelTop: CONTENT_TOP, panelBottom: bottom, stripTop: STRIP_TOP };
+    return { dy: 0, panelTop: CONTENT_TOP, panelBottom: bottom, stripTop: STRIP_TOP, titleY: SCORERS_TITLE_Y, tall: null };
   }
   const dy = (room - panelHeight - strip) / 2;
   const panelTop = CONTENT_TOP + dy;
   const panelBottom = panelTop + panelHeight;
-  return { dy, panelTop, panelBottom, stripTop: panelBottom + space.md };
+  return { dy, panelTop, panelBottom, stripTop: panelBottom + space.md, titleY: SCORERS_TITLE_Y + dy, tall: null };
 }
 
 /** Result card: both teams' avatars, the score, names and scorers on night; the man of the match once decided. */
 export function ResultCard({ data, width, instagram, ref }: CardProps<ShareCardData>) {
   const { t } = useTranslation();
   const motm = data.motm.join(', ');
-  const { dy, panelTop, panelBottom, stripTop } = resultLayout(data);
+  const { dy, panelTop, panelBottom, stripTop, titleY, tall } = resultLayout(data);
   const score = formatScore(data.a.score, data.b.score);
-  const scoreFont = fit(SCORE, score, COLUMN.b - COLUMN.a - AVATAR_BOX - space.sm, 0.45);
+  const scoreFont = tall ? tall.scoreFont : fit(SCORE, score, COLUMN.b - COLUMN.a - AVATAR_BOX - space.sm, 0.45);
+  const avatarTop = tall ? tall.avatarTop : AVATAR_TOP + dy;
   const sides = (['a', 'b'] as const).map((side) => ({ side, ...data[side] }));
   const overlays: Overlay[] = sides.flatMap(({ side, label, team }) =>
     team
@@ -411,7 +485,7 @@ export function ResultCard({ data, width, instagram, ref }: CardProps<ShareCardD
           {
             key: side,
             left: COLUMN[side] - AVATAR_BOX / 2,
-            top: AVATAR_TOP + dy,
+            top: avatarTop,
             size: AVATAR_BOX,
             render: (scale: number, place: ViewStyle) => (
               <TeamAvatar name={label} team={team} scale={scale} place={place} testID={`card-avatar-${side}`} />
@@ -430,28 +504,46 @@ export function ResultCard({ data, width, instagram, ref }: CardProps<ShareCardD
       ref={ref}
       testID="result-card">
       <Panel top={panelTop} bottom={panelBottom} />
-      <Line y={AVATAR_MID_Y + dy + scoreFont.fontSize * 0.35} font={scoreFont} fill={C.green} testID="card-score">
+      <Line
+        y={tall ? tall.scoreY : AVATAR_MID_Y + dy + scoreFont.fontSize * 0.35}
+        font={scoreFont}
+        fill={C.green}
+        testID="card-score">
         {score}
       </Line>
-      {sides.map(({ side, label, team }) =>
-        team ? (
-          <Line key={side} y={NAME_Y + dy} x={COLUMN[side]} font={fit(type.headline, label, WIDTH / 2 - space.lg)} fill={C.onNight} testID={`card-side-${side}`}>
-            {label}
-          </Line>
-        ) : (
-          // A side with no team (a pickup): its name alone, where the avatar would be.
-          <Line
-            key={side}
-            y={AVATAR_MID_Y + dy + type.title.fontSize * 0.35}
-            x={COLUMN[side]}
-            font={fit(type.title, label, WIDTH / 2 - space.lg)}
-            fill={C.onNight}
-            testID={`card-side-${side}`}>
-            {label}
-          </Line>
-        ),
-      )}
-      <Scorers data={data} bottom={panelBottom - space.md} dy={dy} />
+      {tall
+        ? sides.flatMap(({ side }) =>
+            tall.names[side].map((line, i) => (
+              <Line
+                key={`${side}${i}`}
+                y={tall.nameY + i * type.headline.lineHeight}
+                x={COLUMN[side]}
+                font={fit(type.headline, line, NAME_WIDTH)}
+                fill={C.onNight}
+                testID={`card-side-${side}`}>
+                {line}
+              </Line>
+            )),
+          )
+        : sides.map(({ side, label, team }) =>
+            team ? (
+              <Line key={side} y={NAME_Y + dy} x={COLUMN[side]} font={fit(type.headline, label, WIDTH / 2 - space.lg)} fill={C.onNight} testID={`card-side-${side}`}>
+                {label}
+              </Line>
+            ) : (
+              // A side with no team (a pickup): its name alone, where the avatar would be.
+              <Line
+                key={side}
+                y={AVATAR_MID_Y + dy + type.title.fontSize * 0.35}
+                x={COLUMN[side]}
+                font={fit(type.title, label, WIDTH / 2 - space.lg)}
+                fill={C.onNight}
+                testID={`card-side-${side}`}>
+                {label}
+              </Line>
+            ),
+          )}
+      <Scorers data={data} bottom={panelBottom - space.md} titleY={titleY} />
       {motm ? <MotmStrip names={motm} top={stripTop} /> : null}
     </Canvas>
   );

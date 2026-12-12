@@ -7,8 +7,8 @@
 // Android bug hunt 12 Dec (bug 17): every chip reads alike through the shared
 // format helper (5x5, 6x6, 7x7, 9x9 in Greek), and the "how" pill has its own
 // line under the chips, so it never covers one; the chips get the full width
-// and scroll.
-import { Pressable, ScrollView, View } from 'react-native';
+// and wrap (Android re-check, 12 December).
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/ui/chip';
@@ -54,12 +54,9 @@ export function RankingsHeader({ view, onChangeView, format, onChangeFormat, onP
             { value: 'power', label: t('stats.rankings.header.power'), testID: 'rankings-power' },
           ]}
         />
-        <ScrollView
-          testID="rankings-format-chips"
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chips}
-          style={styles.chipScroll}>
+        {/* Android re-check (12 December): «11×11» was cut at the card's edge.
+            The chips wrap onto a second line, so each is whole (my call). */}
+        <View testID="rankings-format-chips" style={styles.chips}>
           {TEAM_FORMATS.map((f) => (
             <Chip
               key={f}
@@ -70,7 +67,7 @@ export function RankingsHeader({ view, onChangeView, format, onChangeFormat, onP
               testID={`rankings-format-${f.split('-')[0]}`}
             />
           ))}
-        </ScrollView>
+        </View>
         <Pressable
           testID="rankings-how"
           accessibilityRole="button"
@@ -90,8 +87,7 @@ export function RankingsHeader({ view, onChangeView, format, onChangeFormat, onP
 const useStyles = makeStyles(({ colors }) => ({
   outer: { backgroundColor: colors.canvas, paddingHorizontal: space.lg, paddingBottom: space.sm },
   bar: { backgroundColor: colors.night, borderRadius: radius.hero, padding: space.lg, gap: space.md },
-  chipScroll: { flexGrow: 0, flexShrink: 0 },
-  chips: { gap: space.sm, alignItems: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center', flexShrink: 0 },
   how: {
     alignSelf: 'flex-start',
     minHeight: controlSize.chip,

@@ -54,6 +54,9 @@ export function useGridDuo(mode: DuoMode) {
       setPhase({ status: 'starting' });
       setActionError(null);
       const result = await startDuo(mode, mode === 'bot' ? next.level : null);
+      // Android re-check (12 December; my call: as the daily Grid): a name on
+      // the board comes back as an error (name_on_board): its line shows, it
+      // isn't a miss, the turn stays and the clock keeps running.
       if (result.error !== null) {
         setPhase({ status: 'error', message: result.error });
         return;
@@ -93,17 +96,20 @@ export function useGridDuo(mode: DuoMode) {
       setBusy(false);
       // The timer ran out while the server was checking: that turn is gone.
       if (turn !== moves.current) return;
+      // Android re-check (12 December; my call: as the daily Grid): a name on
+      // the board comes back as an error (name_on_board): its line shows, it
+      // isn't a miss, the turn stays and the clock keeps running.
       if (result.error !== null) {
         setActionError(result.error);
         return;
       }
-      const { right, reason, footballer } = result.data;
+      const { right, footballer } = result.data;
       setPhase({ status: 'playing', game: result.data.game });
       // Same names (12 December): right names the footballer placed; a wrong
-      // or used shared name shows plain (the server sent its most famous one).
+      // shared name shows plain (the server sent its most famous one).
       move({
         square,
-        result: right ? 'right' : reason === 'used' ? 'used' : 'wrong',
+        result: right ? 'right' : 'wrong',
         name: right ? footballerName(footballer) : guessName(footballer),
       });
     },
@@ -135,6 +141,9 @@ export function useGridDuo(mode: DuoMode) {
       }
       const result = await botAnswerDuo(game.gameId, square, botMark);
       if (!live) return;
+      // Android re-check (12 December; my call: as the daily Grid): a name on
+      // the board comes back as an error (name_on_board): its line shows, it
+      // isn't a miss, the turn stays and the clock keeps running.
       if (result.error !== null) {
         // No right answer left for that square (or the server failed): a miss.
         move({ square, result: 'bot_miss' });

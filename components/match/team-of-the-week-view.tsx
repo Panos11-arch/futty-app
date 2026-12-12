@@ -5,7 +5,7 @@
 // sees "Get Premium to be eligible". Everything shown is as the server
 // picked and placed it. A6b: Share under the Player of the week. The arrows
 // reach every picked week and keep the chosen team; a week it has no team,
-// or nobody was eligible, says "No team this week" (Panos, 1 December).
+// or nobody was eligible, says "No team that week" (Panos, 1 December; "that week" from the Android re-check, 12 December: every week shown is a finished one).
 // Futty Redesign 2 (R4b): the week arrows are circles, what it counts is one
 // grey pill per fact, the pickers are pills and the chosen option is filled.
 // 9A Futty Night (spec 15 section 0.2.1): the facts are Team of the Week's

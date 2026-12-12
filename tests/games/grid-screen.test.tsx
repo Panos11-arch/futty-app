@@ -144,7 +144,11 @@ describe('Grid', () => {
     expect(screen.getByTestId('grid-row-2')).toHaveTextContent(/Gamma FC/);
     // Futty Games v2: a nation is its flag (named for VoiceOver), a position a short label.
     expect(within(screen.getByTestId('grid-col-1')).getByLabelText('France')).toBeTruthy();
-    expect(screen.getByTestId('grid-col-2')).toHaveTextContent('GK');
+    // Android re-check (12 December): the short form stays in the circle, the
+    // category is written out under it, and a flag gets its country name.
+    expect(screen.getByTestId('grid-col-2')).toHaveTextContent('GKGoalkeeper');
+    expect(screen.getByTestId('grid-col-2-name')).toHaveTextContent('Goalkeeper');
+    expect(screen.getByTestId('grid-col-1-name')).toHaveTextContent('France');
     expect(screen.getByTestId('grid-col-2').props.accessibilityLabel).toBe('Goalkeeper');
     expect(screen.getByTestId('grid-lives')).toBeTruthy();
     expect(screen.getByTestId('grid-count')).toHaveTextContent('0 of 9');
@@ -160,7 +164,9 @@ describe('Grid', () => {
     await render(<GridScreen />);
     expect(screen.queryByTestId('mock-sheet')).toBeNull();
     await fireEvent.press(screen.getByTestId('grid-square-4'));
-    expect(screen.getByTestId('mock-sheet').props.accessibilityLabel).toBe('Beta FC × France | Q9');
+    // Android re-check (12 December): only names on the board are tagged
+    // Guessed; a wrong guess may still fit another square (my call).
+    expect(screen.getByTestId('mock-sheet').props.accessibilityLabel).toBe('Beta FC × France | ');
     await fireEvent.press(screen.getByTestId('mock-sheet'));
     expect(mockGuessSquare).toHaveBeenCalledWith(4, 'Q11');
     expect(screen.queryByTestId('mock-sheet')).toBeNull();
@@ -275,7 +281,9 @@ describe('Grid: badges and flags', () => {
     await render(<GridScreen />);
     expect(screen.getByTestId('grid-col-0-flag')).toBeTruthy();
     expect(screen.getByTestId('grid-col-1-flag')).toBeTruthy();
-    expect(screen.getByTestId('grid-col-2')).toHaveTextContent('MID');
+    expect(screen.getByTestId('grid-col-2')).toHaveTextContent('MIDMidfielder');
+    expect(screen.getByTestId('grid-col-0-name')).toHaveTextContent('Brazil');
+    expect(screen.getByTestId('grid-col-1-name')).toHaveTextContent('England');
     expect(screen.getByTestId('grid-square-1').props.accessibilityLabel).toBe('Real Madrid, England, empty');
   });
 

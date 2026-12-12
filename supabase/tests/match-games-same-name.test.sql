@@ -236,6 +236,7 @@ declare
   p uuid := tests.gs_user('gs-grid@futty.test');
   v jsonb;
   t text := '2026-12-23 10:00+02';
+  v_score integer;
 begin
   insert into public.daily_puzzles (game_id, day, board) values ('grid', '2026-12-23', tests.gs_board());
   perform tests.gs_sr(format($q$select public.game_start_for(%L, 'grid', %L)$q$, p, t));
@@ -251,11 +252,20 @@ begin
   -- Points unchanged: one square, one wrong guess (as before).
   assert (select grid_cells[4] from public.game_plays where profile_id = p and game_id = 'grid') = 'Q9802', 'stored';
 
-  -- Alpha × Brazil (square 2): the first Pepe fits, but the name is on the board: used, a life.
-  v := tests.gs_sr(format($q$select public.game_grid_guess_for(%L, 2, 'Q9801', %L)$q$, p, t));
-  assert v->'grid'->'cells'->2 = 'null'::jsonb and (v->>'livesLeft')::integer = 1, 'Pepe again: used';
-  v := tests.gs_sr(format($q$select public.game_grid_guess_for(%L, 2, 'Q9803', %L)$q$, p, t));
-  assert v->'grid'->'cells'->2 = 'null'::jsonb, 'Pépe is the same name: used';
+  -- Alpha × Brazil (square 2): the first Pepe fits, but the name is on the
+  -- board: refused, no life (re-check, Panos 12 December). Points unchanged.
+  v_score := (select score from public.game_plays where profile_id = p and game_id = 'grid');
+  assert tests.gs_sr_error(format($q$select public.game_grid_guess_for(%L, 2, 'Q9801', %L)$q$, p, t))
+    like '%name_on_board%', 'Pepe again: on the board';
+  assert tests.gs_sr_error(format($q$select public.game_grid_guess_for(%L, 2, 'Q9803', %L)$q$, p, t))
+    like '%name_on_board%', 'Pépe is the same name: on the board';
+  assert (select wrong_guesses from public.game_plays where profile_id = p and game_id = 'grid') = 1
+    and (select grid_cells[3] from public.game_plays where profile_id = p and game_id = 'grid') is null,
+    'no life lost, nothing placed';
+  assert (select score from public.game_plays where profile_id = p and game_id = 'grid') is not distinct from v_score,
+    'points unchanged';
+  assert (select guesses from public.game_plays where profile_id = p and game_id = 'grid') = array['Q9801', 'Q9802'],
+    'the refused name isn''t a guess';
 end;
 $$;
 
@@ -278,9 +288,10 @@ begin
   assert (v->>'right')::boolean and v->'footballer'->>'id' = 'Q9802', format('right, the fitting Pepe: %s', v);
   assert (select cells[4] from public.grid_duo_games where id = v_id::uuid) = 'Q9802', 'stored';
 
-  -- The other player answers Pepe for square 2 (the first Pepe fits): used.
-  v := tests.gs_as(me, format($q$ select public.grid_duo_answer(%L, 2, 'Q9801', 'o') $q$, v_id));
-  assert (v->>'right')::boolean = false and v->>'reason' = 'used', format('Pepe again: used: %s', v);
+  -- The other player answers Pepe for square 2 (the first Pepe fits): on the
+  -- board, refused (re-check: not a miss, the app keeps the turn).
+  assert tests.gs_error(me, format($q$ select public.grid_duo_answer(%L, 2, 'Q9801', 'o') $q$, v_id))
+    like '%name_on_board%', 'Pepe again: on the board';
   assert (select cells[3] from public.grid_duo_games where id = v_id::uuid) is null, 'nothing placed';
 end;
 $$;

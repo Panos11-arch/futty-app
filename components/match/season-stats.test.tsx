@@ -9,9 +9,14 @@ import {
   TeamSeasonStatsView,
   teamTiles,
 } from '@/components/match/season-stats';
+import { flatStyle } from '@/components/ui/test-utils';
+import { i18n } from '@/lib/i18n';
 import type { PlayerSeasonStats, TeamSeasonStats } from '@/lib/match/stats-api';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+afterEach(async () => {
+  await i18n.changeLanguage('en');
+});
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
@@ -90,6 +95,46 @@ describe('season stats', () => {
     await render(<TeamRecordView state={{ status: 'ready', stats: team }} onRetry={jest.fn()} />);
     expect(screen.getByLabelText('Played 8')).toBeTruthy();
     expect(screen.getByLabelText('Won 5')).toBeTruthy();
+    expect(screen.getByLabelText(`Drawn ${team.drawn}`)).toBeTruthy();
+    expect(screen.getByLabelText(`Lost ${team.lost}`)).toBeTruthy();
+  });
+
+  // Android re-check (12 December): the letters stay, with a legend under
+  // them: one small grey pill per letter, one fact each. Screen readers skip
+  // it, since each ring already says its word.
+  it('a legend under the record: a pill per letter, hidden from screen readers', async () => {
+    await render(<TeamRecordView state={{ status: 'ready', stats: team }} onRetry={jest.fn()} />);
+    const legend = screen.getByTestId('team-record-legend', { includeHiddenElements: true });
+    expect(legend.props.accessibilityElementsHidden).toBe(true);
+    expect(legend.props.importantForAccessibility).toBe('no-hide-descendants');
+    const pills = within(legend).getAllByTestId(/^team-record-legend-/, { includeHiddenElements: true });
+    expect(pills.map((p) => p.props.accessibilityLabel)).toEqual(['P: Played', 'W: Won', 'D: Drawn', 'L: Lost']);
+    for (const p of pills) expect(p.props.accessibilityLabel).not.toMatch(/·/);
+  });
+
+  it.each([
+    ['100%, light', 1, 'light'],
+    ['200%, dark', 2, 'dark'],
+  ] as const)('the legend in Greek at %s: whole words, never cut', async (_n, textScale, colorScheme) => {
+    await i18n.changeLanguage('el');
+    const { TestThemeProvider } = jest.requireActual<typeof import('@/lib/theme/theme-provider')>('@/lib/theme/theme-provider');
+    await render(
+      <TestThemeProvider settings={{ textScale }} system={{ colorScheme }}>
+        <TeamRecordView state={{ status: 'ready', stats: team }} onRetry={jest.fn()} />
+      </TestThemeProvider>,
+    );
+    const legend = screen.getByTestId('team-record-legend', { includeHiddenElements: true });
+    expect(within(legend).getAllByTestId(/^team-record-legend-/, { includeHiddenElements: true }).map((p) => p.props.accessibilityLabel)).toEqual([
+      'Α: Αγώνες',
+      'Ν: Νίκες',
+      'Ι: Ισοπαλίες',
+      'Η: Ήττες',
+    ]);
+    expect(flatStyle(legend)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    for (const text of within(legend).getAllByText(/:/, { includeHiddenElements: true })) {
+      expect(text.props.numberOfLines).toBeUndefined();
+    }
+    await i18n.changeLanguage('en');
   });
 
   it('loading, empty and error states', async () => {

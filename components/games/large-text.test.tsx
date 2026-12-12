@@ -284,3 +284,51 @@ it('a little larger than 100%: one row, but nothing cut', async () => {
   uncut(screen.getByText('Guess the player'));
   expect(screen.queryByTestId('games-below-guess_player')).toBeNull();
 });
+
+// Android re-check (Panos, 12 December): each Grid column header writes its
+// category out under the circle (a nation's name, a position in full); the
+// circle keeps its short form. At 100% and 200%, light and dark, the words
+// wrap between words and are never cut.
+describe('the Grid headers write the category out', () => {
+  const grid = {
+    rows: [
+      { kind: 'club', id: 'Q1', name: 'Tottenham Hotspur Football Club', shortName: 'Tottenham Hotspur' },
+      { kind: 'club', id: 'Q2', name: 'Beta FC' },
+      { kind: 'club', id: 'Q3', name: 'Gamma FC' },
+    ],
+    cols: [
+      { kind: 'nation', id: 'Q1008', name: "Côte d'Ivoire", code: 'CI' },
+      { kind: 'nation', id: 'Q29', name: 'Spain', code: 'ES' },
+      { kind: 'position', id: 'GK', name: 'Goalkeeper' },
+    ],
+    cells: Array(9).fill(null),
+    filled: 0,
+    solutions: null,
+  } as never;
+
+  it.each([
+    ['100%, light', 1, 1, 'light'],
+    ['200% from the slider, dark', 2, 1, 'dark'],
+    ['200% from the phone, light', 1, 2, 'light'],
+  ] as const)('%s', async (_name, slider, phone, colorScheme) => {
+    const { GridBoard } = jest.requireActual<typeof import('./grid-board')>('./grid-board');
+    mockFontScale = phone;
+    const { TestThemeProvider } = jest.requireActual<typeof import('@/lib/theme/theme-provider')>('@/lib/theme/theme-provider');
+    await render(
+      <TestThemeProvider settings={{ textScale: slider }} system={{ fontScale: phone, colorScheme }}>
+        <GridBoard grid={grid} playing busy={false} onSquare={jest.fn()} />
+      </TestThemeProvider>,
+    );
+    expect(screen.getByTestId('grid-col-0-name')).toHaveTextContent(/Ivoire/);
+    expect(screen.getByTestId('grid-col-1-name')).toHaveTextContent('Spain');
+    expect(screen.getByTestId('grid-col-2-name')).toHaveTextContent('Goalkeeper');
+    expect(screen.getByTestId('grid-row-0-name')).toHaveTextContent('Tottenham Hotspur');
+    for (const id of ['grid-col-0-name', 'grid-col-1-name', 'grid-col-2-name', 'grid-row-0-name']) {
+      uncut(screen.getByTestId(id));
+      expect(screen.getByTestId(id).props.adjustsFontSizeToFit).toBeUndefined();
+    }
+    // The full words for VoiceOver.
+    expect(screen.getByTestId('grid-col-2').props.accessibilityLabel).toBe('Goalkeeper');
+    expect(screen.getByTestId('grid-col-0').props.accessibilityLabel).toMatch(/Ivoire/);
+  });
+});

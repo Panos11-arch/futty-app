@@ -97,6 +97,8 @@ function serve() {
     }
     if (fn === 'grid_duo_answer') {
       const f = mockPicked!;
+      // Android re-check (12 December): a name on the board is refused.
+      if (verdict === 'used') return { data: null, error: { message: 'name_on_board' } };
       if (verdict === 'right') {
         cells[args.p_square as number] = f;
         marks[args.p_square as number] = args.p_mark as 'x' | 'o';
@@ -191,26 +193,41 @@ describe('Grid for two: play a friend', () => {
     expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Player 2 · O');
   });
 
-  it('a wrong answer or a used footballer: the square stays empty and the turn passes', async () => {
+  it('a wrong answer: the square stays empty and the turn passes', async () => {
     await startGame();
     await answer(0, 'Pelé', 'wrong');
     expect(screen.getByTestId('duo-last')).toHaveTextContent('Wrong: Pelé');
     expect(screen.getByTestId('grid-square-0')).not.toHaveTextContent(/Pelé/);
     expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Player 2 · O');
-    await answer(1, 'Zidane', 'used');
-    expect(screen.getByTestId('duo-last')).toHaveTextContent('Already used: Zidane');
-    expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Player 1 · X');
   });
 
-  // Same-name footballers (12 December): a wrong or used shared name shows
-  // plain; a right one names the footballer the server placed.
-  it('a shared name: plain when wrong or used, the placed footballer when right', async () => {
+  // Android re-check (12 December; my call: as the daily Grid): a name on the
+  // board is refused with a line; it isn't a miss, the turn stays and the
+  // clock keeps running.
+  it('a name already on the board: a line, the turn stays, the clock runs', async () => {
     await startGame();
-    verdict = 'used';
+    await seconds(5);
+    await answer(1, 'Zidane', 'used');
+    expect(screen.getByText('That name is already on the board')).toBeTruthy();
+    expect(screen.queryByText(/Zidane/)).toBeNull();
+    expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Player 1 · X');
+    expect(screen.getByTestId('duo-timer')).toHaveTextContent('15s');
+    await seconds(1);
+    expect(screen.getByTestId('duo-timer')).toHaveTextContent('14s');
+    // Not a miss: a right answer then passes the turn as usual.
+    await answer(1, 'Pelé', 'right');
+    expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Player 2 · O');
+  });
+
+  // Same-name footballers (12 December): a wrong shared name shows plain; a
+  // right one names the footballer the server placed.
+  it('a shared name: plain when wrong, the placed footballer when right', async () => {
+    await startGame();
+    verdict = 'wrong';
     mockPicked = { ...footballer('Q-pepe', 'Pepe'), displayName: 'Pepe (Brazil)' };
     await fireEvent.press(screen.getByTestId('grid-square-0'));
     await fireEvent.press(screen.getByTestId('mock-sheet'));
-    expect(screen.getByTestId('duo-last')).toHaveTextContent('Already used: Pepe');
+    expect(screen.getByTestId('duo-last')).toHaveTextContent('Wrong: Pepe');
     expect(screen.getByTestId('duo-last')).not.toHaveTextContent(/Brazil/);
     verdict = 'right';
     mockPicked = { ...footballer('Q-pepe2', 'Pepe'), displayName: 'Pepe (Spain)' };

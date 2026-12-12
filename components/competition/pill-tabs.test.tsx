@@ -77,6 +77,40 @@ describe('PillTabs: showing that the row scrolls', () => {
     expect(screen.queryByTestId('tabs-more')).toBeNull();
   });
 
+  // Android re-check (12 December): after a fling (or the animated scroll)
+  // the arrow stayed at the end and covered the last tab. The offset where
+  // the scroll stops counts, and the end is reached within a few points
+  // (Android rounds the offset).
+  const at = (x: number) => ({
+    nativeEvent: { contentOffset: { x, y: 0 }, contentSize: { width: 600, height: 44 }, layoutMeasurement: { width: 300, height: 44 } },
+  });
+
+  it('a fling that stops at the end hides it', async () => {
+    await show();
+    const row = await overflow();
+    await fireEvent(row, 'momentumScrollEnd', at(300));
+    expect(screen.queryByTestId('tabs-more')).toBeNull();
+    // Back from the end: it shows again.
+    await fireEvent(row, 'momentumScrollEnd', at(120));
+    expect(screen.getByTestId('tabs-more')).toBeTruthy();
+  });
+
+  it('a drag that stops at the end hides it', async () => {
+    await show();
+    const row = await overflow();
+    await fireEvent(row, 'scrollEndDrag', at(300));
+    expect(screen.queryByTestId('tabs-more')).toBeNull();
+  });
+
+  it('a few points short of the end (rounding) counts as the end', async () => {
+    await show();
+    const row = await overflow();
+    await fireEvent.scroll(row, at(300 - space.xs + 0.5));
+    expect(screen.queryByTestId('tabs-more')).toBeNull();
+    await fireEvent.scroll(row, at(300 - space.lg));
+    expect(screen.getByTestId('tabs-more')).toBeTruthy();
+  });
+
   it('choosing a tab that is partly hidden scrolls it fully into view', async () => {
     const { view } = await show('a');
     await overflow();

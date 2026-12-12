@@ -1,7 +1,9 @@
 // G3: Grid (decided by Dimitris, 29 November 2026). Rows 3 clubs, columns
 // 3 nations (at most one a position). Tap an empty square and pick a
 // footballer who fits both; each footballer once. The server checks every
-// guess: a miss (or a footballer already on the board) costs a life. All 9
+// guess: a miss costs a life. A name already on the board can't be picked;
+// if one reaches the server, it is refused with a line and costs nothing
+// (Panos, 12 December, Android re-check). All 9
 // filled: done; no lives left: over, with an answer for each empty square.
 // The frame is GameFrame's, shared with the other daily games.
 import { useState } from 'react';
@@ -46,7 +48,10 @@ export default function GridScreen() {
           categories={row && col ? [row, col] : undefined}
           visible={square !== null}
           position={null}
-          inTeam={play?.guesses.map((g) => g.id) ?? []}
+          // Android re-check (12 December): only names on the board are
+          // Guessed (and can't be picked); a wrong guess may still fit another
+          // square, and the server accepts it there (my call).
+          inTeam={grid?.cells.flatMap((c) => (c ? [c.id] : [])) ?? []}
           takenNames={grid?.cells.flatMap((c) => (c ? [c.name] : [])) ?? []}
           onClose={() => setSquare(null)}
           onPick={(f) => {

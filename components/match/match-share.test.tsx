@@ -15,6 +15,12 @@ import { haptic } from '@/lib/haptics';
 import { mockMatchLog } from '@/lib/match/log-score-mock';
 import { mockMatchPage, mockPagePlayer } from '@/lib/match/mock';
 
+// The phone's own text size (React Native's test setup says 2).
+let mockFontScale = 1;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 375, height: 812, scale: 3, fontScale: mockFontScale }),
+}));
 const mockUser: { current: { id: string } | null } = { current: { id: 'prof-a1' } };
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: mockUser.current }) }));
 const mockGetMatchLog = jest.fn();
@@ -275,6 +281,47 @@ describe('MatchShare: hat-trick', () => {
     await waitFor(() => expect(mockGetMatchLog).toHaveBeenCalled());
     expect(screen.queryByTestId('share-hattrick')).toBeNull();
     expect(screen.getByTestId('share-result')).toBeTruthy();
+  });
+
+  // Android re-check (12 December): «Κοινοποίησε το αποτέλεσμα» wrapped onto
+  // two lines in the 192 pt column. The button says the verb alone; the full
+  // phrase is its screen-reader label. From 120% the cards stack and each
+  // button spans the sheet, so the word stays on one line at 200%.
+  const openAt = async (textScale: number, colorScheme: 'light' | 'dark') => {
+    const { TestThemeProvider } = jest.requireActual<typeof import('@/lib/theme/theme-provider')>('@/lib/theme/theme-provider');
+    await render(
+      <TestThemeProvider settings={{ textScale }} system={{ colorScheme }}>
+        <MatchShare page={mockMatchPage()} />
+      </TestThemeProvider>,
+    );
+    await fireEvent.press(screen.getByTestId('match-share'));
+  };
+  const card = () =>
+    StyleSheet.flatten(
+      within(screen.getByTestId('share-card-previews'))
+        .getAllByTestId(/^share-card-column-/)[0]
+        .props.style,
+    );
+
+  it.each(['light', 'dark'] as const)('100%, %s: two columns of 192 pt; the button says Share, read as Share the result', async (scheme) => {
+    await openAt(1, scheme);
+    const button = screen.getByTestId('share-result');
+    expect(within(button).getByText('Share')).toBeTruthy();
+    expect(button.props.accessibilityLabel).toBe('Share the result');
+    expect(within(button).getByText('Share').props.numberOfLines).toBeUndefined();
+    expect(card().width).toBe(128 + 32 * 2);
+  });
+
+  it.each([
+    ['120%', 1.2, 'light'],
+    ['200%', 2, 'dark'],
+  ] as const)('%s: the cards stack and the button spans the sheet, on one line', async (_n, textScale, scheme) => {
+    await openAt(textScale, scheme);
+    expect(card().width).toBe('100%');
+    const button = screen.getByTestId('share-result');
+    expect(StyleSheet.flatten(button.props.style)).toMatchObject({ alignSelf: 'stretch' });
+    expect(within(button).getByText('Share').props.numberOfLines).toBeUndefined();
+    expect(button.props.accessibilityLabel).toBe('Share the result');
   });
 
   it("loads nothing until the sheet opens", async () => {

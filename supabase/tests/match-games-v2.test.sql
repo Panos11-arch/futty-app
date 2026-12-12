@@ -287,8 +287,10 @@ begin
   assert not (v_result->>'right')::boolean and v_result->>'reason' = 'wrong', 'a wrong answer';
   assert v_result->'game'->'cells'->1 = 'null'::jsonb, 'the square stays empty';
   -- Used twice: Spain 1 fits Beta × Spain too, but he's on the board.
-  v_result := tests.gv_as(v_me, format($q$ select public.grid_duo_answer(%L, 3, 'Q9101', 'o') $q$, v_id));
-  assert not (v_result->>'right')::boolean and v_result->>'reason' = 'used', 'a footballer once a game';
+  -- Re-check (12 December): refused with name_on_board, the board unchanged.
+  assert tests.gv_error(v_me, format($q$ select public.grid_duo_answer(%L, 3, 'Q9101', 'o') $q$, v_id))
+    like '%name_on_board%', 'a footballer once a game';
+  assert (select cells[4] from public.grid_duo_games where id = v_id::uuid) is null, 'nothing placed';
   -- Anyone who really fits counts (decided by Panos, 30 November): Old Brazil.
   v_result := tests.gv_as(v_me, format($q$ select public.grid_duo_answer(%L, 2, 'Q9303', 'o') $q$, v_id));
   assert (v_result->>'right')::boolean, 'a 1968 career that fits is right';

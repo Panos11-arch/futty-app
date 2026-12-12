@@ -56,7 +56,7 @@ describe('RankingsHeader', () => {
 
   // Android bug hunt 12 Dec (bug 17): «Πώς επιλέγεται» sat beside the chips
   // and covered the «9». It has its own line under them now, so the chips
-  // get the whole width and scroll.
+  // get the whole width (and wrap: Android re-check, 12 December).
   it('"How it’s picked" is on its own line under the chips, not beside them', async () => {
     await render(<RankingsHeader {...props()} />);
     const chips = screen.getByTestId('rankings-format-chips');
@@ -64,6 +64,26 @@ describe('RankingsHeader', () => {
     expect(within(chips).getByTestId('rankings-format-9')).toBeTruthy();
     expect(flatStyle(chips).flexShrink ?? 0).toBe(0);
     expect(flatStyle(screen.getByTestId('rankings-how')).alignSelf).toBe('flex-start');
+  });
+
+  // Android re-check (12 December): «11×11» was cut at the card's edge (the
+  // row scrolled with no hint). The chips wrap onto a second line instead, so
+  // every chip is whole at any text size (my call).
+  it.each([
+    ['100%', 1],
+    ['200%', 2],
+  ])('every chip is whole at %s: the row wraps, it never scrolls', async (_n, textScale) => {
+    const { TestThemeProvider } = jest.requireActual<typeof import('@/lib/theme/theme-provider')>('@/lib/theme/theme-provider');
+    await render(
+      <TestThemeProvider settings={{ textScale }}>
+        <RankingsHeader {...props()} />
+      </TestThemeProvider>,
+    );
+    const chips = screen.getByTestId('rankings-format-chips');
+    expect(chips.props.horizontal).toBeFalsy();
+    expect(flatStyle(chips)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    for (const n of ['5', '6', '7', '9', '11']) expect(within(chips).getByTestId(`rankings-format-${n}`)).toBeTruthy();
+    expect(screen.getByTestId('rankings-format-7').props.accessibilityState).toMatchObject({ selected: true });
   });
 });
 

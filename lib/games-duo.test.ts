@@ -49,8 +49,8 @@ describe('the rules (decided by Panos, 30 November)', () => {
     expect(next.last).toEqual({ mark: 'x', square: 4, result: 'right', name: 'Zidane' });
   });
 
-  it('a wrong answer, a used footballer or the timer: the square stays empty and the turn passes', () => {
-    for (const result of ['wrong', 'used', 'timeout', 'bot_miss'] as const) {
+  it('a wrong answer or the timer: the square stays empty and the turn passes', () => {
+    for (const result of ['wrong', 'timeout', 'bot_miss'] as const) {
       const next = applyMove(initialDuoState(), { square: result === 'timeout' ? null : 0, result });
       expect(next.board).toEqual(board('.........'));
       expect(next.turn).toBe('o');
@@ -147,7 +147,6 @@ describe('the words', () => {
   it('what just happened', () => {
     expect(duoMoveText({ mark: 'x', square: 0, result: 'right', name: 'Zidane' })).toBe('X: Zidane');
     expect(duoMoveText({ mark: 'o', square: 0, result: 'wrong', name: 'Pelé' })).toBe('Wrong: Pelé');
-    expect(duoMoveText({ mark: 'o', square: 0, result: 'used', name: 'Pelé' })).toBe('Already used: Pelé');
     expect(duoMoveText({ mark: 'x', square: null, result: 'timeout' })).toBe("Time's up");
     expect(duoMoveText({ mark: 'o', square: 3, result: 'bot_miss' })).toBe('Bot missed');
   });
@@ -176,6 +175,8 @@ describe('the words', () => {
     expect(duoErrorMessage('game_not_found')).toBe('Game not found. Start a new one.');
     expect(duoErrorMessage('too_young')).toBe('Your account is locked. Contact support.');
     expect(duoErrorMessage('no_answer')).toBe('No answer left. Pick another square.');
+    // Android re-check (12 December): a name on the board is refused, not a miss.
+    expect(duoErrorMessage('name_on_board')).toBe('That name is already on the board');
     expect(duoErrorMessage('boom')).toBe('Something went wrong. Try again.');
   });
 });
@@ -192,9 +193,18 @@ describe('the server (it makes the board and checks every answer)', () => {
   });
 
   it('sends an answer: the game, the square, the footballer and the mark, never a result', async () => {
-    rpc.mockResolvedValue({ data: { right: false, reason: 'used' }, error: null });
-    await expect(answerDuo('g1', 3, 'Q1', 'o')).resolves.toEqual({ data: { right: false, reason: 'used' }, error: null });
+    rpc.mockResolvedValue({ data: { right: false, reason: 'wrong' }, error: null });
+    await expect(answerDuo('g1', 3, 'Q1', 'o')).resolves.toEqual({ data: { right: false, reason: 'wrong' }, error: null });
     expect(rpc).toHaveBeenLastCalledWith('grid_duo_answer', { p_game_id: 'g1', p_square: 3, p_footballer_id: 'Q1', p_mark: 'o' });
+  });
+
+  it('a name on the board: one line and its code (Android re-check, 12 December)', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'name_on_board' } });
+    await expect(answerDuo('g1', 3, 'Q1', 'o')).resolves.toEqual({
+      data: null,
+      error: 'That name is already on the board',
+      code: 'name_on_board',
+    });
   });
 
   it("asks for the bot's right answer", async () => {

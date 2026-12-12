@@ -15,6 +15,7 @@ import {
   fetchOpponentOffer,
   fetchOpponentRequestStatus,
   fetchTeamLevel,
+  fetchTeamLevelFormat,
   levelText,
   opponentErrorLine,
   OPPONENT_ERROR_CODES,
@@ -230,6 +231,16 @@ describe('browse and looking for games', () => {
   it('team_level: none is null', async () => {
     mockAnswers.team_level = { data: [], error: null };
     await expect(fetchTeamLevel('t1', '5-a-side')).resolves.toBeNull();
+  });
+
+  it('team_level_format: the most played format, or null (re-check, 12 December)', async () => {
+    mockAnswers.team_level_format = { data: '5-a-side', error: null };
+    await expect(fetchTeamLevelFormat('t1')).resolves.toBe('5-a-side');
+    expect(mockCalls).toContainEqual(['rpc', 'team_level_format', { p_team_id: 't1' }]);
+    mockAnswers.team_level_format = { data: null, error: null };
+    await expect(fetchTeamLevelFormat('t1')).resolves.toBeNull();
+    mockAnswers.team_level_format = { data: null, error: { message: 'not_authenticated' } };
+    await expect(fetchTeamLevelFormat('t1')).rejects.toThrow();
   });
 
   it('reads the saved settings, or null', async () => {

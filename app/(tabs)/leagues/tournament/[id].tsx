@@ -48,9 +48,11 @@ import { useMyTeams } from '@/lib/use-my-teams';
 import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 import { EventTimeProvider } from '@/lib/calendar/event-time-context';
 
+// Android re-check (12 December): opened from Home, the page sits alone in the
+// hidden leagues stack, so back went Home. dismissTo goes back to the Leagues
+// screen when it is in the stack and otherwise opens it in this page's place.
 function backToLeagues() {
-  if (router.canGoBack()) router.back();
-  else router.replace('/leagues');
+  router.dismissTo('/leagues');
 }
 
 const isTab = (t: unknown): t is CompetitionTab => FINISHED_TOURNAMENT_TABS.some((x) => x.value === t);

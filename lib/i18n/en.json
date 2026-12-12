@@ -1951,7 +1951,6 @@
       "playAgain": "Play again",
       "yourTurn": "Your turn",
       "wrong": "Wrong: {name}",
-      "used": "Already used: {name}",
       "timeout": "Time's up",
       "botMissed": "Bot missed",
       "draw": "Draw",
@@ -1991,6 +1990,7 @@
       "noPuzzle": "No game today. Try again later.",
       "notStarted": "Game not started. Tap Play.",
       "squareFilled": "That square is filled. Pick another.",
+      "nameOnBoard": "That name is already on the board",
       "alreadyAnswered": "Already answered. Carry on.",
       "dailyLimit": "No more videos today. Tap Show answer.",
       "gameOver": "This game is over. Come back tomorrow.",
@@ -2041,7 +2041,7 @@
     },
     "totw": {
       "title": "Team of the Week",
-      "noTeamThisWeek": "No team this week",
+      "noTeamThisWeek": "No team that week",
       "teamFailed": "Couldn’t load this team.",
       "loadFailed": "Couldn’t load the Team of the Week.",
       "getPremium": "Get Premium to be eligible",
@@ -3876,7 +3876,8 @@
       "switchLabel": "Competitive or Friendly"
     },
     "share": {
-      "resultButton": "Share result card",
+      "resultShort": "Share",
+      "resultButton": "Share the result",
       "resultTitle": "Result card",
       "motmButton": "Share man of the match card",
       "motmTitle": "Man of the match card",
@@ -6337,6 +6338,12 @@
           "won": "W",
           "drawn": "D",
           "lost": "L"
+        },
+        "legend": {
+          "played": "P: Played",
+          "won": "W: Won",
+          "drawn": "D: Drawn",
+          "lost": "L: Lost"
         },
         "spoken": {
           "played": "Played",

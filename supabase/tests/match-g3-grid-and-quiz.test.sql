@@ -326,9 +326,13 @@ begin
   -- Fits: placed.
   v := tests.g3_json(format($q$select public.game_grid_guess_for(%L, 0, 'Q9599', %L)$q$, p, t));
   assert v->'grid'->'cells'->0->>'id' = 'Q9599' and (v->>'livesLeft')::integer = 2, 'right: placed, no life';
-  -- Fits Beta × Spain too, but already used: a life.
-  v := tests.g3_json(format($q$select public.game_grid_guess_for(%L, 3, 'Q9599', %L)$q$, p, t));
-  assert (v->>'livesLeft')::integer = 1 and v->'grid'->'cells'->3 = 'null'::jsonb, 'each footballer once';
+  -- Fits Beta × Spain too, but already on the board: refused, no life
+  -- (re-check, Panos 12 December).
+  v_error := tests.g3_sr(format($q$select public.game_grid_guess_for(%L, 3, 'Q9599', %L)$q$, p, t));
+  assert v_error = 'name_on_board', format('each footballer once: %s', v_error);
+  assert (select wrong_guesses from public.game_plays where profile_id = p and game_id = 'grid') = 1
+    and (select grid_cells[4] from public.game_plays where profile_id = p and game_id = 'grid') is null,
+    'no life, nothing placed';
   -- Refused without a life: a filled square, a square off the board, an unknown footballer.
   v_error := tests.g3_sr(format($q$select public.game_grid_guess_for(%L, 0, 'Q9511', %L)$q$, p, t));
   assert v_error = 'square_filled', format('filled: %s', v_error);
@@ -344,14 +348,15 @@ begin
   v_error := tests.g3_sr(format($q$select public.game_next_clue_for(%L, 'grid', %L)$q$, p, t));
   assert v_error = 'wrong_game', format('next clue on the grid: %s', v_error);
   v := tests.g3_json(format($q$select public.game_state_for(%L, 'grid', %L)$q$, p, t));
-  assert (v->>'livesLeft')::integer = 1, 'refusals cost nothing';
+  -- One wrong guess; the name on the board cost nothing (re-check, 12 December).
+  assert (v->>'livesLeft')::integer = 2, 'refusals cost nothing';
 
   -- The other eight: won.
   perform tests.g3_json(format($q$select public.game_grid_guess_for(%L, %s, %L, %L)$q$, p, s.sq, s.id, t))
   from (values (1, 'Q9512'), (2, 'Q9513'), (3, 'Q9521'), (4, 'Q9522'), (5, 'Q9523'), (6, 'Q9531'), (7, 'Q9532')) s(sq, id);
   v := tests.g3_json(format($q$select public.game_grid_guess_for(%L, 8, 'Q9533', %L)$q$, p, t));
   assert v->>'status' = 'won', 'all nine: won';
-  assert (v->'grid'->>'filled')::integer = 9 and (v->>'livesLeft')::integer = 1, 'nine filled, one life left';
+  assert (v->'grid'->>'filled')::integer = 9 and (v->>'livesLeft')::integer = 2, 'nine filled, two lives left';
   assert not exists (select 1 from jsonb_array_elements(v->'grid'->'solutions') s where s <> 'null'::jsonb), 'no empty square to answer';
   v_error := tests.g3_sr(format($q$select public.game_grid_guess_for(%L, 0, 'Q9511', %L)$q$, p, t));
   assert v_error = 'already_played', format('after the end: %s', v_error);
@@ -363,7 +368,9 @@ begin
   perform tests.g3_json(format($q$select public.game_start_for(%L, 'grid', %L)$q$, q, t));
   perform tests.g3_json(format($q$select public.game_grid_guess_for(%L, 4, 'Q9522', %L)$q$, q, t));
   perform tests.g3_json(format($q$select public.game_grid_guess_for(%L, 0, 'Q9541', %L)$q$, q, t));
-  perform tests.g3_json(format($q$select public.game_grid_guess_for(%L, 0, 'Q9522', %L)$q$, q, t));
+  -- A Gamma player for Alpha × Spain: wrong. (Q9522, on the board, would now
+  -- be refused at no cost: Android re-check, 12 December.)
+  perform tests.g3_json(format($q$select public.game_grid_guess_for(%L, 0, 'Q9531', %L)$q$, q, t));
   v := tests.g3_json(format($q$select public.game_grid_guess_for(%L, 1, 'Q9599', %L)$q$, q, t));
   assert v->>'status' = 'lost' and (v->>'livesLeft')::integer = 0, 'no lives: lost';
   assert v->'grid'->'cells'->4->>'id' = 'Q9522' and (v->'grid'->>'filled')::integer = 1, 'the filled square stays';

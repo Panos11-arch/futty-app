@@ -136,7 +136,7 @@
       "appliesTo": "Position labels.",
       "decidedBy": "Dimitris",
       "date": "8 December 2026",
-      "note": "Lowercase «τέρμα» inside a sentence. Code GK: «ΤΕΡ» only on the Dream Team pitch's empty slot and the Grid's fixed position circle (games.positions.gk); VoiceOver reads the full word (Anghelo, 12 December 2026, replacing «Codes stay in English»).",
+      "note": "Lowercase «τέρμα» inside a sentence. Code GK: «ΤΕΡ» only on the Dream Team pitch's empty slot and the Grid's position circle, with the full word written out under it on the Grid's column header (Panos, 12 December 2026, Android re-check) (games.positions.gk); VoiceOver reads the full word (Anghelo, 12 December 2026, replacing «Codes stay in English»).",
       "slotForms": {
         "games.positions.gk": "ΤΕΡ"
       }
@@ -150,7 +150,7 @@
       "appliesTo": "Position labels.",
       "decidedBy": "Anghelo",
       "date": "8 December 2026",
-      "note": "Lowercase «άμυνα» inside a sentence. Code DEF: «ΑΜΥ» only on the Dream Team pitch's empty slot and the Grid's fixed position circle (games.positions.def); VoiceOver reads the full word (Anghelo, 12 December 2026, replacing «Codes stay in English»).",
+      "note": "Lowercase «άμυνα» inside a sentence. Code DEF: «ΑΜΥ» only on the Dream Team pitch's empty slot and the Grid's position circle, with the full word written out under it on the Grid's column header (Panos, 12 December 2026, Android re-check) (games.positions.def); VoiceOver reads the full word (Anghelo, 12 December 2026, replacing «Codes stay in English»).",
       "slotForms": {
         "games.positions.def": "ΑΜΥ"
       }
@@ -164,7 +164,7 @@
       "appliesTo": "Position labels.",
       "decidedBy": "Anghelo",
       "date": "8 December 2026",
-      "note": "Lowercase «κέντρο» inside a sentence. Code MID: «ΚΕΝ» only on the Dream Team pitch's empty slot and the Grid's fixed position circle (games.positions.mid); VoiceOver reads the full word (Anghelo, 12 December 2026, replacing «Codes stay in English»).",
+      "note": "Lowercase «κέντρο» inside a sentence. Code MID: «ΚΕΝ» only on the Dream Team pitch's empty slot and the Grid's position circle, with the full word written out under it on the Grid's column header (Panos, 12 December 2026, Android re-check) (games.positions.mid); VoiceOver reads the full word (Anghelo, 12 December 2026, replacing «Codes stay in English»).",
       "slotForms": {
         "games.positions.mid": "ΚΕΝ"
       }
@@ -178,7 +178,7 @@
       "appliesTo": "Position labels.",
       "decidedBy": "Anghelo",
       "date": "8 December 2026",
-      "note": "Lowercase «επίθεση» inside a sentence. Code FWD: «ΕΠΙ» only on the Dream Team pitch's empty slot and the Grid's fixed position circle (games.positions.fwd); VoiceOver reads the full word (Anghelo, 12 December 2026, replacing «Codes stay in English»).",
+      "note": "Lowercase «επίθεση» inside a sentence. Code FWD: «ΕΠΙ» only on the Dream Team pitch's empty slot and the Grid's position circle, with the full word written out under it on the Grid's column header (Panos, 12 December 2026, Android re-check) (games.positions.fwd); VoiceOver reads the full word (Anghelo, 12 December 2026, replacing «Codes stay in English»).",
       "slotForms": {
         "games.positions.fwd": "ΕΠΙ"
       }

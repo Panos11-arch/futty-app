@@ -180,6 +180,7 @@ describe('Futty Games words in Greek (lib/games)', () => {
       'no_puzzle',
       'not_started',
       'square_filled',
+      'name_on_board',
       'already_answered',
       'daily_limit',
       'game_over',
@@ -192,6 +193,7 @@ describe('Futty Games words in Greek (lib/games)', () => {
     expect(lines.every((line) => GREEK.test(line))).toBe(true);
     expect(gamesErrorMessage('not_started')).toContain('«Παίξε»');
     expect(gamesErrorMessage('daily_limit')).toContain('«Δείξε την απάντηση»');
+    expect(gamesErrorMessage('name_on_board')).toBe('Αυτό το όνομα είναι ήδη στο ταμπλό');
     expect(gamesErrorMessage('boom')).toBe('Κάτι πήγε στραβά. Δοκίμασε ξανά.');
   });
 
@@ -235,7 +237,6 @@ describe('the Grid for two in Greek (lib/games-duo)', () => {
   it('says each move and the result in Greek', () => {
     expect(duoMoveText({ mark: 'x', square: 0, result: 'right', name: 'Xavi' })).toBe('X: Xavi');
     expect(duoMoveText({ mark: 'x', square: 0, result: 'wrong', name: 'Xavi' })).toBe('Λάθος: Xavi');
-    expect(duoMoveText({ mark: 'x', square: 0, result: 'used', name: 'Xavi' })).toBe('Ήδη χρησιμοποιήθηκε: Xavi');
     expect(duoMoveText({ mark: 'x', square: null, result: 'timeout' })).toBe('Τέλος χρόνου');
     expect(duoMoveText({ mark: 'o', square: null, result: 'bot_miss' })).toBe('Ο υπολογιστής αστόχησε');
     expect(duoOutcomeText({ kind: 'draw', reason: 'full' }, 'bot', 'x')).toBe('Ισοπαλία');
@@ -248,7 +249,7 @@ describe('the Grid for two in Greek (lib/games-duo)', () => {
   });
 
   it('says every error in Greek', () => {
-    for (const code of ['no_puzzle', 'square_filled', 'game_not_found', 'unknown_footballer', 'no_answer', 'too_young', 'other']) {
+    for (const code of ['no_puzzle', 'square_filled', 'name_on_board', 'game_not_found', 'unknown_footballer', 'no_answer', 'too_young', 'other']) {
       expect(duoErrorMessage(code)).toMatch(GREEK);
     }
   });

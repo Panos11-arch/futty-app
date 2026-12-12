@@ -27,7 +27,7 @@ import { MarkBadge } from '@/components/games/mark-badge';
 import { Avatar } from '@/components/ui/avatar';
 import { Banner } from '@/components/ui/banner';
 import { Chip } from '@/components/ui/chip';
-import { MIN_TOUCH } from '@/components/ui/foundation';
+import { DISABLED_OPACITY, MIN_TOUCH } from '@/components/ui/foundation';
 import { Sheet } from '@/components/ui/sheet';
 import { StatusPill } from '@/components/ui/status-pill';
 import { SkeletonText } from '@/components/ui/skeleton';
@@ -190,11 +190,16 @@ export function FootballerSearchSheet({
               const line = marked ? `${footballerLine(item)} · ${taken}` : footballerLine(item);
               // The games read the name alone (and Guessed), never the clues.
               const spoken = guess ? (marked ? `${item.name}, ${taken}` : item.name) : `${item.name}, ${line}`;
+              // Android re-check (12 December): a name tagged Guessed can't be
+              // picked again; its Pick pill reads as off. The Dream Team keeps its rows.
+              const off = guess && marked;
               return (
                 <Pressable
                   testID={guess ? 'guess-search-row' : 'dream-team-search-row'}
                   accessibilityRole="button"
                   accessibilityLabel={spoken}
+                  accessibilityState={{ disabled: off }}
+                  disabled={off}
                   onPress={() => onPick(item)}
                   style={({ pressed }) => [styles.guessRow, pressed && styles.guessPressed]}>
                   {/* R4c: the Dream Team's rows look like the games' (R4a): the flag circle, the name, facts as pills and a Pick pill. */}
@@ -214,7 +219,10 @@ export function FootballerSearchSheet({
                     )}
                   </View>
                   {/* The whole row picks: this only looks like a button. */}
-                  <View style={styles.pick}>
+                  <View
+                    style={[styles.pick, off && styles.pickOff]}
+                    accessibilityState={{ disabled: off }}
+                    testID={guess ? 'guess-search-pick' : 'dream-team-search-pick'}>
                     <Text variant="callout">{t('games.dream.pick')}</Text>
                   </View>
                 </Pressable>
@@ -248,6 +256,7 @@ const useStyles = makeStyles(({ colors }) => ({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  pickOff: { opacity: DISABLED_OPACITY },
   fill: { flex: 1 },
   // Shrinks when the keyboard leaves less room in the sheet; the list scrolls.
   list: { height: LIST_HEIGHT, flexShrink: 1 },
