@@ -6,14 +6,16 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type PropsWithChildren,
 } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { EmailTakenError, linkExpiredMessage, linkFailedMessage } from '@/lib/auth-errors';
 import { currentLanguage } from '@/lib/i18n';
 import { clearHasUsername } from '@/lib/profile-setup-flag';
+import { checkSessionHealth, OFFLINE_RETRY_MS } from '@/lib/session-health';
 import { supabase } from '@/lib/supabase';
 
 /** Hand-rolled rather than URLSearchParams, whose React Native polyfill has
@@ -63,6 +65,18 @@ type AuthContextValue = {
    *  Shown on the sign-in screen with a way to resend. */
   linkError: string | null;
   clearLinkError: () => void;
+  /**
+   * Bug hunt bug 1: 'offline' while the session can't be refreshed for want
+   * of a connection. The player stays signed in; the refresh is tried again
+   * by itself (every OFFLINE_RETRY_MS and on the way back to the front).
+   */
+  connection: 'online' | 'offline';
+  /** Counts each return from 'offline' to 'online', for screens that reload then. */
+  reconnects: number;
+  /** True after Supabase rejected the session and the app signed out:
+   *  the sign-in screen says the session expired. */
+  sessionExpired: boolean;
+  clearSessionExpired: () => void;
   signUp: (params: SignUpParams) => Promise<SignUpResult>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -216,6 +230,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [recoveryError, setRecoveryError] = useState<string | null>(null);
 
   const [linkError, setLinkError] = useState<string | null>(null);
+  const [connection, setConnection] = useState<'online' | 'offline'>('online');
+  const [reconnects, setReconnects] = useState(0);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  // Set while the player signs out on purpose, so that SIGNED_OUT isn't read
+  // as Supabase rejecting the session.
+  const signingOut = useRef(false);
+  const hadSession = useRef(false);
 
   // Native companion to `detectSessionInUrl`. Supabase sends emailed links
   // back with tokens in the URL fragment; supabase-js reads those off
@@ -280,6 +301,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
       setSession(data.session);
+      hadSession.current = hadSession.current || !!data.session;
       setInitializing(false);
     });
 
@@ -287,6 +309,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
+
+      // Bug hunt bug 1: supabase-js signs out by itself when the server
+      // refuses the refresh token. Say so on sign-in, rather than nothing.
+      if (event === 'SIGNED_OUT' && hadSession.current && !signingOut.current) {
+        setSessionExpired(true);
+      }
+      if (event === 'SIGNED_IN') setSessionExpired(false);
+      if (event === 'SIGNED_OUT') setConnection('online');
+      hadSession.current = !!nextSession;
 
       // Fired on web, where supabase-js consumes the recovery link itself.
       if (event === 'PASSWORD_RECOVERY') {
@@ -303,6 +334,58 @@ export function AuthProvider({ children }: PropsWithChildren) {
     };
   }, []);
 
+  // Bug hunt bug 1: while signed in, check the session at launch, each time
+  // the app comes back to the front, and again and again while offline. No
+  // connection keeps the player signed in; a session Supabase rejects signs
+  // out cleanly. (lib/supabase.ts also restarts supabase-js's own refresh
+  // timer on the way back to the front, as Supabase's React Native guide does.)
+  const userId = session?.user.id ?? null;
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    let retry: ReturnType<typeof setTimeout> | null = null;
+    let wasOffline = false;
+
+    async function check() {
+      if (retry) clearTimeout(retry);
+      retry = null;
+      const health = await checkSessionHealth(supabase.auth);
+      if (!active) return;
+      if (health === 'offline') {
+        wasOffline = true;
+        setConnection('offline');
+        retry = setTimeout(check, OFFLINE_RETRY_MS);
+      } else if (health === 'ok') {
+        setConnection('online');
+        if (wasOffline) setReconnects((n) => n + 1);
+        wasOffline = false;
+      } else if (health === 'expired') {
+        setSessionExpired(true);
+        setConnection('online');
+        // Local only: the server already refused this session.
+        signingOut.current = true;
+        try {
+          await supabase.auth.signOut({ scope: 'local' });
+        } catch {
+          // Already gone from storage: nothing left to clear.
+        } finally {
+          signingOut.current = false;
+        }
+      }
+    }
+
+    check();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check();
+    });
+    return () => {
+      active = false;
+      if (retry) clearTimeout(retry);
+      sub.remove();
+    };
+  }, [userId]);
+
+  const clearSessionExpired = useCallback(() => setSessionExpired(false), []);
   const beginRecovery = useCallback(() => setIsRecovering(true), []);
   const endRecovery = useCallback(() => setIsRecovering(false), []);
   const clearLinkError = useCallback(() => setLinkError(null), []);
@@ -316,6 +399,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
       recoveryError,
       linkError,
       clearLinkError,
+      connection,
+      reconnects,
+      sessionExpired,
+      clearSessionExpired,
       beginRecovery,
       endRecovery,
 
@@ -367,8 +454,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
         if (session) await clearHasUsername(session.user.id);
         // Nor the last player's pushes. Before signing out: these calls need the session.
         if (session) await releaseThisPhone(session.user.id);
-        const { error } = await supabase.auth.signOut();
-        if (error) throw error;
+        signingOut.current = true;
+        try {
+          const { error } = await supabase.auth.signOut();
+          if (error) throw error;
+        } finally {
+          signingOut.current = false;
+        }
       },
 
       async resendConfirmation(email) {
@@ -407,6 +499,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
       recoveryError,
       linkError,
       clearLinkError,
+      connection,
+      reconnects,
+      sessionExpired,
+      clearSessionExpired,
       beginRecovery,
       endRecovery,
     ]
