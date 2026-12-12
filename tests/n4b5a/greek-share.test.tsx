@@ -121,7 +121,7 @@ describe('the share cards’ artwork in Greek', () => {
     expectGreek(['Κλείσε στο Futty', 'Σκόρερ', 'Αστέρι του αγώνα']);
     await render(<MotmCard data={data} width={120} instagram={null} />);
     expectGreek(['Αστέρι του αγώνα', 'Andreas Booker']);
-    const hat = { matchId: 'm1', name: 'Me Player', goals: 3, a: { label: 'Bibs', score: 3 }, b: { label: 'Non-bibs', score: 1 }, venue: null, venueId: null, date: 'Σάβ 14 Νοε · 19:00' };
+    const hat = { matchId: 'm1', name: 'Me Player', goals: 3, a: { label: 'Bibs', score: 3 }, b: { label: 'Non-bibs', score: 1 }, venue: null, venueId: null, date: 'Σαβ 14 Νοε · 19:00' };
     await render(<HatTrickCard data={hat} width={120} instagram={null} />);
     expectGreek(['Χατ τρικ', '3 γκολ']);
     const week = { format: '7-a-side', week: '16–22 Νοε', area: 'Limassol', venueId: null };

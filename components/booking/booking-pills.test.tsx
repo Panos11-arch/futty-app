@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 
-import { FactPill, hasLetters } from '@/components/booking/booking-pills';
+import { FactPill, hasLetters, QuickAction } from '@/components/booking/booking-pills';
 import { WhenPill } from '@/components/home/when-pill';
 import { flatStyle } from '@/components/ui/test-utils';
 
@@ -67,9 +67,19 @@ describe('hasLetters', () => {
   it.each([
     ['5-a-side', true],
     ['5x5', true],
-    ['Σάβ 14 Νοε', true],
+    ['Σαβ 14 Νοε', true],
     ['€6.80', false],
     ['19:00–20:00', false],
     ['14/11', false],
   ])('%s → %s', (label, expected) => expect(hasLetters(label)).toBe(expected));
+});
+
+// Bug hunt 1a, bug 24: «Προσθήκη στο ημ..» was cut; the label wraps between words.
+describe('QuickAction', () => {
+  it('its label is never cut to one line, and is centred', async () => {
+    await render(<QuickAction icon="clock.fill" label="Προσθήκη στο ημερολόγιο" onPress={() => {}} />);
+    const label = screen.getByText('Προσθήκη στο ημερολόγιο', { includeHiddenElements: true });
+    expect(label.props.numberOfLines).toBeUndefined();
+    expect(flatStyle(label).textAlign).toBe('center');
+  });
 });

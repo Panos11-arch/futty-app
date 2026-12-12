@@ -155,11 +155,27 @@ describe('BookingPaymentsView', () => {
     expect(within(screen.getByTestId('booking-payments-total')).getByText('€13.60')).toBeTruthy();
   });
 
-  it('held: "€6.80 held on your card" under Total paid', async () => {
-    const data = { ...payments, lines: [line({ status: 'held', counts_in_total: false })], total_paid_cents: 0, held_cents: 680 };
+  it('paid and held: "€1.50 held on your card" under Total paid', async () => {
+    const data = { ...payments, held_cents: 150 };
     await show(<BookingPaymentsView {...props({ state: { status: 'ready', data } })} />);
-    expect(screen.getByTestId('booking-payments-held')).toHaveTextContent('€6.80 held on your card');
-    expect(within(screen.getByTestId('booking-payments-total')).getByText('€0.00')).toBeTruthy();
+    expect(screen.getByTestId('booking-payments-held')).toHaveTextContent('€1.50 held on your card');
+    expect(within(screen.getByTestId('booking-payments-total')).getByText('Total paid')).toBeTruthy();
+    expect(within(screen.getByTestId('booking-payments-total')).getByText('€60.80')).toBeTruthy();
+  });
+
+  // Bug hunt 1a, bug 4: after "pay for everyone" the €64.50 is only held in
+  // its free hour. The screen leads with the held amount, not "Total paid
+  // €0.00", as the booking page's row ("€64.50 held") and its roster do.
+  it('only held: "Held on your card €64.50", nothing taken yet, never "Total paid €0.00"', async () => {
+    const data = { ...payments, lines: [line({ amount_cents: 6450, status: 'held', counts_in_total: false })], total_paid_cents: 0, held_cents: 6450 };
+    await show(<BookingPaymentsView {...props({ state: { status: 'ready', data } })} />);
+    const total = screen.getByTestId('booking-payments-total');
+    expect(within(total).getByText('Held on your card')).toBeTruthy();
+    expect(within(total).getByText('€64.50')).toBeTruthy();
+    expect(within(total).queryByText('€0.00')).toBeNull();
+    expect(screen.queryByText('Total paid')).toBeNull();
+    expect(total.props.accessibilityLabel).toBe('Held on your card, 64 euros 50');
+    expect(screen.getByTestId('booking-payments-held')).toHaveTextContent('Nothing has been taken yet.');
   });
 
   it('nothing held: no held line', async () => {

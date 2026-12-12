@@ -1,6 +1,6 @@
 import { i18n } from '@/lib/i18n';
 
-import { cancelTimeline, durationWords, exampleMoments, momentLabel, type MomentsData } from './cancel-moments';
+import { cancelTimeline, durationWords, exampleMoments, leftLabel, momentLabel, type MomentsData } from './cancel-moments';
 
 // Spec 13 "Venue cancellation policy", worked example 1: a €6.45 share by
 // card at a venue with a 12-hour cutoff, paid at 17:42 for a game tomorrow at
@@ -29,7 +29,7 @@ describe('cancelTimeline', () => {
       'No refund after Tomorrow, 06:00',
       'Kickoff Tomorrow, 18:00',
     ]);
-    expect(rows[0]).toMatchObject({ key: 'free', current: true, left: '1 h left' });
+    expect(rows[0]).toMatchObject({ key: 'free', current: true, left: '1 hour left' });
     expect(rows[1]).toMatchObject({ key: 'fee', current: false, left: null, details: ['€5.95 back to your card'] });
     expect(rows[2].current).toBe(false);
     expect(rows[3].current).toBe(false);
@@ -38,7 +38,7 @@ describe('cancelTimeline', () => {
   it('window 2: the free hour is gone, the fee is now, with the time left until the cutoff', () => {
     const rows = cancelTimeline(MOMENTS, KICKOFF, at('2026-12-08T20:00:00Z'));
     expect(rows.map((r) => r.key)).toEqual(['fee', 'none', 'kickoff']);
-    expect(rows[0]).toMatchObject({ current: true, left: '8 h left', details: ['€5.95 back to your card'] });
+    expect(rows[0]).toMatchObject({ current: true, left: '8 hours left', details: ['€5.95 back to your card'] });
   });
 
   it('exactly at the cutoff is still window 2 (worked example 7)', () => {
@@ -51,6 +51,27 @@ describe('cancelTimeline', () => {
     expect(rows.map((r) => r.key)).toEqual(['none', 'kickoff']);
     expect(rows[0]).toMatchObject({ title: 'No refund after 06:00', current: true, left: null });
     expect(rows[1].title).toBe('Kickoff 18:00');
+  });
+
+  // Bug hunt 1a, bug 8: checkout said "free until 01:06" from when it
+  // opened, the booking "01:11" from the payment. Before paying it says the
+  // rule's duration instead, counted from the payment.
+  it('before paying (checkout): "Free cancel for 1 hour after paying", no clock time and no countdown', () => {
+    const rows = cancelTimeline(MOMENTS, KICKOFF, at('2026-12-08T15:47:00Z'), { freeMinutes: 60 });
+    expect(rows[0]).toMatchObject({ key: 'free', title: 'Free cancel for 1 hour after paying', current: true, left: null });
+    expect(rows[1].title).toBe('€0.50 fee until Tomorrow, 06:00');
+  });
+
+  it('before paying, in Greek: «Δωρεάν ακύρωση για 1 ώρα μετά την πληρωμή»', async () => {
+    await i18n.changeLanguage('el');
+    const rows = cancelTimeline(MOMENTS, KICKOFF, at('2026-12-08T15:47:00Z'), { freeMinutes: 60 });
+    expect(rows[0].title).toBe('Δωρεάν ακύρωση για 1 ώρα μετά την πληρωμή');
+  });
+
+  it('before paying, when the free time runs to the cutoff: the cutoff\'s fixed time', () => {
+    const capped = { ...MOMENTS, free_until: MOMENTS.fee_until };
+    const rows = cancelTimeline(capped, KICKOFF, at('2026-12-09T03:30:00Z'), { freeMinutes: 60 });
+    expect(rows[0]).toMatchObject({ key: 'free', title: 'Free cancel until 06:00', left: '30 minutes left' });
   });
 
   it('no free hour (booked inside the cutoff, worked example 6): no free line', () => {
@@ -92,7 +113,7 @@ describe('cancelTimeline', () => {
       'Χωρίς επιστροφή χρημάτων από Αύριο, 06:00',
       'Έναρξη Αύριο, 18:00',
     ]);
-    expect(rows[0].left).toBe('απομένουν 1 ώρ.');
+    expect(rows[0].left).toBe('απομένει 1 ώρα');
     expect(rows[1].details).toEqual(['Επιστροφή 5,95 € στην κάρτα σου']);
   });
 });
@@ -117,6 +138,28 @@ describe('durationWords', () => {
     expect(durationWords(90 * 60_000)).toBe('1 h 30 min');
     expect(durationWords(28 * 3_600_000)).toBe('1 d 4 h');
     expect(durationWords(48 * 3_600_000)).toBe('2 d');
+  });
+});
+
+// Bug hunt 1a, bug 32: «απομένουν 1 ώρ.» → «απομένει 1 ώρα» / «απομένουν 2 ώρες».
+describe('leftLabel', () => {
+  it('English: whole words', () => {
+    expect(leftLabel(30_000)).toBe('1 minute left');
+    expect(leftLabel(90 * 60_000)).toBe('1 hour 30 minutes left');
+    expect(leftLabel(2 * 3_600_000)).toBe('2 hours left');
+    expect(leftLabel(24 * 3_600_000)).toBe('1 day left');
+    expect(leftLabel(28 * 3_600_000)).toBe('1 day 4 hours left');
+  });
+
+  it('Greek: singular for one unit of one, plural otherwise', async () => {
+    await i18n.changeLanguage('el');
+    expect(leftLabel(3_600_000)).toBe('απομένει 1 ώρα');
+    expect(leftLabel(2 * 3_600_000)).toBe('απομένουν 2 ώρες');
+    expect(leftLabel(60_000)).toBe('απομένει 1 λεπτό');
+    expect(leftLabel(45 * 60_000)).toBe('απομένουν 45 λεπτά');
+    expect(leftLabel(90 * 60_000)).toBe('απομένουν 1 ώρα 30 λεπτά');
+    expect(leftLabel(24 * 3_600_000)).toBe('απομένει 1 ημέρα');
+    expect(leftLabel(50 * 3_600_000)).toBe('απομένουν 2 ημέρες 2 ώρες');
   });
 });
 

@@ -22,7 +22,7 @@ import {
   Text,
 } from '@/components/ui';
 import { ICON } from '@/components/ui/foundation';
-import { FactPill, FactRow, QuickAction } from '@/components/booking/booking-pills';
+import { FactPill, FactRow, NightStatusPill, QuickAction } from '@/components/booking/booking-pills';
 import { GipedoPanel } from '@/components/booking/gipedo-panel';
 import { InviteMany, type InviteManyProps } from '@/components/booking/invite-many';
 import { InviteUsername } from '@/components/booking/invite-username';
@@ -39,7 +39,7 @@ import type { CancellationQuote } from '@/lib/booking-actions';
 import { CancelTimeline } from '@/components/booking/cancel-timeline';
 import { cancelTimeline } from '@/lib/cancel-moments';
 import { t as translate, useTranslation } from '@/lib/i18n';
-import { gameFormatLabel } from '@/lib/i18n/game-format';
+import { formatSize, gameFormatLabel } from '@/lib/i18n/game-format';
 import {
   acceptedVenuePlayers,
   cancelMySpotBack,
@@ -161,6 +161,15 @@ const PILL_FOR_BOOKING: Record<string, 'confirmed' | 'pending'> = {
   confirmed: 'confirmed',
   pending_payment: 'pending',
 };
+
+/** The format pill: «5x5», or «5x5 · 6x6» only when the game is played at
+ *  another size than its format (6 v 6 on a 5-a-side pitch). Bug hunt 1a,
+ *  bug 23: it said «5x5 · 5x5». */
+export function formatFact(format: string, playersPerSide: number | null | undefined): string {
+  const label = gameFormatLabel(format);
+  if (!playersPerSide || formatSize(format) === playersPerSide) return label;
+  return translate('booking.detail.formatFact', { format: label, size: playersPerSide });
+}
 
 export function BookingDetailView(props: BookingDetailViewProps) {
   const styles = useStyles();
@@ -373,14 +382,23 @@ function BookingDetailReady({
     if (error) setRequestError(error);
   }
 
-  const sheetTitle = asking?.scope === 'whole_team' ? t('booking.detail.cancelTeamQuestion') : t('booking.detail.cancelSpotQuestion');
-  const confirmLabel = asking?.scope === 'whole_team' ? t('booking.detail.cancelTeam') : t('cancel.mySpot.button');
-  const keepLabel = asking?.scope === 'whole_team' ? t('booking.detail.keepBooking') : t('booking.detail.keepSpot');
   const bookingPill = PILL_FOR_BOOKING[booking.status];
   const pending = meActive && me.status === 'pending';
   const gipedo = detail.gipedo ?? null;
   // B3: a Booking v2 booking's pitch, sides and no-opponent choice.
   const v2 = detail.v2 ?? null;
+  // Bug hunt 1a, bug 9: cancelling a team's side (half pitch, Gipedo Pano,
+  // La Rouleta) is "Cancel team"; the booker's own booking is "Cancel booking".
+  const teamCancel = Boolean(gipedo) || Boolean(rouleta) || v2?.kind === 'half';
+  const wholeLabel = teamCancel ? t('booking.detail.cancelTeam') : t('booking.detail.cancelBooking');
+  const sheetTitle =
+    asking?.scope === 'whole_team'
+      ? teamCancel
+        ? t('booking.detail.cancelTeamQuestion')
+        : t('booking.detail.cancelBookingQuestion')
+      : t('booking.detail.cancelSpotQuestion');
+  const confirmLabel = asking?.scope === 'whole_team' ? wholeLabel : t('cancel.mySpot.button');
+  const keepLabel = asking?.scope === 'whole_team' ? t('booking.detail.keepBooking') : t('booking.detail.keepSpot');
   const losersPay = v2?.losers_pay === true;
   const groups = v2?.kind === 'half' ? rosterBySide(roster, v2.roster_sides) : null;
   const rosterRows = (entries: RosterEntry[]) =>
@@ -437,7 +455,7 @@ function BookingDetailReady({
           {bookingPill ? (
             // The status as a testID for the Maestro tests.
             <View testID={`booking-detail-status-${booking.status}`} style={styles.heroTop}>
-              <StatusPill status={bookingPill} />
+              <NightStatusPill status={bookingPill} />
             </View>
           ) : null}
           <Text variant="display" tone="onNight" accessibilityRole="header">
@@ -446,10 +464,7 @@ function BookingDetailReady({
           <FactRow>
             <FactPill onNight label={day} />
             {time ? <FactPill onNight label={time} /> : null}
-            <FactPill
-              onNight
-              label={t('booking.detail.formatFact', { format: gameFormatLabel(booking.format), size: booking.players_per_side })}
-            />
+            <FactPill onNight testID="booking-detail-format" label={formatFact(booking.format, booking.players_per_side)} />
             {v2?.pitch_label ? <FactPill onNight testID="booking-detail-pitch" label={v2.pitch_label} /> : null}
           </FactRow>
           {countdown ? (
@@ -527,7 +542,10 @@ function BookingDetailReady({
         {/* Quick actions: only the ones this screen has (no Find opponent
             circle: it's the green pill in Fill the game). */}
         <View style={styles.quick}>
-          <QuickAction testID="booking-detail-share" icon="square.and.arrow.up" label={t('ui.icons.share')} onPress={onShare} />
+          {/* Bug 33: nothing to share once cancelled. */}
+          {!cancelled ? (
+            <QuickAction testID="booking-detail-share" icon="square.and.arrow.up" label={t('ui.icons.share')} onPress={onShare} />
+          ) : null}
           {!cancelled ? (
             <QuickAction
               testID="booking-detail-calendar"
@@ -850,7 +868,7 @@ function BookingDetailReady({
             {wholeTeamOpen ? (
               <Button
                 testID="booking-detail-cancel-whole-team"
-                label={t('booking.detail.cancelTeam')}
+                label={wholeLabel}
                 variant="destructive"
                 fullWidth
                 onPress={() => startCancel('whole_team')}
@@ -869,11 +887,6 @@ function BookingDetailReady({
         visible={asking !== null}
         onClose={closeSheet}
         title={sheetTitle}
-        primaryAction={
-          asking?.step === 'quote'
-            ? { label: confirmLabel, onPress: confirm, loading: confirming, testID: 'cancel-confirm' }
-            : undefined
-        }
         secondaryAction={{ label: keepLabel, disabled: confirming, testID: 'cancel-keep' }}>
         {asking?.step === 'loading' ? <SkeletonText lines={3} variant="body" /> : null}
         {asking?.step === 'error' ? <Banner tone="danger" message={asking.message} /> : null}
@@ -896,6 +909,11 @@ function BookingDetailReady({
           <View testID="cancel-error">
             <Banner tone="danger" message={confirmError} />
           </View>
+        ) : null}
+        {/* Bug 9: the destructive action in the danger style, not the sheet's
+            green primary button. */}
+        {asking?.step === 'quote' ? (
+          <Button testID="cancel-confirm" label={confirmLabel} variant="destructive" onPress={confirm} loading={confirming} fullWidth />
         ) : null}
       </Sheet>
       {onRequestPlayer && playerRequest ? (

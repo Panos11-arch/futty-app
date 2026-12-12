@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Banner } from '@/components/ui';
 import {
+  MenuLoading,
   OrderMenuView,
   ReadOnlyMenuView,
   type MachineItem,
@@ -54,7 +55,8 @@ export default function VenueMenuScreen() {
 function ReadOnlyMenu({ venueId }: { venueId?: string }) {
   const { t } = useTranslation();
   const { state, reload } = useVenuePage(venueId);
-  if (state.status === 'loading') return null;
+  // Bug 26: the skeleton while the venue's menu loads, not a blank screen.
+  if (state.status === 'loading') return <MenuLoading />;
   if (state.status !== 'ready') {
     return (
       <Banner tone="danger" message={t('venueOrders.menu.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: reload }} />

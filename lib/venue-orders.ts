@@ -255,14 +255,19 @@ export function slotCode(index: number, columns: number = GRID_COLUMNS): string 
 }
 
 /** The icon for a tile, by words in its category or name (English and
- *  Greek): snacks, food, else the cup (drinks and coffee). Items carry no
- *  kind on the server, so this only picks a picture. The app's icon set has
- *  no bottle yet (components/ui/icon-mapping.ts, a shared file). */
-export type TileIcon = 'cup.and.saucer.fill' | 'fork.knife' | 'bag.fill';
+ *  Greek): food (snacks and pastries too), else the cup (drinks and coffee).
+ *  Items carry no kind on the server, so this only picks a picture. The
+ *  app's icon set has no bottle yet (components/ui/icon-mapping.ts, a shared
+ *  file). Bug hunt 1a, bug 33: food had the shopping bag; it is the food
+ *  icon now. */
+export type TileIcon = 'cup.and.saucer.fill' | 'fork.knife';
 
 const ICON_WORDS: { icon: TileIcon; words: RegExp }[] = [
-  { icon: 'bag.fill', words: /snack|crisp|chips|chocolate|σνακ|πατατάκ|σοκολάτ/i },
-  { icon: 'fork.knife', words: /food|meal|sandwich|wrap|toast|burger|pitta|pizza|halloumi|φαγητ|σάντουιτς|τοστ|πίτα|σουβλάκ|χαλλούμ/i },
+  {
+    icon: 'fork.knife',
+    words:
+      /food|meal|snack|crisp|chips|chocolate|cookie|croissant|muffin|cake|pastr|sandwich|wrap|toast|burger|pitta|pizza|halloumi|φαγητ|σνακ|πατατάκ|σοκολάτ|μπισκότ|κρουασάν|κέικ|σάντουιτς|τοστ|πίτα|σουβλάκ|χαλλούμ/i,
+  },
 ];
 
 export function tileIcon(item: Pick<OrderMenuItem, 'name' | 'category'>): TileIcon {

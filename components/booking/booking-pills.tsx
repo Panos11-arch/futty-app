@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { IconButton, Text, type IconButtonVariant, type IconSymbolName } from '@/components/ui';
+import { IconButton, StatusPill, Text, type IconButtonVariant, type IconSymbolName, type Status } from '@/components/ui';
 import { radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 
@@ -43,6 +43,19 @@ export function FactPill({
 }
 
 /** A row of fact pills that wraps. */
+/** A status on the night hero (bug hunt 1a, bug 28): the status pill's own
+ *  tint is see-through, so on black «Επιβεβαιώθηκε» was dark green on black.
+ *  It sits on the card colour, so it keeps the readable colours it has on a
+ *  card (light green, dark green text; the dark theme's own pair). */
+export function NightStatusPill({ status, testID }: { status: Status; testID?: string }) {
+  const styles = useStyles();
+  return (
+    <View testID={testID} style={styles.nightStatus}>
+      <StatusPill status={status} />
+    </View>
+  );
+}
+
 export function FactRow({ children }: { children: ReactNode }) {
   const styles = useStyles();
   return <View style={styles.row}>{children}</View>;
@@ -66,9 +79,11 @@ export function QuickAction({
   return (
     <View style={styles.action}>
       <IconButton icon={icon} accessibilityLabel={label} onPress={onPress} variant={variant} circle="quick" testID={testID} />
+      {/* Bug hunt 1a, bug 24: «Προσθήκη στο ημ..» was cut at one line; the
+          label wraps between words, centred under its circle. */}
       <Text
         variant="caption"
-        numberOfLines={1}
+        style={styles.actionLabel}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants">
         {label}
@@ -87,6 +102,8 @@ const useStyles = makeStyles(({ colors }) => ({
     maxWidth: '100%',
   },
   night: { backgroundColor: colors.onNightPill },
+  nightStatus: { alignSelf: 'flex-start', borderRadius: radius.pill, backgroundColor: colors.surface },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   action: { alignItems: 'center', gap: space.xs, flex: 1 },
+  actionLabel: { textAlign: 'center' },
 }));

@@ -156,7 +156,7 @@ describe('P3b in Greek', () => {
     await render(
       <OrderMenuView
         state={{ status: 'ready', menu }}
-        subtitle="Demo Arena · Pitch 2, Σάβ 12 Δεκ 18:00"
+        subtitle="Demo Arena · Pitch 2, Σαβ 12 Δεκ 18:00"
         basket={{ water: 2 }}
         timing="after_match"
         quote={{ status: 'ready', quote }}

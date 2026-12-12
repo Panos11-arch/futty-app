@@ -473,6 +473,8 @@ function CheckoutReady({
             testID="checkout-cancellation"
             kickoffAt={quote.kickoff_at}
             now={now}
+            // Bug 8: counted from the payment, as app_rules' free minutes.
+            freeMinutes={quote.cancellation.free_minutes}
             {...checkoutMoments(quote.cancellation_moments, choice)}
           />
         )}

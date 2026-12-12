@@ -338,9 +338,15 @@ describe('CheckoutView (Booking v2)', () => {
     await render(<CheckoutView {...props()} />);
     const box = screen.getByTestId('checkout-cancellation');
     expect(within(box).getByText('If you pay now')).toBeTruthy();
-    expect(within(box).getByText('Free cancel until 11:00')).toBeTruthy();
+    // Bug hunt 1a, bug 8: counted from the payment (app_rules' 60 minutes),
+    // not a clock time from when checkout opened.
+    expect(within(box).getByText('Free cancel for 1 hour after paying')).toBeTruthy();
+    expect(within(box).queryByText(/Free cancel until/)).toBeNull();
     expect(within(box).getByText('€0.50 fee until Thu 26 Nov, 08:00')).toBeTruthy();
-    expect(within(box).getByText('€3.95 back to your card')).toBeTruthy();
+    // Bug 33: no amount back before a way to pay is chosen.
+    expect(within(box).queryByText('€3.95 back to your card')).toBeNull();
+    await fireEvent.press(screen.getByTestId('checkout-who-each-pays'));
+    expect(within(screen.getByTestId('checkout-cancellation')).getByText('€3.95 back to your card')).toBeTruthy();
     expect(within(box).getByText('No refund after Thu 26 Nov, 08:00')).toBeTruthy();
     expect(within(box).getByText('Kickoff Thu 26 Nov, 20:00')).toBeTruthy();
     expect(screen.queryByText(/Free to cancel for/)).toBeNull();
@@ -412,7 +418,8 @@ describe('CheckoutView (Booking v2)', () => {
     try {
       await render(<CheckoutView {...props()} />);
       expect(screen.getByText('Αν πληρώσεις τώρα')).toBeTruthy();
-      expect(screen.getByText('Δωρεάν ακύρωση έως 11:00')).toBeTruthy();
+      expect(screen.getByText('Δωρεάν ακύρωση για 1 ώρα μετά την πληρωμή')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('checkout-who-each-pays'));
       expect(screen.getByText('Επιστροφή 3,95 € στην κάρτα σου')).toBeTruthy();
     } finally {
       await i18n.changeLanguage('en');

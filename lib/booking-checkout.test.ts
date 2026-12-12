@@ -42,6 +42,8 @@ describe('payForSlot', () => {
       expect(mockBookSlot).toHaveBeenCalledWith({ ...slot, mode });
       expect(mockCreateSharePayment).toHaveBeenCalledWith('s1', card);
       expect(s.init).toHaveBeenCalledWith(expect.objectContaining({ paymentIntentClientSecret: 'pi_secret' }));
+      // Bug hunt 1a, bug 18: Cyprus, not United States.
+      expect(s.init).toHaveBeenCalledWith(expect.objectContaining({ defaultBillingDetails: { address: { country: 'CY' } } }));
       expect(outcome).toEqual({ status: 'paid', bookingId: 'b1' });
     },
   );

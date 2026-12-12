@@ -172,6 +172,11 @@ export function VenuePageView(props: VenuePageViewProps) {
         </View>
       </ScrollView>
 
+      {/* Bug hunt 1a, bug 25: the page has no header, so its content scrolled
+          under the status bar's clock and icons. A solid strip of the page's
+          colour, the status bar's height, sits over it. */}
+      <View testID="venue-status-bar" pointerEvents="none" style={[styles.statusBar, { height: insets.top }]} />
+
       {tab === 'book' ? <ContinueBar bookable={data.bookable} book={book} /> : null}
     </View>
   );
@@ -230,6 +235,7 @@ function VenuePageSkeleton() {
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.canvas },
   padded: { padding: space.lg },
   skeleton: { gap: space.lg },
   // Room under the last card for the Continue bar's shadow side.

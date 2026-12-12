@@ -251,6 +251,20 @@ describe('R7b: Your credit here', () => {
   it('no credit yet: €0.00', async () => {
     await renderHome(home({ credit: { availableCents: 0, canAdd: true, onAdd: jest.fn() } }));
     expect(screen.getByTestId('venue-credit-amount')).toHaveTextContent('€0.00');
+    // Bug hunt 1a, bug 31: read as the money, never «0 λεπτά» ("0 minutes").
+    expect(screen.getByLabelText('Your credit here, €0.00')).toBeTruthy();
+  });
+
+  it('in Greek, the screen reader says «Η πίστωσή σου εδώ, 0,00 €»', async () => {
+    const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+    await i18n.changeLanguage('el');
+    try {
+      await renderHome(home({ credit: { availableCents: 0, canAdd: true, onAdd: jest.fn() } }));
+      expect(screen.getByLabelText(/^Η πίστωσή σου εδώ, 0,00\s€$/)).toBeTruthy();
+      expect(screen.queryByLabelText(/λεπτ/)).toBeNull();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('a venue that doesn’t sell credit: the credit, no Add credit', async () => {

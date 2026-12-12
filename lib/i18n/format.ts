@@ -43,9 +43,25 @@ export function dateFormat(requested: Intl.DateTimeFormatOptions): Intl.DateTime
   return format;
 }
 
-/** `date.toLocaleDateString('en-GB', options)`, in the app's language. */
+/** Greek's acute accent (tonos), as Unicode decomposes it. */
+const TONOS = /\u0301/g;
+
+/** A Greek weekday without its accent: «Σάβ» → «Σαβ», «Πέμ» → «Πεμ», as the
+ *  calendar's «Σα», «Πε» (bug hunt 1a, bug 32). A dialytika stays. */
+export function plainGreekWeekday(weekday: string): string {
+  return weekday.normalize('NFD').replace(TONOS, '').normalize('NFC');
+}
+
+/** `date.toLocaleDateString('en-GB', options)`, in the app's language. In
+ *  Greek a short weekday has no accent, so every screen writes it as the
+ *  calendar does (bug 32); full names («Σάββατο») and English are untouched. */
 export function formatDate(date: Date, options: Intl.DateTimeFormatOptions): string {
-  return dateFormat(options).format(date);
+  const format = dateFormat(options);
+  if (options.weekday !== 'short' || appLocale() !== 'el-GR' || typeof format.formatToParts !== 'function') return format.format(date);
+  return format
+    .formatToParts(date)
+    .map((part) => (part.type === 'weekday' ? plainGreekWeekday(part.value) : part.value))
+    .join('');
 }
 
 /**

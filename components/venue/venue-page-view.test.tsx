@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 
 import { loadWithFile } from '@/components/ui/test-utils';
@@ -200,6 +201,17 @@ describe('VenuePageView: the frame', () => {
     expect(screen.getByText('Could not load this venue.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(p.onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  // Bug hunt 1a, bug 25: the page scrolled under the status bar.
+  it('a solid strip of the page colour covers the status bar, over the scrolling page', async () => {
+    const { lightPalette } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    await render(<VenuePageView {...props(ready(full))} />);
+    const strip = StyleSheet.flatten(screen.getByTestId('venue-status-bar').props.style);
+    expect(strip).toMatchObject({ position: 'absolute', top: 0, height: 47, backgroundColor: lightPalette.canvas });
+    // Drawn after the page, so it stays on top of it.
+    const kids = screen.getByTestId('venue-status-bar').parent!.children;
+    expect(kids.indexOf(screen.getByTestId('venue-status-bar'))).toBeGreaterThan(kids.indexOf(screen.getByTestId('venue-page')));
   });
 
   it('no photos: a placeholder with the initials and Back over it; Share in the hero', async () => {
@@ -415,6 +427,10 @@ describe('VenuePageView: Book', () => {
 
     await render(<VenuePageView {...base} book={{ ...base.book, selection: { ...selection, start: '20:00' }, pitches, onLaRouleta, laRouleta: rouletaOk }} />);
     expect(screen.getByText('4 teams, 2 pitches, 2 hours')).toBeTruthy();
+    // Bug hunt 1a, bug 7: right under the times, above the pitch list.
+    const order = screen.toJSON() ? JSON.stringify(screen.toJSON()) : '';
+    expect(order.indexOf('venue-la-rouleta')).toBeGreaterThan(order.indexOf('venue-time-2000'));
+    expect(order.indexOf('venue-la-rouleta')).toBeLessThan(order.indexOf('venue-book-pitch-1'));
     await fireEvent.press(screen.getByTestId('venue-la-rouleta'));
     expect(onLaRouleta).toHaveBeenCalled();
 

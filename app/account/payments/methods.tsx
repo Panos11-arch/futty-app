@@ -15,6 +15,7 @@ import { controlSize, radius, space } from '@/constants/futty-theme';
 import { useLoad } from '@/lib/booking-search';
 import { t as translate, useTranslation } from '@/lib/i18n';
 import { createSetupIntent } from '@/lib/payments';
+import { defaultBillingDetails } from '@/lib/wallet-pay';
 import { cardExpiry, cardSpoken, cardTitle, fetchSavedCards, type SavedCard } from '@/lib/saved-cards';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useReloadOnReturn } from '@/lib/use-owed';
@@ -55,6 +56,8 @@ export default function PaymentMethodsScreen() {
         merchantDisplayName: 'Futty',
         applePayEnabled: true,
         googlePayEnabled: true,
+        // Bug 18: the card form's country starts as Cyprus.
+        defaultBillingDetails,
       });
       if (initError) {
         setSheetError(initError.message);

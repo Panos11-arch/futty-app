@@ -185,6 +185,16 @@ export function VenueBookTab({ book, allowsSixOnFive }: { book: VenueBookProps; 
         <Times book={book} now={now} retry={retry} />
       </View>
 
+      {/* Bug hunt 1a, bug 7 (Panos): right under the times, not under the
+          pitch list, so it shows without scrolling. */}
+      {selection.start &&
+      selection.format &&
+      book.onLaRouleta &&
+      book.laRouleta?.status === 'ready' &&
+      laRouletaPossible(book.laRouleta.data) ? (
+        <LaRouletaRow onPress={book.onLaRouleta} />
+      ) : null}
+
       {selection.start ? (
         <View style={styles.section}>
           <SectionHeader title={t('venuePage.book.pitch')} />
@@ -210,14 +220,6 @@ export function VenueBookTab({ book, allowsSixOnFive }: { book: VenueBookProps; 
             ))
           )}
         </View>
-      ) : null}
-
-      {selection.start &&
-      selection.format &&
-      book.onLaRouleta &&
-      book.laRouleta?.status === 'ready' &&
-      laRouletaPossible(book.laRouleta.data) ? (
-        <LaRouletaRow onPress={book.onLaRouleta} />
       ) : null}
 
       {/* The forecast for the chosen time (P11; restyled in S17). */}

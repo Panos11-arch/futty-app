@@ -23,6 +23,7 @@ export function IfYouPayNow({
   now,
   back = 'money',
   feePerPlayer = false,
+  freeMinutes,
   title,
   testID = 'if-you-pay-now',
 }: {
@@ -31,6 +32,8 @@ export function IfYouPayNow({
   now: Date;
   back?: BackLines;
   feePerPlayer?: boolean;
+  /** Bug 8: before paying, the rule's free minutes (see cancelTimeline). */
+  freeMinutes?: number;
   title?: string;
   testID?: string;
 }) {
@@ -39,7 +42,7 @@ export function IfYouPayNow({
     <CancelTimeline
       testID={testID}
       title={title ?? tr('cancel.ifYouPayNow')}
-      rows={cancelTimeline(moments, kickoffAt, now, { back, feePerPlayer })}
+      rows={cancelTimeline(moments, kickoffAt, now, { back, feePerPlayer, freeMinutes })}
     />
   );
 }

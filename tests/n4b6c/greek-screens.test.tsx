@@ -265,8 +265,8 @@ describe('Closures', () => {
   it.each(CASES)('%s, %s: the closures and the add sheet', async (scheme, _l, slider, phone) => {
     await show(<ClosuresView venueId="v1" />, scheme, slider, phone);
     await settle();
-    expectGreek(['Κλειστές ημέρες', 'Προσθήκη κλειστών ημερών', 'Πέμ 24 Δεκ 2026 – Σάβ 26 Δεκ 2026']);
-    expect(screen.getByLabelText('Αφαίρεση: Πέμ 24 Δεκ 2026 – Σάβ 26 Δεκ 2026')).toBeTruthy();
+    expectGreek(['Κλειστές ημέρες', 'Προσθήκη κλειστών ημερών', 'Πεμ 24 Δεκ 2026 – Σαβ 26 Δεκ 2026']);
+    expect(screen.getByLabelText('Αφαίρεση: Πεμ 24 Δεκ 2026 – Σαβ 26 Δεκ 2026')).toBeTruthy();
     await fireEvent.press(screen.getByText('Προσθήκη κλειστών ημερών'));
     expectGreek(['Πρώτη μέρα', 'Τελευταία μέρα', 'Προαιρετικό, για το προσωπικό σου.']);
     expect(screen.getByLabelText('Αιτία')).toBeTruthy();

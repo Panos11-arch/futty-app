@@ -25,7 +25,6 @@ import type { Coordinates } from '@/lib/venue-location';
 import type { GameWeather } from '@/lib/weather';
 import { formatScore } from '@/lib/match/score-format';
 import { formatEuros } from '@/lib/money/format';
-import { spokenEuros } from '@/lib/payments-activity';
 import type { VenueHighlights, VenueResult } from '@/lib/venue-highlights';
 import { offerWhen, openingHours, type VenuePageData } from '@/lib/venue-page';
 
@@ -91,7 +90,9 @@ export function VenueHomeTab({
             <View
               style={styles.creditInfo}
               accessible
-              accessibilityLabel={t('venuePage.home.creditLabel', { amount: spokenEuros(credit.availableCents) })}>
+              // Bug hunt 1a, bug 31: the amount as shown («0,00 €»), which the
+              // screen reader reads as money; spoken words said «0 λεπτά».
+              accessibilityLabel={t('venuePage.home.creditLabel', { amount: formatEuros(credit.availableCents) })}>
               <IconCircle icon="creditcard.fill" />
               <Text variant="headline" tabular testID="venue-credit-amount">
                 {formatEuros(credit.availableCents)}

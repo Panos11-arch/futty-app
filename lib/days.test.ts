@@ -287,10 +287,10 @@ describe('day labels on a Greek phone', () => {
   it.each(['America/New_York', 'Asia/Tokyo'])('phone on %s: Greek names of the Cyprus day', (zone) => {
     onPhoneIn(zone);
     const date = dateKeyToDate('2026-12-05');
-    expect(weekdayLabel(date)).toBe('Σάβ');
+    expect(weekdayLabel(date)).toBe('Σαβ');
     expect(dayNumberLabel(date)).toBe('5');
     expect(monthLabel(date)).toBe('Δεκ');
-    expect(dayLabel(date, new Date('2026-01-01T12:00:00Z'))).toBe('Σάβ 5 Δεκ');
+    expect(dayLabel(date, new Date('2026-01-01T12:00:00Z'))).toBe('Σαβ 5 Δεκ');
   });
 
   it('"Σήμερα" at 00:30 in Cyprus, while a London phone is still on the day before', () => {

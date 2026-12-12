@@ -76,7 +76,7 @@ begin
   assert (d ->> 'is_booker')::boolean, 'the booker';
   assert jsonb_array_length(d -> 'roster') = 3, 'three players';
   assert (select array_agg(e ->> 'state' order by o) from jsonb_array_elements(d -> 'roster') with ordinality t (e, o))
-         = array['in_app', 'cash', 'unpaid'], format('paid states, got %s', d -> 'roster');
+         = array['card_held', 'cash', 'unpaid'], format('paid states (the booker''s card only held: bug 4), got %s', d -> 'roster');
   assert d -> 'roster' -> 0 ->> 'name' = 'Booker Name', 'names from profiles';
   assert (d -> 'roster' -> 1 ->> 'amount_cents')::int = 45 and (d -> 'roster' -> 1 ->> 'cash_cents')::int = 600,
     'the booker sees the cash player''s 45 by card and 600 in cash';
@@ -93,7 +93,7 @@ begin
   d := public.booking_detail(v_booking.id);
   assert not (d ->> 'is_booker')::boolean, 'not the booker';
   assert (select array_agg(e ->> 'state' order by o) from jsonb_array_elements(d -> 'roster') with ordinality t (e, o))
-         = array['in_app', 'cash', 'unpaid'], 'the same paid states';
+         = array['card_held', 'cash', 'unpaid'], 'the same paid states';
   assert d -> 'roster' -> 0 -> 'amount_cents' = 'null'::jsonb and d -> 'roster' -> 1 -> 'amount_cents' = 'null'::jsonb,
     'other players'' amounts are hidden';
   assert (d -> 'roster' -> 2 ->> 'amount_cents')::int = 645 and (d -> 'roster' -> 2 ->> 'is_me')::boolean, 'their own is shown';

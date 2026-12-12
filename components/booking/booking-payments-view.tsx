@@ -66,6 +66,9 @@ export function BookingPaymentsView({ state, onRetry, onReceipt, onOpenBooking, 
     );
   }
   const p = state.data;
+  // Bug 4: nothing taken yet, only held (the free hour): lead with the held
+  // amount, not "Total paid 0,00 €" (the server's held_cents and total).
+  const onlyHeld = p.total_paid_cents === 0 && p.held_cents > 0;
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} testID="booking-payments">
       <Hero payments={p} />
@@ -77,16 +80,24 @@ export function BookingPaymentsView({ state, onRetry, onReceipt, onOpenBooking, 
         <View
           style={styles.totalRow}
           accessible
-          accessibilityLabel={t('payments.bookingPayments.totalPaidLabel', { amount: spokenEuros(p.total_paid_cents) })}
+          accessibilityLabel={
+            onlyHeld
+              ? t('payments.bookingPayments.heldTotalLabel', { amount: spokenEuros(p.held_cents) })
+              : t('payments.bookingPayments.totalPaidLabel', { amount: spokenEuros(p.total_paid_cents) })
+          }
           testID="booking-payments-total">
           <Text variant="headline" style={styles.grow}>
-            {t('payments.bookingPayments.totalPaid')}
+            {onlyHeld ? t('payments.bookingPayments.heldTotal') : t('payments.bookingPayments.totalPaid')}
           </Text>
           <Text variant="title" tabular>
-            {formatEuros(p.total_paid_cents)}
+            {formatEuros(onlyHeld ? p.held_cents : p.total_paid_cents)}
           </Text>
         </View>
-        {p.held_cents > 0 ? (
+        {onlyHeld ? (
+          <Text testID="booking-payments-held" variant="callout" tone="inkMuted">
+            {t('payments.bookingPayments.nothingTaken')}
+          </Text>
+        ) : p.held_cents > 0 ? (
           <Text
             testID="booking-payments-held"
             variant="callout"

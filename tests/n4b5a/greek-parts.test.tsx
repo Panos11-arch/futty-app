@@ -229,7 +229,7 @@ describe.each(CASES)('match parts in Greek, %s, %s', (scheme, _label, slider, ph
     };
     await show(<CheckScoreCard score={score} onAnswered={jest.fn()} now={Date.parse('2026-11-26T15:00:00.000Z')} />, scheme, slider, phone);
     expectGreek(['Έλεγξε το σκορ', 'Αποδοχή', 'Απόρριψη', 'Απομένουν 5 ώρες. Αν δεν απαντήσεις, μετράει ως αποδοχή.']);
-    await show(<VoteMotmCard matchId="m1" line="Bibs - Non-bibs · Σάβ 14 Νοε · 19:00" testID="vote" />, scheme, slider, phone);
+    await show(<VoteMotmCard matchId="m1" line="Bibs - Non-bibs · Σαβ 14 Νοε · 19:00" testID="vote" />, scheme, slider, phone);
     expectGreek(['Ψήφισε το αστέρι του αγώνα', 'Ψήφισε']);
     await show(
       <LogScoreCard match={{ matchId: 'm1', state: 'mismatch', labelA: LONG_A, labelB: LONG_B, kickoffAt: '2026-11-25T18:00:00.000Z' } as never} />,
@@ -250,7 +250,7 @@ describe.each(CASES)('match parts in Greek, %s, %s', (scheme, _label, slider, ph
     // The last two words stay together: «Χωρίς σαλιάρες» never leaves one word alone.
     expect(teams.props.children).toBe('Σαλιάρες - Χωρίς\u00a0σαλιάρες');
     expect(flatStyle(screen.getByTestId('log-score-card-row-m2')).flexDirection).toBe(large ? 'column' : 'row');
-    await show(<VoteMotmCard matchId="m2" line="Σαλιάρες - Χωρίς σαλιάρες · Σάβ 14 Νοε · 19:00" testID="vote" />, scheme, slider, phone);
+    await show(<VoteMotmCard matchId="m2" line="Σαλιάρες - Χωρίς σαλιάρες · Σαβ 14 Νοε · 19:00" testID="vote" />, scheme, slider, phone);
     expect(screen.getByTestId('vote-line').props.numberOfLines ?? 0).toBe(0);
     expect(flatStyle(screen.getByTestId('vote-row')).flexDirection).toBe(large ? 'column' : 'row');
   });

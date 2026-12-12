@@ -13,8 +13,9 @@
 import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { cyprusDateKey } from '@/lib/days';
 import { t } from '@/lib/i18n';
-import { formatDate, relativeDayLabel } from '@/lib/i18n/format';
+import { formatDate, relativeDayLabel, tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
+import { minutesWords } from '@/lib/rules';
 
 /** What the server returns for a player's moments (the fields this needs). */
 export type MomentsData = {
@@ -59,6 +60,25 @@ export function durationWords(ms: number): string {
   return restHours ? t('cancel.duration.daysHours', { d: days, h: restHours }) : t('cancel.duration.days', { d: days });
 }
 
+/** Bug hunt 1a, bug 32: the time left in words, with the verb agreeing:
+ *  "1 hour left" / «απομένει 1 ώρα», "2 hours left" / «απομένουν 2 ώρες»,
+ *  «απομένουν 1 ώρα 30 λεπτά». Rounded up to the minute, as durationWords. */
+export function leftLabel(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / MINUTE));
+  const days = Math.floor(minutes / (24 * 60));
+  const hours = Math.floor((minutes % (24 * 60)) / 60);
+  const rest = minutes % 60;
+  // Days and hours once it's a day or more away, as durationWords.
+  const parts: [string, number][] =
+    days > 0
+      ? [['cancel.days', days], ['cancel.hours', hours]]
+      : [['cancel.hours', hours], ['cancel.minutes', rest]];
+  const shown = parts.filter(([, n]) => n > 0);
+  const time = shown.map(([key, n]) => tCount(key, n)).join(' ');
+  // One unit of one: singular; anything else reads as plural.
+  return tCount('cancel.left', shown.length === 1 ? shown[0][1] : 2, { time });
+}
+
 /** "18:42" today in Cyprus; "Tomorrow, 06:00"; "Sat 12 Dec, 06:00" later. */
 export function momentLabel(iso: string, now: Date): string {
   const at = new Date(iso);
@@ -88,7 +108,20 @@ export function cancelTimeline(
   m: MomentsData,
   kickoffAt: string,
   now: Date,
-  { back = 'money', feePerPlayer = false }: { back?: BackLines; feePerPlayer?: boolean } = {},
+  {
+    back = 'money',
+    feePerPlayer = false,
+    freeMinutes,
+  }: {
+    back?: BackLines;
+    feePerPlayer?: boolean;
+    /** Bug 8: before paying (checkout), the free time is counted from the
+     *  payment, not from when the quote was made: the rule's minutes
+     *  (app_rules, the quote's cancellation terms) instead of a clock time
+     *  that would drift. Not when the free time runs to the cutoff, a fixed
+     *  time. */
+    freeMinutes?: number;
+  } = {},
 ): TimelineRow[] {
   const nowMs = now.getTime();
   const feeEnds = Date.parse(m.fee_until);
@@ -99,12 +132,15 @@ export function cancelTimeline(
 
   const rows: TimelineRow[] = [];
   if (inFree && m.free_until) {
+    const fromPayment = freeMinutes !== undefined && freeMinutes > 0 && freeEnds! < feeEnds;
     rows.push({
       key: 'free',
-      title: t('cancel.freeUntil', { time: momentLabel(m.free_until, now) }),
+      title: fromPayment
+        ? t('cancel.freeFor', { time: minutesWords(freeMinutes) })
+        : t('cancel.freeUntil', { time: momentLabel(m.free_until, now) }),
       details: [],
       current: true,
-      left: t('cancel.left', { time: durationWords(freeEnds! - nowMs) }),
+      left: fromPayment ? null : leftLabel(freeEnds! - nowMs),
     });
   }
   if (feeWindow && nowMs <= feeEnds) {
@@ -116,7 +152,7 @@ export function cancelTimeline(
       }),
       details: backDetails(m, back),
       current: inFee,
-      left: inFee ? t('cancel.left', { time: durationWords(feeEnds - nowMs) }) : null,
+      left: inFee ? leftLabel(feeEnds - nowMs) : null,
     });
   }
   rows.push({
