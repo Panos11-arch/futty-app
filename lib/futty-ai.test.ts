@@ -6,6 +6,7 @@ import {
   chatDateLabel,
   fetchAiChat,
   fetchAiChats,
+  futtyAiHref,
   photoUrls,
   quickReplies,
   sendAiMessage,
@@ -83,6 +84,20 @@ describe('the server calls', () => {
     mockInvoke.mockResolvedValue({ data: { chat_id: 'c1', messages: [] }, error: null });
     expect(await sendAiMessage({ chatId: null, text: 'Hi', photos: ['abc'] })).toEqual({ chat_id: 'c1', messages: [] });
     expect(mockInvoke).toHaveBeenCalledWith('futty-ai-chat', { body: { chat_id: null, text: 'Hi', photos: ['abc'] } });
+  });
+
+  // Bug hunt 11–12 December, bug 13: from a venue, the venue id goes too; the server reads its rules.
+  it('send: the venue the chat was opened from goes with it', async () => {
+    mockInvoke.mockResolvedValue({ data: { chat_id: 'c1', messages: [] }, error: null });
+    await sendAiMessage({ chatId: null, text: 'Can I cancel?', photos: [], venueId: 'v1' });
+    expect(mockInvoke).toHaveBeenCalledWith('futty-ai-chat', {
+      body: { chat_id: null, text: 'Can I cancel?', photos: [], venue_id: 'v1' },
+    });
+  });
+
+  it('a chat opened from a venue carries the venue in its link; otherwise not', () => {
+    expect(futtyAiHref('new', 'v1')).toEqual({ pathname: '/futty-ai/[id]', params: { id: 'new', venueId: 'v1' } });
+    expect(futtyAiHref('new')).toEqual({ pathname: '/futty-ai/[id]', params: { id: 'new' } });
   });
 
   it("send: the server's refusal comes back as one line", async () => {

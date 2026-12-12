@@ -124,6 +124,13 @@ describe('the venue page screen', () => {
     expect(mockScreenOptions).toHaveBeenLastCalledWith(expect.objectContaining({ headerShown: false }));
   });
 
+  // Bug hunt 11–12 December, bug 13: Tina opened from a venue knows its cancellation rules.
+  it('Ask Tina opens a new chat with this venue', async () => {
+    await render(<VenueScreen />);
+    await act(async () => view().onHelp?.());
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/futty-ai/[id]', params: { id: 'new', venueId: 'v1' } });
+  });
+
   it('from Book a pitch: opens on Book, with the time chosen there', async () => {
     mockParams = { id: 'v1', day: '2026-11-27', start: '20:00', end: '21:30' };
     await render(<VenueScreen />);

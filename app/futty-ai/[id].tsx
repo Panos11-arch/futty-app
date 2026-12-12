@@ -56,8 +56,9 @@ function toChatMessages(messages: AiMessage[]): ChatMessage[] {
 export default function FuttyAiChatScreen() {
   const styles = useStyles();
   const { t } = useTranslation();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const ai = useAiChat(id ?? NEW_CHAT);
+  const { id, venueId } = useLocalSearchParams<{ id: string; venueId?: string }>();
+  // Opened from a venue page: Tina knows that venue's cancellation rules (bug hunt bug 13).
+  const ai = useAiChat(id ?? NEW_CHAT, undefined, venueId ?? null);
   const [attachments, setAttachments] = useState<PickedPhoto[]>([]);
   const [attachOpen, setAttachOpen] = useState(false);
   const [attachError, setAttachError] = useState<string | null>(null);
@@ -114,6 +115,8 @@ export default function FuttyAiChatScreen() {
       <StatusBar style="light" />
       <ChatView
         safeTop={false}
+        // Bug hunt bug 12: to the end when the player sends and when Tina answers.
+        followNewest
         header={<AiChatHeader started={startedAt ? startedLabel(startedAt) : null} onBack={() => router.back()} />}
         messages={messages ? toChatMessages(messages) : null}
         loadError={ai.loadError}

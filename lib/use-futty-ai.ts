@@ -62,7 +62,7 @@ export function useAiChats() {
 type Outgoing = { clientId: string; text: string; photos: PickedPhoto[] };
 
 /** One chat ("new" until its first message), its photos' links, sending and retrying. */
-export function useAiChat(routeId: string, onSaved?: (chatId: string) => void) {
+export function useAiChat(routeId: string, onSaved?: (chatId: string) => void, venueId?: string | null) {
   const [chatId, setChatId] = useState<string | null>(routeId === NEW_CHAT ? null : routeId);
   const [chat, setChat] = useState<AiChat | null>(null);
   const [messages, setMessages] = useState<AiMessage[] | null>(routeId === NEW_CHAT ? [] : null);
@@ -106,7 +106,12 @@ export function useAiChat(routeId: string, onSaved?: (chatId: string) => void) {
       setBusy(true);
       setSendError(null);
       try {
-        const result = await sendAiMessage({ chatId, text: out.text, photos: out.photos.map((p) => p.base64) });
+        const result = await sendAiMessage({
+          chatId,
+          text: out.text,
+          photos: out.photos.map((p) => p.base64),
+          ...(venueId ? { venueId } : {}),
+        });
         failed.current = null;
         // Just-sent photos show from the phone until their links load.
         const sentPhotos = result.messages.find((m) => m.role === 'user')?.photo_paths ?? [];
@@ -132,7 +137,7 @@ export function useAiChat(routeId: string, onSaved?: (chatId: string) => void) {
         setBusy(false);
       }
     },
-    [chatId, onSaved]
+    [chatId, onSaved, venueId]
   );
 
   /** Sends a message and its photos; mine shows at once. */

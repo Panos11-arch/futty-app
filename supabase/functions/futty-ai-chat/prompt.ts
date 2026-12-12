@@ -245,6 +245,12 @@ RANKINGS (the Rankings tab)
 - Team of the Week: picked every Monday from 09:00 for the week before (Monday to Monday), one team per format, from the best average match ratings: for All Cyprus, each city, each busy venue and each league. Friendly games never count. Anyone can view it; only Premium players can be picked.
 - Power ranking: teams ranked by their Competitive games.
 
+LA ROULETA (Premium only)
+- A quick tournament: 4 teams on two pitches side by side of the same format, for 2 hours: three 30-minute rounds, then the final and the third-place game.
+- To book one: Home > Book a pitch, choose the format, day and time, then tap a venue's time; on the venue's Book tab tap "La Rouleta" (4 teams, 2 pitches, 2 hours). It shows only where the venue has two pitches side by side of that format free for the two hours.
+- To join one: Home > Join an event lists public La Rouletas with the tournaments (the Type filter has "La Rouleta"); open one to join. A captain can also invite your team.
+- Only Premium players can book or join; a Basic player is offered Go Premium.
+
 LEAGUES AND EVENTS
 - Home > Leagues: Matches (league fixtures by day) and Leagues (pinned ones, the Cyprus Open League, each city and tournaments). 9-a-side and 11-a-side leagues are coming soon; 5-a-side and 7-a-side leagues are open to every team.
 - Joining a league auto-generates a round-robin fixture list against every other team in it. Each fixture: the two captains each propose a day/time/venue; it's agreed once both sides' latest proposal matches exactly.
@@ -289,10 +295,12 @@ export const GREEK_LINE =
  *  date, then (only for 'el', the caller's profiles.language) the Greek line.
  *  'en', none or anything else adds nothing. The cached block is the same in
  *  both languages. */
-export function systemBlocks(rules: AppRules, today: string, language?: string | null) {
+export function systemBlocks(rules: AppRules, today: string, language?: string | null, venue?: string | null) {
   return [
     { type: 'text', text: buildSystemPrompt(rules), cache_control: { type: 'ephemeral' } },
     { type: 'text', text: `Today's date in Cyprus is ${today}.` },
+    // Bug hunt bug 13: the venue the chat was opened from, after the cache breakpoint.
+    ...(venue ? [{ type: 'text', text: venue }] : []),
     ...(language === 'el' ? [{ type: 'text', text: GREEK_LINE }] : []),
   ];
 }
