@@ -24,6 +24,7 @@ const mockSetSession = jest.fn();
 const mockSignOut = jest.fn();
 const mockSignUp = jest.fn();
 const mockRefreshSession = jest.fn();
+const mockGetUser = jest.fn();
 let mockSession: { user: { id: string }; expires_at?: number } | null = null;
 let mockAuthListener: ((event: string, session: unknown) => void) | null = null;
 jest.mock('@/lib/supabase', () => ({
@@ -31,6 +32,7 @@ jest.mock('@/lib/supabase', () => ({
     auth: {
       getSession: () => Promise.resolve({ data: { session: mockSession }, error: null }),
       refreshSession: () => mockRefreshSession(),
+      getUser: () => mockGetUser(),
       onAuthStateChange: (listener: (event: string, session: unknown) => void) => {
         mockAuthListener = listener;
         return { data: { subscription: { unsubscribe: jest.fn() } } };
@@ -346,6 +348,144 @@ describe('a session that cannot be refreshed', () => {
     await act(async () => {});
     expect(mockRefreshSession).not.toHaveBeenCalled();
     expect(screen.getByText('connection: online')).toBeTruthy();
+  });
+});
+
+describe('a data fetch that fails for want of a connection (re-check 12 December)', () => {
+  function Health() {
+    auth = useAuth();
+    return (
+      <>
+        <Text>{`connection: ${auth.connection}`}</Text>
+        <Text>{`reconnects: ${auth.reconnects}`}</Text>
+      </>
+    );
+  }
+  const realFetch = globalThis.fetch;
+  const mockFetch = jest.fn<Promise<Response>, Parameters<typeof fetch>>();
+  const ok = { ok: true, status: 200 } as Response;
+  const noConnection = () => new TypeError('Network request failed');
+
+  async function renderSignedIn() {
+    // Fresh, so the session check itself never goes to the network.
+    mockSession = { user: { id: 'u1' }, expires_at: Date.now() / 1000 + 3600 };
+    await render(
+      <AuthProvider>
+        <Health />
+      </AuthProvider>
+    );
+    await act(async () => {});
+  }
+  /** A screen's fetch, through whatever fetch the app has now. */
+  async function screenFetch() {
+    await act(async () => {
+      await globalThis.fetch('https://project.supabase.co/rest/v1/bookings').catch(() => {});
+    });
+  }
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockFetch.mockReset();
+    mockGetUser.mockReset();
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+  });
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+    jest.useRealTimers();
+  });
+
+  it('says offline, stays signed in, and when the connection is back counts a reconnect for screens to reload', async () => {
+    await renderSignedIn();
+    mockFetch.mockRejectedValue(noConnection());
+    await screenFetch();
+    expect(screen.getByText('connection: offline')).toBeTruthy();
+    expect(mockSignOut).not.toHaveBeenCalled();
+
+    // Still no connection at the first try: stays offline and tries again.
+    mockGetUser.mockResolvedValue({ data: { user: null }, error: new AuthRetryableFetchError('Failed to fetch', 0) });
+    await act(async () => {
+      jest.advanceTimersByTime(OFFLINE_RETRY_MS);
+    });
+    expect(screen.getByText('connection: offline')).toBeTruthy();
+    expect(screen.getByText('reconnects: 0')).toBeTruthy();
+
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
+    await act(async () => {
+      jest.advanceTimersByTime(OFFLINE_RETRY_MS);
+    });
+    expect(screen.getByText('connection: online')).toBeTruthy();
+    expect(screen.getByText('reconnects: 1')).toBeTruthy();
+    expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
+  it('never signs out because of it, even when the server answers the check with an error', async () => {
+    await renderSignedIn();
+    mockFetch.mockRejectedValue(noConnection());
+    await screenFetch();
+
+    mockGetUser.mockResolvedValue({ data: { user: null }, error: new AuthApiError('JWT expired', 401, 'bad_jwt') });
+    await act(async () => {
+      jest.advanceTimersByTime(OFFLINE_RETRY_MS);
+    });
+    // The server answered, so the connection is back; the session itself is
+    // still only the session check's business.
+    expect(screen.getByText('connection: online')).toBeTruthy();
+    expect(screen.getByText('reconnects: 1')).toBeTruthy();
+    expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
+  it('a fetch that gets through while offline brings the app back at once', async () => {
+    await renderSignedIn();
+    mockFetch.mockRejectedValueOnce(noConnection());
+    await screenFetch();
+    expect(screen.getByText('connection: offline')).toBeTruthy();
+
+    mockFetch.mockResolvedValue(ok);
+    await screenFetch();
+    expect(screen.getByText('connection: online')).toBeTruthy();
+    expect(screen.getByText('reconnects: 1')).toBeTruthy();
+    // A second good fetch is not another reconnect.
+    await screenFetch();
+    expect(screen.getByText('reconnects: 1')).toBeTruthy();
+  });
+
+  it('passes the response and the error through untouched', async () => {
+    await renderSignedIn();
+    mockFetch.mockResolvedValueOnce(ok);
+    await expect(globalThis.fetch('https://x')).resolves.toBe(ok);
+    const error = noConnection();
+    mockFetch.mockRejectedValueOnce(error);
+    await act(async () => {
+      await expect(globalThis.fetch('https://x')).rejects.toBe(error);
+    });
+  });
+
+  it('an aborted fetch or an HTTP error is not being offline', async () => {
+    await renderSignedIn();
+    const aborted = new Error('Aborted');
+    aborted.name = 'AbortError';
+    mockFetch.mockRejectedValueOnce(aborted);
+    await screenFetch();
+    mockFetch.mockResolvedValueOnce({ ok: false, status: 500 } as Response);
+    await screenFetch();
+    expect(screen.getByText('connection: online')).toBeTruthy();
+    expect(screen.getByText('reconnects: 0')).toBeTruthy();
+  });
+
+  it('nobody signed in: fetch is left alone; signing out puts it back', async () => {
+    mockSession = null;
+    await render(
+      <AuthProvider>
+        <Health />
+      </AuthProvider>
+    );
+    await act(async () => {});
+    expect(globalThis.fetch).toBe(mockFetch);
+
+    await renderSignedIn();
+    expect(globalThis.fetch).not.toBe(mockFetch);
+    await act(async () => mockAuthListener?.('SIGNED_OUT', null));
+    expect(globalThis.fetch).toBe(mockFetch);
   });
 });
 

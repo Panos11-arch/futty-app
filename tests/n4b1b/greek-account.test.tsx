@@ -92,7 +92,8 @@ describe('the Account menu', () => {
     await show(<AccountMenuScreen />, scheme, slider, phoneScale);
     await act(async () => {});
     const rows = [
-      'Οι κρατήσεις μου',
+      // N11 (re-check 12 December): the same words as the screen's title.
+      'Οι κρατήσεις σου',
       'Πληρωμές',
       'Μηνύματα',
       'Αποθηκευμένες αναζητήσεις',

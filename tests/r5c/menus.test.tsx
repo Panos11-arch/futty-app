@@ -98,11 +98,13 @@ describe('Account (image 23)', () => {
   it.each(['light', 'dark'] as const)('%s: the circles in front follow image 23', async (scheme) => {
     await show(<AccountMenuScreen />, scheme, 1, 1);
     const p = palette(scheme);
-    for (const id of ['account-my-bookings', 'account-payments', 'account-messages', 'account-settings', 'account-help'])
+    // Re-check 12 December, bug 33: Play and Futty Games use the same night
+    // circles as the rows above, not grey ones.
+    for (const id of ['account-my-bookings', 'account-payments', 'account-messages', 'account-settings', 'account-help', 'tab-play', 'account-futty-games'])
       expect(bg(`${id}-circle`)).toBe(p.night);
     expect(bg('account-venue-dashboard-circle')).toBe(p.night);
     expect(bg('account-premium-circle')).toBe(p.greenSoft);
-    for (const id of ['tab-play', 'account-futty-games', 'account-streak', 'account-rate-futty'])
+    for (const id of ['account-streak', 'account-rate-futty'])
       expect(bg(`${id}-circle`)).toBe(p.fill);
     expect(bg('account-log-out-circle')).toBe(p.dangerLight);
     expect(corner('account-my-bookings-chevron')).toBe(radius.pill);
