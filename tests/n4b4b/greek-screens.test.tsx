@@ -236,9 +236,10 @@ describe.each(CASES)('The booking detail in Greek, %s, %s', (scheme, _label, sli
 
   it('the cancel sheet with the server’s quote', async () => {
     await show(<BookingDetailView {...detailProps(bookerDetail())} />, scheme, slider, phoneScale);
-    expectGreek('Ακύρωση θέσης', 'Ακύρωση ομάδας');
+    // Bug hunt 1a, bug 9: the booker's own whole-pitch booking is "Cancel booking".
+    expectGreek('Ακύρωση θέσης', 'Ακύρωση κράτησης');
     await fireEvent.press(screen.getByTestId('booking-detail-cancel-whole-team'));
-    expect(await screen.findByText('Ακύρωση για όλη την ομάδα;')).toBeTruthy();
+    expect(await screen.findByText('Ακύρωση της κράτησης;')).toBeTruthy();
     expectGreek('Να μείνει η κράτηση', 'Η κράτηση ακυρώνεται και το γήπεδο ελευθερώνεται.');
     expect(screen.getByText(/^Η ακύρωση για όλη την ομάδα κοστίζει 6,00/)).toBeTruthy();
     expect(englishLeft(NAMES)).toEqual([]);

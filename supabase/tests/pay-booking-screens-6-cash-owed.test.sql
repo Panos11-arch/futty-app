@@ -36,6 +36,14 @@ begin
                              'venue_players', '[]'::jsonb,
                              -- B3: bookings made before Booking v2 have no 'v2'.
                              'v2', null);
+  -- Bug 4 (20261212100000_pay_roster_card_held): a card share that is only
+  -- held shows on the roster as 'card_held', not 'in_app'.
+  v := v || jsonb_build_object('roster', (
+    select coalesce(jsonb_agg(case when s.gipedo_side is null and s.status = 'authorized' and r.e ->> 'state' = 'in_app'
+                                   then r.e || jsonb_build_object('state', 'card_held')
+                                   else r.e end order by r.ord), '[]'::jsonb)
+    from jsonb_array_elements(v -> 'roster') with ordinality as r(e, ord)
+    left join public.booking_payment_shares s on s.id = (r.e ->> 'share_id')::uuid));
   perform tests.act_as_postgres();
   return v;
 end;
