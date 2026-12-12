@@ -30,7 +30,7 @@ jest.mock('@/lib/use-community-feed', () => ({
 }));
 
 const empty = { message: 'Nothing yet', action: { label: 'Post', onPress: jest.fn() } };
-const list = () => withTheme(<FeedList scope="all" testID="feed" empty={empty} />);
+const list = () => withTheme(<FeedList scope="for_you" testID="feed" empty={empty} />);
 
 beforeEach(() => {
   mockReconnects = 0;
