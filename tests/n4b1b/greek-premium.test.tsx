@@ -155,18 +155,21 @@ describe('Choose your plan', () => {
     await screen.unmount();
   });
 
-  it('a store connection error keeps the store’s own message inside the Greek line', async () => {
+  // Bug hunt 11–12 December, bug 3: plain Greek, never the store's own text.
+  it('a store connection error is one plain Greek line, without the store’s own message', async () => {
     await show(<PremiumPlanScreen />, 'light', 1, 1);
     await act(async () => mockIapOptions.onError?.({ message: 'E_SERVICE' }));
-    expect(screen.getByText('Σφάλμα σύνδεσης: E_SERVICE')).toBeTruthy();
+    expect(screen.getByText('Δεν υπάρχει σύνδεση με το κατάστημα. Δοκίμασε ξανά αργότερα.')).toBeTruthy();
+    expect(screen.queryByText(/E_SERVICE/)).toBeNull();
     await screen.unmount();
   });
 
-  it('on Android: the iOS-only line in Greek', async () => {
+  it('on Android: «Το Premium έρχεται σύντομα στο Android» in Greek, and the price in the app’s money format', async () => {
     Platform.OS = 'android';
     await show(<PremiumPlanScreen />, 'light', 1, 2);
-    expect(screen.getByText('Οι αγορές γίνονται προς το παρόν μόνο σε iOS.')).toBeTruthy();
-    expectNotCut('Οι αγορές γίνονται προς το παρόν μόνο σε iOS.');
+    expect(screen.getByText('Το Premium έρχεται σύντομα στο Android')).toBeTruthy();
+    expectNotCut('Το Premium έρχεται σύντομα στο Android');
+    expect(String(screen.getByTestId('premium-price').props.children).replace(/\u00a0/g, ' ')).toMatch(/^\d+,\d{2} €\/μήνα$/);
     await screen.unmount();
   });
 });

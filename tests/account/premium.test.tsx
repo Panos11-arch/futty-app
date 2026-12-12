@@ -1,6 +1,6 @@
 import './mocks';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
@@ -17,6 +17,7 @@ let mockConnected = true;
 const mockRequestPurchase = jest.fn();
 const mockRestore = jest.fn();
 const mockFetchProducts = jest.fn();
+let mockIapOptions: { onPurchaseError?: (e: { code: string; message: string }) => void; onError?: (e: Error) => void } = {};
 
 // The logo's Premium comes from the shared read of the player's profile
 // (lib/premium-player-store.ts); the rest of these screens read useProfile.
@@ -42,14 +43,17 @@ jest.mock('expo-iap', () => ({
   initConnection: jest.fn(async () => mockConnected),
   endConnection: jest.fn(async () => true),
   fetchProducts: jest.fn(async () => mockSubscriptions),
-  useIAP: () => ({
+  useIAP: (options: typeof mockIapOptions) => {
+    mockIapOptions = options;
+    return {
     connected: mockConnected,
     subscriptions: mockSubscriptions,
     fetchProducts: mockFetchProducts,
     requestPurchase: mockRequestPurchase,
     finishTransaction: jest.fn(),
     restorePurchases: mockRestore,
-  }),
+    };
+  },
 }));
 jest.mock('@/lib/use-profile', () => ({ useProfile: () => ({ ...mockProfile, reload: jest.fn() }) }));
 // One switch for ads (app_rules.ads_live): on unless a test switches it off.
@@ -152,11 +156,35 @@ describe('Premium plan', () => {
     expect(mockRestore).toHaveBeenCalled();
   });
 
-  it('off iOS: says so, no purchase button', async () => {
+  // Bug hunt 11–12 December, bug 3: Premium on Android.
+  it('off iOS: the perks, the rules\' price, "coming soon" in place of the button, and no store at all', async () => {
     Platform.OS = 'android';
+    const iap = jest.requireMock<{ initConnection: jest.Mock; fetchProducts: jest.Mock }>('expo-iap');
     await render(<PremiumPlanScreen />);
-    expect(screen.getByText('Purchasing is available on iOS only for now.')).toBeTruthy();
+    expect(screen.getByTestId('premium-android-soon').props.children).toBe('Premium is coming to Android soon');
     expect(screen.queryByTestId('premium-action')).toBeNull();
+    expect(screen.queryByTestId('premium-restore')).toBeNull();
+    expect(screen.getByText('Play in leagues and tournaments')).toBeTruthy();
+    expect(screen.getByTestId('premium-price').props.children).toBe('€3.99/mo');
+    expect(iap.initConnection).not.toHaveBeenCalled();
+    expect(iap.fetchProducts).not.toHaveBeenCalled();
+    expect(mockFetchProducts).not.toHaveBeenCalled();
+  });
+
+  it("a purchase error shows in plain words, never the store's own text", async () => {
+    await render(<PremiumPlanScreen />);
+    await act(async () => mockIapOptions.onPurchaseError?.({ code: 'query-product', message: 'Failed to query product' }));
+    expect(screen.getByText("The purchase didn't go through. Try again.")).toBeTruthy();
+    expect(screen.queryByText(/Failed to query product/)).toBeNull();
+  });
+
+  it("a store that can't be reached shows in plain words, never the store's own text", async () => {
+    jest.requireMock<{ initConnection: jest.Mock }>('expo-iap').initConnection.mockRejectedValueOnce(
+      new Error('Failed to query product'),
+    );
+    await render(<PremiumPlanScreen />);
+    expect(await screen.findByText("Couldn't reach the store. Try again later.")).toBeTruthy();
+    expect(screen.queryByText(/Failed to query product/)).toBeNull();
   });
 });
 
@@ -225,7 +253,8 @@ describe('Go Premium list', () => {
   it('shows the App Store\'s live price once it loads, the same string as the plan sheet (F6)', async () => {
     mockSubscriptions = [{ id: PERSONAL_PREMIUM_SKU, displayPrice: '5,99 €' }];
     await render(<GoPremiumScreen />);
-    expect(await screen.findByText('5,99 €/mo')).toBeTruthy();
+    // In the app's money format (bug hunt bug 3): English writes €5.99.
+    expect(await screen.findByText('€5.99/mo')).toBeTruthy();
     expect(screen.queryByText('€3.99/mo')).toBeNull();
     // One fetch through the shared store, not a useIAP of its own (10 December).
     expect(jest.requireMock<{ fetchProducts: jest.Mock }>('expo-iap').fetchProducts).toHaveBeenCalledWith({
@@ -237,7 +266,7 @@ describe('Go Premium list', () => {
   it('the plan sheet shows the very same string for that live price (F6)', async () => {
     mockSubscriptions = [{ id: PERSONAL_PREMIUM_SKU, displayPrice: '5,99 €' }];
     await render(<PremiumPlanScreen />);
-    expect(screen.getByTestId('premium-price').props.children).toBe('5,99 €/mo');
+    expect(screen.getByTestId('premium-price').props.children).toBe('€5.99/mo');
   });
 
   it('while the store loads (or is not connected), the rules\' label stands in', async () => {
@@ -245,6 +274,23 @@ describe('Go Premium list', () => {
     await render(<GoPremiumScreen />);
     expect(screen.getByText('€3.99/mo')).toBeTruthy();
     expect(jest.requireMock<{ fetchProducts: jest.Mock }>('expo-iap').fetchProducts).not.toHaveBeenCalled();
+  });
+
+  // Bug hunt 11–12 December, bug 3: the first Premium screen lists what Premium gives.
+  it('lists the perks under the plan', async () => {
+    await render(<GoPremiumScreen />);
+    expect(screen.getByTestId('premium-perks')).toBeTruthy();
+    expect(screen.getByText('Play in leagues and tournaments')).toBeTruthy();
+  });
+
+  it('on Android: the rules\' price and the perks, and the store is never asked', async () => {
+    Platform.OS = 'android';
+    await render(<GoPremiumScreen />);
+    expect(screen.getByText('€3.99/mo')).toBeTruthy();
+    expect(screen.getByTestId('premium-perks')).toBeTruthy();
+    const iap = jest.requireMock<{ initConnection: jest.Mock; fetchProducts: jest.Mock }>('expo-iap');
+    expect(iap.initConnection).not.toHaveBeenCalled();
+    expect(iap.fetchProducts).not.toHaveBeenCalled();
   });
 
   it('shows the basic logo to a basic player (U9)', async () => {

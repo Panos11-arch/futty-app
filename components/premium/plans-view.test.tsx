@@ -112,9 +112,9 @@ describe('PlansView (P1, image 22)', () => {
     expect(ready.onClose).toHaveBeenCalled();
   });
 
-  it('off iOS: one line, no buy button; an error shows in one line', async () => {
+  it('off iOS: "coming soon" in place of the buy button; an error shows in one line', async () => {
     await render(<PlansView {...props('basic', { purchasable: false })} />);
-    expect(screen.getByText('Purchasing is available on iOS only for now.')).toBeTruthy();
+    expect(screen.getByTestId('premium-android-soon').props.children).toBe('Premium is coming to Android soon');
     expect(screen.queryByTestId('premium-action')).toBeNull();
     await render(<PlansView {...props('basic', { error: 'Apple could not verify this purchase.' })} />);
     expect(screen.getByText('Apple could not verify this purchase.')).toBeTruthy();

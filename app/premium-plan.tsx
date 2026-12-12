@@ -1,7 +1,6 @@
 import { deepLinkToSubscriptions, ErrorCode, useIAP } from 'expo-iap';
 import { router, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
-import { Platform } from 'react-native';
 
 import { PlansView } from '@/components/premium/plans-view';
 import { useAdsLive } from '@/lib/ads';
@@ -12,6 +11,7 @@ import {
   PERSONAL_PREMIUM_SKU,
   PERSONAL_PREMIUM_SKUS,
   premiumPlans,
+  premiumStoreAvailable,
   premiumTier,
   verifyPurchaseOnServer,
   warnIfPremiumPriceDiffers,
@@ -62,27 +62,35 @@ function PersonalPlans() {
   const [session, setSession] = useState<StoreSessionState | null>(null);
   const actions = useRef<StoreActions | null>(null);
 
+  // Bug hunt bug 3: purchases are iOS only for now. Elsewhere the store is
+  // never asked for anything: the plans and perks show, with the rules' price.
+  const purchasable = premiumStoreAvailable();
+
   // This screen uses the store connection while it is open.
-  useEffect(() => holdStore(), []);
+  useEffect(() => (purchasable ? holdStore() : undefined), [purchasable]);
 
   useEffect(() => {
+    if (!purchasable) {
+      setStart('unavailable');
+      return;
+    }
     if (!opened) return;
     let live = true;
     startStore().then(
       (connected) => {
         if (live) setStart(connected ? 'connected' : 'unavailable');
       },
-      (connectionError: unknown) => {
+      () => {
         if (!live) return;
         setStart('failed');
-        const message = connectionError instanceof Error ? connectionError.message : String(connectionError);
-        setError(t('premium.errors.connection', { message }));
+        // Plain words, never the store's own text (bug hunt bug 3).
+        setError(t('premium.errors.connection'));
       },
     );
     return () => {
       live = false;
     };
-  }, [opened]);
+  }, [opened, purchasable]);
 
   const connected = session?.connected ?? false;
   // The store's live prices (F6): a plan the store didn't return has none.
@@ -103,9 +111,9 @@ function PersonalPlans() {
     try {
       await store.requestPurchase({ request: { apple: { sku } }, type: 'subs' });
       // Outcome arrives via onPurchaseSuccess/onPurchaseError in StoreSession.
-    } catch (requestError) {
+    } catch {
       setBusy(false);
-      setError(requestError instanceof Error ? requestError.message : t('premium.errors.start'));
+      setError(t('premium.errors.start'));
     }
   }
 
@@ -127,7 +135,7 @@ function PersonalPlans() {
         tier={tier}
         busy={busy}
         error={error}
-        purchasable={Platform.OS === 'ios'}
+        purchasable={purchasable}
         connected={connected}
         pricesLoading={pricesLoading}
         onUpgrade={upgrade}
@@ -177,9 +185,9 @@ function StoreSession({
 }) {
   const [settled, setSettled] = useState(false);
   const { connected, subscriptions, fetchProducts, requestPurchase, finishTransaction, restorePurchases } = useIAP({
-    onError: (connectionError) => {
+    onError: () => {
       setSettled(true);
-      setError(t('premium.errors.connection', { message: connectionError.message }));
+      setError(t('premium.errors.connection'));
     },
     onPurchaseSuccess: async (purchase) => {
       if (!PERSONAL_PREMIUM_SKUS.includes(purchase.productId) || !purchase.transactionId) return;
@@ -206,7 +214,8 @@ function StoreSession({
     onPurchaseError: (purchaseError) => {
       setBusy(false);
       if (purchaseError.code === ErrorCode.UserCancelled) return;
-      setError(purchaseError.message);
+      // Plain words, never the store's own text (bug hunt bug 3).
+      setError(t('premium.errors.purchase'));
     },
   });
 

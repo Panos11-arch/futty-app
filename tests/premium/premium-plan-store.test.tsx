@@ -196,7 +196,9 @@ describe('Premium opens without waiting for the store', () => {
     const store = heldConnection();
     await render(<PremiumPlanScreen />);
     await act(async () => store.fail(new Error('Cannot connect to iTunes Store')));
-    expect(screen.getByText('Connection error: Cannot connect to iTunes Store')).toBeTruthy();
+    // Plain words, never the store's own text (bug hunt bug 3).
+    expect(screen.getByText("Couldn't reach the store. Try again later.")).toBeTruthy();
+    expect(screen.queryByText(/iTunes/)).toBeNull();
     expect(screen.getByTestId('premium-price').props.children).toBe('€3.99/mo');
     expect(screen.getByTestId('premium-action').props.accessibilityState).toMatchObject({ disabled: true });
     expect(mockIapMounts).toBe(0);
@@ -234,7 +236,7 @@ describe('Account > Premium and the plans screen share one store', () => {
   it('closing Premium does not end the store under Account > Premium, and its price stays', async () => {
     rootFetch.mockResolvedValue([{ id: PERSONAL_PREMIUM_SKU, displayPrice: '5,99 €' }]);
     const view = await render(<Both plans={false} />);
-    expect(await screen.findByText('5,99 €/mo')).toBeTruthy();
+    expect(await screen.findByText('€5.99/mo')).toBeTruthy();
 
     await view.rerender(<Both plans />);
     await waitFor(() => expect(mockIapMounts).toBe(1));
@@ -243,7 +245,7 @@ describe('Account > Premium and the plans screen share one store', () => {
     // useIAP ends its own connection; the shared store doesn't end it again
     // for Account > Premium, which still holds it.
     expect(end).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('5,99 €/mo')).toBeTruthy();
+    expect(screen.getByText('€5.99/mo')).toBeTruthy();
   });
 
   it('after Premium closes, the next store user connects again instead of reusing the ended connection', async () => {
