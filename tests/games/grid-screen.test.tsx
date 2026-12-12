@@ -17,7 +17,7 @@ const mockReload = jest.fn();
 let mockPicked: Footballer | null = null;
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), canGoBack: jest.fn(() => true) },
   Stack: { Screen: ({ options }: { options: { title: string } }) => {
     const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
     return <Text testID="screen-title">{options.title}</Text>;
@@ -210,7 +210,8 @@ describe('Grid', () => {
     expect(screen.getByTestId('grid-result')).toHaveTextContent(/9 of 9/);
     expect(screen.queryByTestId('grid-lives')).toBeNull();
     await fireEvent.press(screen.getByTestId('grid-done'));
-    expect(router.back).toHaveBeenCalledTimes(1);
+    // Bug hunt 12 Dec (bug 19): back to the games hub, never Home.
+    expect(router.dismissTo).toHaveBeenCalledWith('/games');
   });
 
   it('lost: Out of lives, and each empty square shows an answer', async () => {
@@ -233,7 +234,7 @@ describe('Grid', () => {
     await fireEvent.press(screen.getByTestId('grid-square-0'));
     expect(screen.queryByTestId('mock-sheet')).toBeNull();
     await fireEvent.press(screen.getByTestId('grid-done'));
-    expect(router.replace).toHaveBeenCalledWith('/games');
+    expect(router.dismissTo).toHaveBeenCalledWith('/games');
   });
 
   it('Premium Plus: unlimited lives in words', async () => {

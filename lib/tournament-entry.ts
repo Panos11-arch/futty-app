@@ -5,7 +5,7 @@
 // create-tournament-payment charges the fee the server reads (all to Futty,
 // at once). Whether a player has paid comes from the server's read
 // (get_tournament), which follows the verified webhook. Times are Cyprus time.
-import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
+import { eventTimeZone, withEventTimeLabel } from '@/lib/calendar/event-time';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
@@ -71,8 +71,8 @@ export function roleChipLabel(role: 'starter' | 'sub'): string {
   return t(role === 'sub' ? 'leagues.register.subShort' : 'leagues.register.starter');
 }
 
-const deadlineFormat = () => dateFormat({
-  timeZone: CYPRUS_TIME_ZONE,
+const deadlineFormat = (efek: boolean) => dateFormat({
+  timeZone: eventTimeZone(efek),
   weekday: 'short',
   day: 'numeric',
   month: 'short',
@@ -81,16 +81,18 @@ const deadlineFormat = () => dateFormat({
   hourCycle: 'h23',
 });
 
-/** "Sat 5 Dec, 18:00": the deadline in Cyprus time. */
-export function deadlineText(iso: string): string {
+/** "Sat 5 Dec, 18:00": the deadline in Cyprus time. Android bug hunt 12 Dec
+ *  (bug 11): an EFEK tournament's in UK time, "Sat 5 Dec, 16:00 UK time".
+ *  Only the words change: the deadline is the server's instant. */
+export function deadlineText(iso: string, efek = false): string {
   const p: Record<string, string> = {};
-  for (const part of deadlineFormat().formatToParts(new Date(iso))) p[part.type] = part.value;
-  return `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`;
+  for (const part of deadlineFormat(efek).formatToParts(new Date(iso))) p[part.type] = part.value;
+  return withEventTimeLabel(`${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`, efek);
 }
 
-/** "By Sat 5 Dec, 18:00": the deadline in Cyprus time. */
-export function payDeadlineLine(iso: string): string {
-  return t('leagues.entry.by', { deadline: deadlineText(iso) });
+/** "By Sat 5 Dec, 18:00": the deadline in Cyprus time (UK time for EFEK). */
+export function payDeadlineLine(iso: string, efek = false): string {
+  return t('leagues.entry.by', { deadline: deadlineText(iso, efek) });
 }
 
 // T1 (Panos, 6 December): a captain registers with 1 up to the maximum and
@@ -115,7 +117,7 @@ export function squadRolesOk(size: number, subs: number, min: number): boolean {
 /** Under "Squad n/min–max" while starters are missing: "1 of 5 starters. Add
  *  players before Sat 5 Dec, 18:00." With enough starters (or no deadline,
  *  when the full starters are needed to register at all), nothing. */
-export function startersShortLine(starters: number, min: number, deadline: string | null | undefined): string | null {
+export function startersShortLine(starters: number, min: number, deadline: string | null | undefined, efek = false): string | null {
   if (starters >= min || !deadline) return null;
-  return t('leagues.entry.startersShort', { starters, min, deadline: deadlineText(deadline) });
+  return t('leagues.entry.startersShort', { starters, min, deadline: deadlineText(deadline, efek) });
 }

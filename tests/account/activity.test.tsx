@@ -66,7 +66,9 @@ describe.each([
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/team-profile', params: { teamId: 'tigers' } });
     await fireEvent.press(screen.getByTestId('activity-result-league:f1-away'));
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/team-profile', params: { teamId: 'lions' } });
-    expect(screen.getByText('3 : 1')).toBeTruthy();
+    // Bug hunt 12 Dec (bug 14): each team's score on its own row.
+    expect(screen.getByTestId('activity-result-league:f1-home-score')).toHaveTextContent('3');
+    expect(screen.getByTestId('activity-result-league:f1-away-score')).toHaveTextContent('1');
   });
 
   it('a team with no id (gone) is text; the other still opens', async () => {

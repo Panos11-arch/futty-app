@@ -10,10 +10,10 @@ Humans whose occupation is association football player ([Q937857](https://www.wi
 | :-- | :-- |
 | `name` | English label, else the first label there is |
 | `aliases` | English aliases, plus the labels in es, pt, it, fr, de, el, tr and nl that differ (10 at most) |
-| `position` | The first preferred **position played** (P413) that maps to GK, DEF, MID or FWD, else the first normal one. The map is `POSITION_ITEMS` in `footballer-import.ts`. A player with no mappable position is skipped and reported with the position items he has (or "no position on Wikidata"). |
+| `position` | The group (GK, DEF, MID or FWD) his **position played** (P413) statements name most often; a tie goes to the more attacking group (12 December 2026). Then the reviewed `POSITION_OVERRIDES`, each with its reason. The map is `POSITION_ITEMS` in `footballer-import.ts`. A player with no mappable position is skipped and reported with the position items he has (or "no position on Wikidata"). |
 | `nationality_*` | **Country for sport** (P1532), else **citizenship** (P27) |
 | `birth_year` | **Date of birth** (P569) |
-| `active_from`, `active_to` | Earliest start and latest end of **member of sports team** (P54). `active_to` is empty (still playing) only for an open stint after the last end, by a player born at most 42 years ago. |
+| `active_from`, `active_to` | Earliest start and latest end of **member of sports team** (P54). The start counts senior first teams only, never a youth spell (P2094 youth football, Q599867; 12 December 2026). `active_to` is empty (still playing) only for an open stint after the last end, by a player born at most 42 years ago. |
 | `fame` | Sitelinks; sorts search and picks auto-fill players |
 | `shirt_colours` | The country flag's colours (P163 → P462 → P465), 3 at most |
 | `country_code` | The flag's code for `lib/flags`: the country's **ISO 3166-1 alpha-2 code** (P297). England, Scotland, Wales, Northern Ireland, the countries that no longer exist and two countries Wikidata gives no P297 come from `HOME_NATION_CODES` in `footballer-import.ts` instead: `GB-ENG`, `GB-SCT`, `GB-WLS`, `GB-NIR`, West Germany `FRG`, East Germany `DD`, the Soviet Union `SU`, Yugoslavia `YU`, Czechoslovakia `TCH`, the Netherlands (Q55, the country within the Kingdom) `NL` and the Kingdom of Denmark (Q756617) `DK`. A test checks that `lib/flags` draws every one. |

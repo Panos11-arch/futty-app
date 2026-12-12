@@ -237,7 +237,7 @@ describe('on a Greek phone', () => {
     expect(standingsColumns('short').map((c) => c.label)).toEqual(['Α', 'ΔΤ', 'Β']);
     expect(STANDINGS_COLUMNS.find((c) => c.key === 'points')?.spoken).toBe('βαθμοί');
     expect(ZONE_LOOK.relegation.label).toBe('Υποβιβασμός');
-    expect(COMPETITION_TABS.map((tab) => tab.label)).toEqual(['Επισκόπηση', 'Αγώνες', 'Βαθμολογία', 'Στατιστικά παικτών', 'Στατιστικά', 'Power Ranking']);
+    expect(COMPETITION_TABS.map((tab) => tab.label)).toEqual(['Επισκόπηση', 'Αγώνες', 'Βαθμολογία', 'Στατιστικά παικτών', 'Στατιστικά ομάδων', 'Δυναμικότητα']);
     expect(TOURNAMENT_TABS.find((tab) => tab.value === 'knockout')?.label).toBe('Νοκ άουτ');
     expect(STAT_CARDS.players.clean_sheets.title).toBe('Ανέπαφη εστία');
     expect(PLAYER_STAT_GROUPS.defence.label).toBe('Άμυνα');

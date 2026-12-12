@@ -16,6 +16,7 @@ import {
   BAND_TOP,
   CARD,
   CONTENT_BOTTOM,
+  CONTENT_TOP,
   HatTrickCard,
   MotmCard,
   QR_CODE_SIZE,
@@ -280,7 +281,8 @@ describe('ResultCard', () => {
     expect(text('card-side-a')).toBe('Limassol Lions');
     expect(text('card-score')).toBe('3 : 1');
     expect(text('card-side-b')).toBe('Nicosia Nomads');
-    expect(texts('card-scorer-a')).toEqual([booker, 'Own goal', booker]);
+    // Bug hunt 12 Dec (bug 29): one line per scorer, «Name ×2».
+    expect(texts('card-scorer-a')).toEqual([`${booker} ×2`, 'Own goal']);
     expect(texts('card-scorer-b')).toEqual([nikos]);
     expect(text('card-motm')).toBe(booker);
   });
@@ -369,8 +371,55 @@ describe('ResultCard', () => {
     expect(screen.queryByText('Man of the match')).toBeNull();
   });
 
+  // Android bug hunt 12 Dec (bug 29): the panel ran to a fixed foot, so a
+  // card with a few scorers had a large empty night area. The panel now
+  // ends under its last line, and the panel (with the strip) sits in the
+  // middle of the room between the pill and the Book on Futty band.
+  const rect = (id: string) => {
+    const y = prop(id, 'y') as number;
+    return { top: y, bottom: y + (prop(id, 'height') as number) };
+  };
+
+  it('the panel ends under its last scorer, with the panel and strip centred in the room', async () => {
+    await render(<ResultCard data={data()} width={360} />);
+    const panel = rect('card-panel');
+    const strip = rect('card-motm-strip');
+    const last = lines('card-scorer-a').at(-1)!.props.y as number;
+    expect(last).toBeLessThan(panel.bottom);
+    // No more than a line and a gap below the last scorer.
+    expect(panel.bottom - last).toBeLessThanOrEqual(48);
+    expect(strip.top).toBeGreaterThan(panel.bottom);
+    expect(strip.top - panel.bottom).toBeLessThanOrEqual(24);
+    expect(Math.abs(panel.top - CONTENT_TOP - (CONTENT_BOTTOM - strip.bottom))).toBeLessThanOrEqual(1);
+    // Everything drawn in the panel stays inside it.
+    for (const id of ['card-score', 'card-side-a', 'card-side-b']) {
+      const y = prop(id, 'y') as number;
+      expect(y).toBeGreaterThan(panel.top);
+      expect(y).toBeLessThan(panel.bottom);
+    }
+  });
+
+  it('with no man of the match the panel alone is centred; a pickup with no scorers is a short panel', async () => {
+    await render(<ResultCard data={data({ motm: [], goals: [] })} width={360} />);
+    const panel = rect('card-panel');
+    expect(Math.abs(panel.top - CONTENT_TOP - (CONTENT_BOTTOM - panel.bottom))).toBeLessThanOrEqual(1);
+    expect(panel.bottom - panel.top).toBeLessThan((CONTENT_BOTTOM - CONTENT_TOP) / 2);
+  });
+
+  it('the team avatars move with the panel', async () => {
+    await render(<ResultCard data={data()} width={360} />);
+    const scale = 360 / CARD.width;
+    const top = (StyleSheet.flatten(prop('card-avatar-a', 'style')) as { top: number }).top / scale;
+    expect(top).toBeGreaterThan(rect('card-panel').top);
+  });
+
   it('keeps many scorers inside the panel, above the man of the match', async () => {
-    const many = Array.from({ length: 12 }, () => ({ side: 'a' as const, scorer: mockPagePlayer('p-booker'), assist: null }));
+    // Twelve different players (one player's goals are one «×N» line, bug 29).
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      side: 'a' as const,
+      scorer: { playerId: `p${i}`, profileId: null, name: `Player ${i}`, guestName: null },
+      assist: null,
+    }));
     await render(<ResultCard data={data({ goals: many, sides: [{ side: 'a', label: 'A', teamId: null, score: 12 }, { side: 'b', label: 'B', teamId: null, score: 0 }] })} width={360} />);
     const last = lines('card-scorer-a').at(-1)!.props.y as number;
     expect(last).toBeLessThan((prop('card-panel', 'y') as number) + (prop('card-panel', 'height') as number));

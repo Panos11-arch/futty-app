@@ -156,6 +156,18 @@ describe('Leagues screen: header and tabs', () => {
     expect(screen.getByTestId('leagues-tab-leagues').props.accessibilityState).toEqual({ selected: true });
   });
 
+  // Android bug hunt 12 Dec (bug 25): the list must never run under the
+  // status bar. The header's strip behind the status bar is solid canvas
+  // and sits above the lists, and each tab's panel clips what it scrolls.
+  it('a solid strip behind the status bar, above the lists; the panels clip their scrolling', async () => {
+    await openLeagues();
+    const strip = screen.getByTestId('night-header-strip');
+    expect(flatStyle(strip).backgroundColor).toBe(lightColors.canvas);
+    expect(Number(flatStyle(strip).zIndex)).toBeGreaterThan(0);
+    expect(flatStyle(screen.getByTestId('leagues-screen')).backgroundColor).toBe(lightColors.canvas);
+    expect(flatStyle(screen.getByTestId('leagues-panel-leagues')).overflow).toBe('hidden');
+  });
+
   it('switching tabs keeps the URL in step and keeps the other tab mounted', async () => {
     await openLeagues();
     await fireEvent.press(screen.getByTestId('leagues-tab-matches'));
@@ -372,6 +384,27 @@ describe('LEAGUES tab: tournaments (S10A)', () => {
     expect(screen.getAllByTestId('leagues-efek')).toHaveLength(1);
     expect(screen.queryByTestId('leagues-row-child-tournament-efek-1')).toBeNull();
     expect(screen.getByTestId('leagues-row-child-tournament-t1')).toBeTruthy();
+  });
+
+  // Android bug hunt 12 Dec (bugs 10 and 16): the card shows the server's
+  // sign-up status (as Home) and calls it a tournament; the Tournaments
+  // group counts only what it lists (not the EFEK one).
+  it('EFEK: «Sign-up open» from the server, as on Home; the group counts what it lists', async () => {
+    mockTournaments = {
+      status: 'ready',
+      tournaments: [
+        tournament(),
+        tournament({ id: 'efek-1', name: 'EFEK tournament', efek: true, status: 'registration', comingSoon: false, signUp: 'open' }),
+      ],
+    };
+    mockEfek = efekRunning();
+    await openLeagues();
+    const card = screen.getByTestId('efek-card');
+    expect(within(card).getByLabelText('Tournament')).toBeTruthy();
+    expect(within(card).getByLabelText('Sign-up open')).toBeTruthy();
+    expect(within(card).queryByText('Coming soon')).toBeNull();
+    // One listed (the other, coming soon), counted as one.
+    expect(screen.getByTestId('leagues-group-tournaments')).toHaveTextContent(/1 coming soon/);
   });
 
   it('EFEK: while it loads nothing shows at the top, so the list never jumps for players without EFEK', async () => {

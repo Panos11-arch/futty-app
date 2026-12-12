@@ -91,7 +91,10 @@ export function NightHeader<T extends string>({ title, facts = [], badge, back, 
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.outer, { paddingTop: insets.top + space.sm }]}>
+    // Bug hunt 12 Dec (bug 25): the strip behind the status bar is solid
+    // canvas and drawn above the list under it, so nothing scrolls under the
+    // clock.
+    <View testID="night-header-strip" style={[styles.outer, { paddingTop: insets.top + space.sm }]}>
       <View testID="night-hero" style={styles.hero}>
         {back ? <HeroBack {...back} /> : null}
 
@@ -123,7 +126,7 @@ const BADGE = controlSize.circle.md;
 const BADGE_LARGE = space.xxl * 2;
 
 const useStyles = makeStyles(({ colors, type }) => ({
-  outer: { backgroundColor: colors.canvas, paddingHorizontal: space.lg, paddingBottom: space.sm },
+  outer: { backgroundColor: colors.canvas, paddingHorizontal: space.lg, paddingBottom: space.sm, zIndex: 1 },
   hero: { backgroundColor: colors.night, borderRadius: radius.hero, padding: space.lg, gap: space.md },
   back: {
     flexDirection: 'row',

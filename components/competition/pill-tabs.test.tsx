@@ -1,0 +1,103 @@
+// Android bug hunt 12 Dec (bug 15): the tournament page's tab bar was cut off
+// with no hint that it scrolls. While tabs are hidden past the right edge, a
+// 44 pt circle chevron sits at the end; it scrolls on and hides at the end.
+// Choosing a tab scrolls it fully into view. Nothing else moves.
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { ScrollView } from 'react-native';
+
+import { PillTabs, type PillTab } from '@/components/competition/pill-tabs';
+import { flatStyle, withTheme } from '@/components/ui/test-utils';
+import { controlSize, space } from '@/constants/futty-theme';
+import { i18n } from '@/lib/i18n';
+
+jest.mock('@/components/ui/icon-symbol', () =>
+  jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
+);
+
+type Tab = 'a' | 'b' | 'c' | 'd';
+const TABS: PillTab<Tab>[] = (['a', 'b', 'c', 'd'] as const).map((v) => ({ value: v, label: `Tab ${v}`, testID: `tab-${v}` }));
+
+const scrollTo = jest.fn();
+beforeEach(() => {
+  scrollTo.mockClear();
+  jest.spyOn(ScrollView.prototype as unknown as { scrollTo: () => void }, 'scrollTo').mockImplementation(scrollTo);
+});
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await i18n.changeLanguage('en');
+});
+
+async function show(value: Tab = 'a') {
+  const onChange = jest.fn();
+  const view = await render(withTheme(<PillTabs tabs={TABS} value={value} onChange={onChange} accessibilityLabel="Tabs" testID="tabs" />));
+  return { onChange, view };
+}
+
+/** The row is 300 wide and its tabs 600: half are hidden. */
+async function overflow() {
+  const row = screen.getByTestId('tabs');
+  await fireEvent(row, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 44 } } });
+  await fireEvent(row, 'contentSizeChange', 600, 44);
+  for (const [i, t] of TABS.entries()) {
+    await fireEvent(screen.getByTestId(`tab-${t.value}`), 'layout', { nativeEvent: { layout: { x: i * 150, y: 0, width: 140, height: 36 } } });
+  }
+  return row;
+}
+
+describe('PillTabs: showing that the row scrolls', () => {
+  it('no hint while every tab fits', async () => {
+    await show();
+    const row = screen.getByTestId('tabs');
+    await fireEvent(row, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 600, height: 44 } } });
+    await fireEvent(row, 'contentSizeChange', 500, 44);
+    expect(screen.queryByTestId('tabs-more')).toBeNull();
+  });
+
+  it('a 44 pt circle chevron while tabs are hidden on the right, labelled for screen readers', async () => {
+    await show();
+    await overflow();
+    const more = screen.getByTestId('tabs-more');
+    expect(more.props.accessibilityRole).toBe('button');
+    expect(more.props.accessibilityLabel).toBe('More tabs');
+    const look = flatStyle(more);
+    expect(look.width).toBe(controlSize.circle.md);
+    expect(look.height).toBe(controlSize.circle.md);
+    expect(look.borderRadius).toBeGreaterThanOrEqual(controlSize.circle.md / 2);
+    // It lies over the row: nothing else moves when it shows or hides.
+    expect(look.position).toBe('absolute');
+  });
+
+  it('tapping it scrolls on; at the end it hides', async () => {
+    await show();
+    const row = await overflow();
+    await fireEvent.press(screen.getByTestId('tabs-more'));
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ x: expect.any(Number), animated: true }));
+    expect(scrollTo.mock.calls.at(-1)[0].x).toBeGreaterThan(0);
+    await fireEvent.scroll(row, { nativeEvent: { contentOffset: { x: 300, y: 0 }, contentSize: { width: 600, height: 44 }, layoutMeasurement: { width: 300, height: 44 } } });
+    expect(screen.queryByTestId('tabs-more')).toBeNull();
+  });
+
+  it('choosing a tab that is partly hidden scrolls it fully into view', async () => {
+    const { view } = await show('a');
+    await overflow();
+    scrollTo.mockClear();
+    await view.rerender(withTheme(<PillTabs tabs={TABS} value="d" onChange={jest.fn()} accessibilityLabel="Tabs" testID="tabs" />));
+    // Tab d is at 450–590 in a 300-wide row: it ends at the right edge.
+    // The row's own padding (space.lg) on both sides of the track.
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ x: space.lg + 590 + space.lg - 300, animated: true }));
+  });
+
+  it('the hint reads in Greek', async () => {
+    await i18n.changeLanguage('el');
+    await show();
+    await overflow();
+    expect(screen.getByTestId('tabs-more').props.accessibilityLabel).toBe('Περισσότερες καρτέλες');
+  });
+
+  it('selecting still reports selected and fills the tab', async () => {
+    const { onChange } = await show('a');
+    expect(screen.getByTestId('tab-a').props.accessibilityState).toEqual({ selected: true });
+    await fireEvent.press(screen.getByTestId('tab-b'));
+    expect(onChange).toHaveBeenCalledWith('b');
+  });
+});

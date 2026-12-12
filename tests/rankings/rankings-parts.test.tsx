@@ -1,8 +1,10 @@
 // S15: the Rankings header (switch, format chips, "how" link) and its two
 // sheets, whose lines must stay true to match-record.md decisions 1k and 1m.
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { formatChipLabel, RankingsHeader } from '@/components/match/rankings-header';
+import { flatStyle } from '@/components/ui/test-utils';
+import { i18n } from '@/lib/i18n';
 import { HOW_IT_WORKS, HOW_ITS_PICKED, HowItsPickedSheet, HowItWorksSheet } from '@/components/match/rankings-sheets';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -25,7 +27,8 @@ describe('RankingsHeader', () => {
     await render(<RankingsHeader {...p} />);
     expect(screen.getByText('Team of the Week')).toBeTruthy();
     expect(screen.getByText('Power ranking')).toBeTruthy();
-    for (const chip of ['5-a-side', '6', '7', '9', '11']) expect(screen.getByText(chip)).toBeTruthy();
+    // Bug hunt 12 Dec (bug 17): every chip has the same kind of label.
+    for (const chip of ['5-a-side', '6-a-side', '7-a-side', '9-a-side', '11-a-side']) expect(screen.getByText(chip)).toBeTruthy();
     expect(screen.getByText('How it’s picked')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('rankings-power'));
     expect(p.onChangeView).toHaveBeenCalledWith('power');
@@ -40,9 +43,27 @@ describe('RankingsHeader', () => {
     expect(screen.getByLabelText('How it works')).toBeTruthy();
   });
 
-  it('chip labels: the first in full, the rest as a number', () => {
+  // Android bug hunt 12 Dec (bug 17): the chips read «5×5, 6, 7». Every chip
+  // now uses the shared format helper (gameFormatLabel), so all read alike.
+  it('chip labels: the same format words for every chip', async () => {
     expect(formatChipLabel('5-a-side')).toBe('5-a-side');
-    expect(formatChipLabel('9-a-side')).toBe('9');
+    expect(formatChipLabel('9-a-side')).toBe('9-a-side');
+    await i18n.changeLanguage('el');
+    expect(formatChipLabel('5-a-side')).toBe('5x5');
+    expect(formatChipLabel('9-a-side')).toBe('9x9');
+    await i18n.changeLanguage('en');
+  });
+
+  // Android bug hunt 12 Dec (bug 17): «Πώς επιλέγεται» sat beside the chips
+  // and covered the «9». It has its own line under them now, so the chips
+  // get the whole width and scroll.
+  it('"How it’s picked" is on its own line under the chips, not beside them', async () => {
+    await render(<RankingsHeader {...props()} />);
+    const chips = screen.getByTestId('rankings-format-chips');
+    expect(within(chips).queryByTestId('rankings-how')).toBeNull();
+    expect(within(chips).getByTestId('rankings-format-9')).toBeTruthy();
+    expect(flatStyle(chips).flexShrink ?? 0).toBe(0);
+    expect(flatStyle(screen.getByTestId('rankings-how')).alignSelf).toBe('flex-start');
   });
 });
 

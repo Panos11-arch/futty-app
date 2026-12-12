@@ -12,15 +12,22 @@
 //     German, Dutch, Turkish, Greek, else the first label there is. Also-known-as
 //     names: the English aliases and the labels in a few other languages,
 //     without repeats, so "Valdes" or a local spelling finds the player;
-//   - main position: the first preferred P413 statement that maps to GK,
-//     DEF, MID or FWD, else the first normal one. Deprecated statements are
-//     ignored. A player with no position that maps is skipped and reported,
+//   - main position (Android bug hunt, Anghelo, 12 December 2026): the
+//     group (GK, DEF, MID or FWD) his P413 statements name most often; a
+//     tie goes to the more attacking group (Cristiano Ronaldo: wing half
+//     and forward is FWD). Deprecated statements are ignored. Then the
+//     reviewed POSITION_OVERRIDES. A player with no position that maps is
+//     skipped and reported,
 //     with the position items he has; the run ends with every unmapped item
 //     and how many players it would bring back;
 //   - nationality: P1532 (country for sport), else P27 (citizenship),
 //     preferred first;
 //   - years active: the earliest P580 start and the latest P582 end of the
-//     P54 (member of sports team) statements. No end year (still playing)
+//     P54 (member of sports team) statements. The start counts senior first
+//     teams only (isSeniorClub, as the Career clubs) and no youth spell
+//     (P2094 competition class = youth football, Q599867): Android bug
+//     hunt, 12 December 2026, Thiago Silva started in 2002, not 1998, and
+//     Cristiano Ronaldo in 2002, not 1995. No end year (still playing)
 //     only when a stint has a start but no end, starts at or after the
 //     latest end, and the player was born no more than 42 years ago. Years
 //     before 1850, before the player was 10 or after next year are ignored;
@@ -92,6 +99,24 @@ export const POSITION_ITEMS: Record<string, Position> = {
   Q114358150: 'FWD', // right winger
   Q114358158: 'FWD', // left winger
 };
+
+/** Reviewed by Anghelo, 12 December 2026 (Android bug hunt, bug 19): players
+ *  the majority rule above gets wrong, with why. */
+export const POSITION_OVERRIDES: Record<string, { position: Position; reason: string }> = {
+  Q694014: { position: 'DEF', reason: 'Shkodran Mustafi: a centre-back' },
+  Q168740: { position: 'MID', reason: 'Juan Mata: an attacking midfielder' },
+  Q99760796: { position: 'MID', reason: 'Cole Palmer: an attacking midfielder' },
+  Q27310755: { position: 'MID', reason: 'Kai Havertz: an attacking midfielder' },
+  Q368441: { position: 'MID', reason: 'James Rodríguez: an attacking midfielder' },
+  Q202054: { position: 'MID', reason: 'Keisuke Honda: an attacking midfielder' },
+  Q313761: { position: 'GK', reason: 'Jorge Campos: a goalkeeper, who played up front only early on' },
+};
+
+/** Groups from the most attacking: a tie goes to the first. */
+const ATTACKING_FIRST: Position[] = ['FWD', 'MID', 'DEF', 'GK'];
+
+/** P2094 (competition class) youth football: a youth spell at a club. */
+export const YOUTH_FOOTBALL = 'Q599867';
 
 // ---- Wikidata JSON (only what's read) ------------------------------------------
 
@@ -194,12 +219,23 @@ export function positionItems(claims: Entity['claims']): string[] {
   return [...new Set(ranked(claims?.P413).map((s) => itemId(s.mainsnak)).filter((id): id is string => !!id))];
 }
 
+/** The group his positions name most often; a tie goes to the more attacking. */
 export function mainPosition(claims: Entity['claims']): Position | null {
+  const votes = new Map<Position, number>();
   for (const s of ranked(claims?.P413)) {
     const position = POSITION_ITEMS[itemId(s.mainsnak) ?? ''];
-    if (position) return position;
+    if (position) votes.set(position, (votes.get(position) ?? 0) + 1);
   }
-  return null;
+  let best: Position | null = null;
+  for (const position of ATTACKING_FIRST) {
+    if ((votes.get(position) ?? 0) > (best ? votes.get(best)! : 0)) best = position;
+  }
+  return best;
+}
+
+/** A spell in a youth side (P2094 youth football): not his career. */
+function isYouthSpell(s: Statement): boolean {
+  return (s.qualifiers?.P2094 ?? []).some((q) => itemId(q) === YOUTH_FOOTBALL);
 }
 
 export function nationalityId(claims: Entity['claims']): string | null {
@@ -227,19 +263,27 @@ function plausibleYear(born: number | null, thisYear: number) {
   return (year: number | null) => (year !== null && year >= earliest && year <= thisYear + 1 ? year : null);
 }
 
+/** Whether a team (by id) is a senior first team; without one, every team is. */
+export type SeniorTeam = (teamId: string) => boolean;
+
 export function yearsActive(
   claims: Entity['claims'],
   born: number | null,
   thisYear: number,
+  seniorTeam: SeniorTeam = () => true,
 ): { activeFrom: number | null; activeTo: number | null } {
   const plausible = plausibleYear(born, thisYear);
   const stints = ranked(claims?.P54).map((s) => ({
     start: plausible(timeYear(s.qualifiers?.P580?.[0])),
     end: plausible(timeYear(s.qualifiers?.P582?.[0])),
+    // Android bug hunt, 12 December 2026: a career starts at a senior first team, never in a youth spell.
+    senior: !isYouthSpell(s) && seniorTeam(itemId(s.mainsnak) ?? ''),
   }));
+  const seniorStarts = stints.filter((s) => s.senior).map((s) => s.start).filter((y): y is number => y !== null);
   const starts = stints.map((s) => s.start).filter((y): y is number => y !== null);
   const ends = stints.map((s) => s.end).filter((y): y is number => y !== null);
-  const activeFrom = starts.length ? Math.min(...starts) : null;
+  // No senior start known: the earliest start, as before.
+  const activeFrom = seniorStarts.length ? Math.min(...seniorStarts) : starts.length ? Math.min(...starts) : null;
   const lastEnd = ends.length ? Math.max(...ends) : null;
   const lastStart = starts.length ? Math.max(...starts) : null;
   const openStint = stints.some((s) => s.start !== null && s.end === null && (lastEnd === null || s.start >= lastEnd));
@@ -408,6 +452,7 @@ export function buildFootballers(
   entities: Record<string, Entity>,
   countries: Countries,
   thisYear: number,
+  seniorTeam?: SeniorTeam,
 ): Built {
   const rows: FootballerRow[] = [];
   const report: string[] = [];
@@ -427,7 +472,7 @@ export function buildFootballers(
       report.push(`${id} ${name}: not mainly a footballer`);
       continue;
     }
-    const position = mainPosition(entity.claims);
+    const position = POSITION_OVERRIDES[id]?.position ?? mainPosition(entity.claims);
     if (!position) {
       const items = positionItems(entity.claims);
       if (items.length === 0) {
@@ -450,7 +495,7 @@ export function buildFootballers(
       countryCode: country?.code ?? null,
       position,
       birthYear: born,
-      ...yearsActive(entity.claims, born, thisYear),
+      ...yearsActive(entity.claims, born, thisYear, seniorTeam),
       fame,
       shirtColours: country?.colours ?? [],
     });
@@ -475,8 +520,9 @@ export function countryIds(entities: Record<string, Entity>): string[] {
 // Decided by Dimitris, 28 November 2026: every P54 (member of sports team)
 // spell with a start year, in career order, at senior first teams only
 // (isSeniorClub: no national, youth national, reserve, B/C, youth or
-// academy sides); loans kept (a loan is just another spell); back-to-back
-// spells at the same club merged. Club names: the English label, else the
+// academy sides, and no youth spell at a senior club: P2094 youth football,
+// Android bug hunt, 12 December 2026); loans kept (a loan is just another
+// spell); back-to-back spells at the same club merged. Club names: the English label, else the
 // first label there is.
 
 export type Stint = { clubId: string; from: number; to: number | null };
@@ -548,6 +594,8 @@ export function careerStints(claims: Entity['claims'], born: number | null, this
   const plausible = plausibleYear(born, thisYear);
   const stints: Stint[] = [];
   for (const s of ranked(claims?.P54)) {
+    // Android bug hunt, 12 December 2026: youth spells aren't his career.
+    if (isYouthSpell(s)) continue;
     const clubId = itemId(s.mainsnak);
     const from = plausible(timeYear(s.qualifiers?.P580?.[0]));
     if (!clubId || from === null) continue;
@@ -565,6 +613,16 @@ export function isSeniorClub(team: Entity | undefined, name: string, excludedCla
   if (ranked(team?.claims?.P31).some((s) => excludedClasses.has(itemId(s.mainsnak) ?? ''))) return false;
   if (team && SENIOR_CLUB_EXCEPTIONS.has(team.id)) return true;
   return !(NON_SENIOR_WORDS.test(name) || NON_SENIOR_SUFFIX.test(name) || NON_SENIOR_FORMS.some((f) => f.test(name)));
+}
+
+/** isSeniorClub by team id, for years active: a team that couldn't be read isn't. */
+export function seniorTeamCheck(teams: Record<string, Entity>, excludedClasses: Set<string>): SeniorTeam {
+  return (teamId) => {
+    const team = teams[teamId];
+    if (!team || team.missing !== undefined) return false;
+    const name = (team.labels?.en?.value ?? Object.values(team.labels ?? {})[0]?.value ?? '').trim();
+    return isSeniorClub(team, name, excludedClasses);
+  };
 }
 
 /** Every team (P54) the players played for. */

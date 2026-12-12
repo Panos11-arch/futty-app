@@ -143,6 +143,8 @@ export default function LeaguesScreen() {
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  flex: { flex: 1 },
+  // Bug hunt 12 Dec (bug 25): a panel clips what it scrolls, so a list can
+  // never draw over the header or the status bar.
+  flex: { flex: 1, overflow: 'hidden' },
   hidden: { display: 'none' },
 }));

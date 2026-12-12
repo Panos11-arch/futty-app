@@ -11,6 +11,7 @@ import genMatrix from 'react-native-qrcode-svg/src/genMatrix';
 import transformMatrixIntoPath from 'react-native-qrcode-svg/src/transformMatrixIntoPath';
 
 import { totwAreaText } from '@/lib/match/area-name';
+import { t } from '@/lib/i18n';
 import { formatMatchWhen } from '@/lib/match/format';
 import type { MatchLog } from '@/lib/match/log-score';
 import { playedMatch, playerName, sideOf, type MatchPage } from '@/lib/match/page';
@@ -53,12 +54,26 @@ export type ShareCardData = {
   date: string;
 };
 
+/** Android bug hunt 12 Dec (bug 29): one line per scorer, in the order of
+ *  their first goal, «Name ×2» from two goals; own goals are one line too.
+ *  Players are told apart by id, so two players with one name stay two. */
+function scorerLines(goals: MatchPage['goals']): string[] {
+  const tally = new Map<string, { name: string; count: number }>();
+  for (const g of goals) {
+    const key = g.scorer ? `p:${g.scorer.playerId}` : 'own';
+    const row = tally.get(key);
+    if (row) row.count += 1;
+    else tally.set(key, { name: playerName(g.scorer), count: 1 });
+  }
+  return [...tally.values()].map(({ name, count }) => (count > 1 ? t('match.share.scorerTimes', { name, goals: count }) : name));
+}
+
 export function shareCardData(page: MatchPage): ShareCardData | null {
   if (!playedMatch(page)) return null;
   const a = sideOf(page, 'a');
   const b = sideOf(page, 'b');
   if (a.score === null || b.score === null) return null;
-  const scorers = (side: Side) => page.goals.filter((g) => g.side === side).map((g) => playerName(g.scorer));
+  const scorers = (side: Side) => scorerLines(page.goals.filter((g) => g.side === side));
   const team = (s: { teamId: string | null; kitColour?: string | null }) => (s.teamId ? { kitColour: s.kitColour ?? null } : null);
   return {
     matchId: page.matchId,

@@ -28,6 +28,7 @@ import {
 import type { useTournamentKnockout } from '@/lib/match/use-tournament';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { t, useTranslation } from '@/lib/i18n';
+import { useEfekTimes } from '@/lib/calendar/event-time-context';
 
 /** QF1 to SF2 are codes and stay as they are in every language, like the
  *  position codes (my call, N4b-5b); the final is a word. */
@@ -37,6 +38,8 @@ function SlotCard({ slot }: { slot: KnockoutSlot }) {
   const styles = useStyles();
   const home = slotSide(slot, 'home');
   const away = slotSide(slot, 'away');
+  // Bug hunt 12 Dec (bug 11): an EFEK tournament's kick-off in UK time.
+  const efek = useEfekTimes();
   const done = slot.status === 'completed';
   const homeWon = done && slot.winnerTeamId != null && slot.winnerTeamId === home.teamId;
   const awayWon = done && slot.winnerTeamId != null && slot.winnerTeamId === away.teamId;
@@ -48,7 +51,7 @@ function SlotCard({ slot }: { slot: KnockoutSlot }) {
           kickoffAt: slot.kickoffAt ?? null,
           homePens: slot.homePens ?? null,
           awayPens: slot.awayPens ?? null,
-        })
+        }, { efek })
       : '';
   const score = (n: number | null | undefined) => (n == null ? '' : String(n));
   const open = slot.matchId ? () => router.push({ pathname: '/match/[id]', params: { id: slot.matchId! } }) : undefined;

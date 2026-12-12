@@ -133,6 +133,19 @@ describe('at 100% nothing changes', () => {
   });
 });
 
+// Android bug hunt 12 Dec (bug 19): at 100% the hub and Home cut the titles
+// («Μάντεψε το όν…», «Δέκα ερωτήσεις, τέσσερις επιλο…»). They wrap between
+// words now, at every size.
+describe('at 100% a title and its line wrap, never cut', () => {
+  it('the long Greek quiz line and game title are whole', async () => {
+    await show(card({ id: 'quiz', title: 'Quiz', subtitle: 'Ten questions, four choices' }));
+    // The card reads "<title>, <line>, <state>": both words are drawn whole.
+    const [title, line] = String(screen.getByTestId('games-card-quiz').props.accessibilityLabel).split(', ');
+    uncut(screen.getByText(title));
+    uncut(screen.getByText(new RegExp(`^${line}`)));
+  });
+});
+
 describe.each(LARGEST)('200%% from %s', (_name, slider, phone) => {
   it('Career path: the years under the club name, never cut', async () => {
     await show(<CareerList clues={[club('Real Sample'), club('Middlesbrough')]} />, slider, phone);

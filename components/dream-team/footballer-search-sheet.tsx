@@ -6,6 +6,12 @@
 // flag beside the name (none without a nationality). Tapping the space
 // around the results hides the keyboard and keeps them. Scrolling never
 // closes the sheet: only its handle, the X or a tap outside does.
+//
+// Android bug hunt 12 Dec (bug 19): in the games (variant "guess": Guess the
+// player, Career path and Grid) each row is the name only, with a plain
+// initials circle: the flag, position and years gave the clues away. The
+// games' search focuses itself, so typing goes into it at once. Names wrap,
+// never cut. The Dream Team keeps its flags and facts.
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Keyboard, Pressable, View } from 'react-native';
 
@@ -13,15 +19,17 @@ import { CategoryCircle } from '@/components/games/category-circle';
 import { FootballerFacts } from '@/components/games/footballer-facts';
 import { FootballerFlag } from '@/components/games/footballer-flag';
 import { MarkBadge } from '@/components/games/mark-badge';
+import { Avatar } from '@/components/ui/avatar';
 import { Banner } from '@/components/ui/banner';
 import { Chip } from '@/components/ui/chip';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { Sheet } from '@/components/ui/sheet';
+import { StatusPill } from '@/components/ui/status-pill';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { controlSize, radius, space } from '@/constants/futty-theme';
-import { type Footballer, footballerLine, type Position, positionCode, searchFootballers } from '@/lib/dream-teams';
+import { type Footballer, footballerLine, type Position, positionName, searchFootballers } from '@/lib/dream-teams';
 import type { GridCategory } from '@/lib/games';
 import type { Mark } from '@/lib/games-duo';
 import { useTranslation } from '@/lib/i18n';
@@ -68,7 +76,7 @@ export function FootballerSearchSheet({
   const guess = variant === 'guess';
   const title =
     customTitle ??
-    (guess ? t('games.guess') : position ? t('games.dream.pickPosition', { position: positionCode(position) }) : t('games.dream.pickSub'));
+    (guess ? t('games.guess') : position ? t('games.dream.pickPosition', { position: positionName(position) }) : t('games.dream.pickSub'));
   const styles = useStyles();
   const taken = guess ? t('games.dream.guessed') : t('games.dream.inTeam');
   const [query, setQuery] = useState('');
@@ -122,6 +130,7 @@ export function FootballerSearchSheet({
         autoCorrect={false}
         autoCapitalize="none"
         {...searchInputProps}
+        autoFocus={guess}
         testID={guess ? 'guess-search-input' : 'dream-team-search-input'}
         accessibilityLabel={t('games.dream.searchPlayers')}
       />
@@ -161,25 +170,32 @@ export function FootballerSearchSheet({
             {...keyboardListProps}
             initialNumToRender={8}
             renderItem={({ item }) => {
-              const line = inTeam.includes(item.id) ? `${footballerLine(item)} · ${taken}` : footballerLine(item);
+              const marked = inTeam.includes(item.id);
+              const line = marked ? `${footballerLine(item)} · ${taken}` : footballerLine(item);
+              // The games read the name alone (and Guessed), never the clues.
+              const spoken = guess ? (marked ? `${item.name}, ${taken}` : item.name) : `${item.name}, ${line}`;
               return (
                 <Pressable
                   testID={guess ? 'guess-search-row' : 'dream-team-search-row'}
                   accessibilityRole="button"
-                  accessibilityLabel={`${item.name}, ${line}`}
+                  accessibilityLabel={spoken}
                   onPress={() => onPick(item)}
                   style={({ pressed }) => [styles.guessRow, pressed && styles.guessPressed]}>
                   {/* R4c: the Dream Team's rows look like the games' (R4a): the flag circle, the name, facts as pills and a Pick pill. */}
-                  <FootballerFlag footballer={item} size={controlSize.circle.md} testID="footballer-search-flag" />
+                  {guess ? (
+                    <View testID="guess-search-initials">
+                      <Avatar name={item.name} size={controlSize.circle.md} />
+                    </View>
+                  ) : (
+                    <FootballerFlag footballer={item} size={controlSize.circle.md} testID="footballer-search-flag" />
+                  )}
                   <View style={styles.guessText}>
-                    <Text variant="headline" numberOfLines={guess ? 2 : undefined}>
-                      {item.name}
-                    </Text>
-                    <FootballerFacts
-                      footballer={item}
-                      size="sm"
-                      extra={inTeam.includes(item.id) ? taken : undefined}
-                    />
+                    <Text variant="headline">{item.name}</Text>
+                    {guess ? (
+                      marked ? <StatusPill label={taken} tone="danger" size="sm" testID="footballer-fact" /> : null
+                    ) : (
+                      <FootballerFacts footballer={item} size="sm" extra={marked ? taken : undefined} />
+                    )}
                   </View>
                   {/* The whole row picks: this only looks like a button. */}
                   <View style={styles.pick}>

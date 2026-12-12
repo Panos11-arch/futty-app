@@ -60,6 +60,14 @@ export function noTeamThisWeek(): string {
 
 type Picker = 'kind' | 'area' | null;
 
+/** General · All Cyprus for a week and format with no team yet: what the
+ *  pickers show until one is chosen (the server's own words for "all"). */
+const ALL = 'all';
+function islandWide(week: string, format: string): TeamOfTheWeek {
+  // area_name is never shown for area 'all' (totwAreaText names it).
+  return { id: [ALL, week, format].join(':'), week_start: week, kind: 'general', area: ALL, area_key: ALL, area_name: '', league_id: null, format, matches: 0 };
+}
+
 /** The same team on any week: General · Limassol, League · Limassol League. */
 const sameScope = (a: TeamOfTheWeek, b: TeamOfTheWeek) => a.kind === b.kind && a.area === b.area && a.area_key === b.area_key;
 
@@ -168,8 +176,10 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
   const [chosen, setChosen] = useState<TeamOfTheWeek | null>(initialTeam ?? null);
   const team = chosen ? (teamList.find((option) => sameScope(option, chosen)) ?? null) : pickDefaultTeam(teamList, myCity);
   // What the pickers show: the chosen one even on a week it has no team.
-  const shown = team ?? chosen;
-  const offered = chosen && !team ? [...teamList, chosen] : teamList;
+  // Bug hunt 12 Dec (bug 17): with nothing chosen and no team in this format
+  // that week, General · All Cyprus, so the pickers and tags never vanish.
+  const shown = team ?? chosen ?? (week && teams.status === 'ready' ? islandWide(week, format) : null);
+  const offered = shown && !team && !teamList.some((option) => sameScope(option, shown)) ? [...teamList, shown] : teamList;
   const kinds = (['general', 'league'] as const).filter((k) => offered.some((option) => option.kind === k));
   const [picker, setPicker] = useState<Picker>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -231,6 +241,17 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
               testID="totw-week-prev"
             />
             <View style={styles.weekText}>
+              {/* Bug hunt 12 Dec (bug 17): the latest week, the last finished
+                  one, says so. Its slot stays on older weeks, so nothing moves. */}
+              <Text
+                variant="caption"
+                tone="inkMuted"
+                testID="totw-last-week"
+                accessibilityElementsHidden={weekIndex !== 0}
+                importantForAccessibility={weekIndex === 0 ? 'auto' : 'no-hide-descendants'}
+                style={weekIndex === 0 ? undefined : styles.hidden}>
+                {t('stats.rankings.totw.lastWeek')}
+              </Text>
               <Text variant="title" tabular testID="totw-week">
                 {weekRangeLabel(week)}
               </Text>
@@ -323,6 +344,7 @@ const useStyles = makeStyles(({ colors }) => ({
   skeleton: { gap: space.lg },
   weekRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   weekText: { flex: 1, alignItems: 'center', gap: space.xs },
+  hidden: { opacity: 0 },
   facts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs },
   pickers: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
   picker: {

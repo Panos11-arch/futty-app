@@ -81,8 +81,11 @@ export function PremiumCard() {
         ))}
       </View>
       <Card>
-        <Text variant="title">{t('leagues.playerStats.premiumTitle')}</Text>
-        <Button label={t('leagues.playerStats.getPremium')} onPress={() => router.push('/account/premium')} fullWidth testID="competition-get-premium" />
+        {/* Bug hunt 12 Dec (bug 33): the title and its button no longer touch. */}
+        <View testID="competition-player-stats-premium-stack" style={styles.premiumStack}>
+          <Text variant="title">{t('leagues.playerStats.premiumTitle')}</Text>
+          <Button label={t('leagues.playerStats.getPremium')} onPress={() => router.push('/account/premium')} fullWidth testID="competition-get-premium" />
+        </View>
       </Card>
     </View>
   );
@@ -237,6 +240,7 @@ const PLAYER_CIRCLE = space.xl + space.lg;
 const useStyles = makeStyles(({ colors, type }) => ({
   screen: { flex: 1 },
   content: { padding: space.lg, paddingBottom: space.xxl * 3, gap: space.sm },
+  premiumStack: { gap: space.md },
   flex: { flex: 1 },
   header: { gap: space.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

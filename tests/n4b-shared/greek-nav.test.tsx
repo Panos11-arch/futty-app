@@ -167,6 +167,8 @@ describe('the root layout’s titles follow the language at render', () => {
     expect(title('venue-dashboard')).toBe('Διαχείριση γηπέδου');
     expect(tabsTitle('leagues')).toBe('Πρωταθλήματα');
     expect(tabsTitle()).toBe('Αρχική');
+    // Android bug hunt 12 Dec (bug 33): the results list is «Αποτελέσματα».
+    expect(title('account/activity/matches')).toBe('Αποτελέσματα');
     const all = [...mockScreens.values()].map((o) => (typeof o === 'object' && o ? (o as { title?: string }).title : undefined));
     expect(all.filter((s) => s !== undefined && !GREEK.test(s))).toEqual([]);
 
@@ -176,6 +178,7 @@ describe('the root layout’s titles follow the language at render', () => {
     expect(title('book')).toBe('Book a pitch');
     expect(title('account/index')).toBe('Account');
     expect(tabsTitle('leagues')).toBe('Leagues');
+    expect(title('account/activity/matches')).toBe('Results');
     await view.unmount();
   });
 });

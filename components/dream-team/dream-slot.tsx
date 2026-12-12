@@ -13,7 +13,7 @@ import { Pressable } from 'react-native';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { PlayerDisc, playerDiscSize } from '@/components/ui/player-disc';
 import { pitchDisc } from '@/constants/futty-theme';
-import { benchCode, type DreamFormat, type Footballer, type Position, positionCode } from '@/lib/dream-teams';
+import { benchCode, type DreamFormat, type Footballer, type Position, positionCode, positionName } from '@/lib/dream-teams';
 import { t, useTranslation } from '@/lib/i18n';
 import { shortName } from '@/lib/pitch';
 import { makeStyles } from '@/lib/theme';
@@ -43,7 +43,8 @@ export type DreamSlotProps = {
 };
 
 export function slotA11yLabel(position: Position | null, footballer: Footballer | undefined): string {
-  const where = position ? positionCode(position) : t('games.dream.bench');
+  // Bug hunt 12 Dec (bug 18): the screen reader says the position in full.
+  const where = position ? positionName(position) : t('games.dream.bench');
   return footballer ? `${where}: ${footballer.name}` : t('games.dream.slotEmpty', { where });
 }
 

@@ -4,6 +4,7 @@
 // who aren't Premium.
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { i18n } from '@/lib/i18n';
 import { TeamOfTheWeekView } from '@/components/match/team-of-the-week-view';
 import { flatStyle, withTheme } from '@/components/ui/test-utils';
 import { darkPalette, lightPalette } from '@/constants/futty-theme';
@@ -376,10 +377,52 @@ describe('the week arrows', () => {
     await fireEvent.press(screen.getByTestId('totw-week-prev'));
     expect(screen.getByText('No team this week')).toBeTruthy();
     expect(screen.queryByTestId('totw-pitch')).toBeNull();
-    expect(screen.queryByTestId('totw-kind')).toBeNull();
+    // Bug hunt 12 Dec (bug 17): the pickers stay, on General · All Cyprus.
+    expect(screen.getByTestId('totw-kind')).toHaveTextContent('General');
+    expect(screen.getByTestId('totw-area')).toHaveTextContent('All Cyprus');
     expect(screen.queryByTestId('rankings-totw-ad')).toBeNull();
     await fireEvent.press(screen.getByTestId('totw-week-prev'));
     expect(screen.getByTestId('totw-pitch')).toBeTruthy();
+  });
+});
+
+// Android bug hunt 12 Dec (bug 17): on 7 the «Γενική» / «Όλη η Κύπρος»
+// pickers and the tags vanished when the format had no team that week; the
+// shown week (the last finished one) gets a «Last week» label.
+describe('a format with no team that week', () => {
+  it('the pickers and tags stay, on General · All Cyprus, with one line', async () => {
+    ready();
+    mockTeams = { status: 'ready', teams: [], reload: jest.fn() };
+    await view();
+    expect(screen.getByText('No team this week')).toBeTruthy();
+    expect(screen.getByTestId('totw-kind')).toHaveTextContent('General');
+    expect(screen.getByTestId('totw-area')).toHaveTextContent('All Cyprus');
+    expect(screen.getAllByTestId('totw-fact').length).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByTestId('totw-kind'));
+    expect(screen.getByTestId('totw-kind-option-general')).toBeTruthy();
+  });
+});
+
+describe('the latest week is labelled', () => {
+  it('«Last week» on the latest (last finished) week only; its slot stays when hidden', async () => {
+    ready();
+    await view();
+    expect(screen.getByTestId('totw-last-week')).toHaveTextContent('Last week');
+    expect(flatStyle(screen.getByTestId('totw-last-week')).opacity ?? 1).toBe(1);
+    await fireEvent.press(screen.getByTestId('totw-week-prev'));
+    // Same slot, nothing moves: hidden from sight and from screen readers.
+    const label = screen.getByTestId('totw-last-week', { includeHiddenElements: true });
+    expect(flatStyle(label).opacity).toBe(0);
+    expect(label.props.accessibilityElementsHidden).toBe(true);
+    expect(label.props.importantForAccessibility).toBe('no-hide-descendants');
+  });
+
+  it('reads «Προηγούμενη εβδομάδα» in Greek', async () => {
+    await i18n.changeLanguage('el');
+    ready();
+    await view();
+    expect(screen.getByTestId('totw-last-week')).toHaveTextContent('Προηγούμενη εβδομάδα');
+    await i18n.changeLanguage('en');
   });
 });
 

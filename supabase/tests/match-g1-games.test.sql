@@ -241,6 +241,9 @@ begin
   v := tests.g1_json(format($q$select public.game_guess_for(%L, 'guess_player', %L, '2026-12-10 10:04+02')$q$, p, v_answer));
   assert v->>'status' = 'won', 'the right answer wins';
   assert v->'answer'->>'id' = v_answer, 'the answer once finished';
+  -- Bug hunt 12 Dec (bug 19): only Career path shows every clue once over;
+  -- Guess the player's unrevealed clues stay hidden.
+  assert jsonb_array_length(v->'clues') = (v->>'cluesShown')::integer, 'Guess the player: only the clues revealed';
   assert (select finished_at from public.game_plays where profile_id = p) = '2026-12-10 10:04+02', 'finished then';
 
   -- No double play.

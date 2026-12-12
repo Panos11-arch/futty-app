@@ -878,15 +878,17 @@ describe('tap-through waits for the player sheet to load', () => {
 describe('grid-duo picks from the search list, never the search field', () => {
   // Android: two X's and "Player 2 · O" to move. A tap on 'Ronaldo' could
   // land on the search field holding "Ronaldo", so X's first turn ran out.
+  // Names only since the Android bug hunt (12 December): "Ronaldo" matches
+  // the whole label, never "Cristiano Ronaldo".
   it('taps each footballer by the row testID and label, not a bare name', () => {
     const all = steps('flows/grid-duo.yaml');
     const picks = all.filter((s) => typeof s.tapOn === 'object' && s.tapOn !== null && 'text' in s.tapOn);
     expect(picks.map((s) => s.tapOn)).toEqual([
-      { id: 'guess-search-row', text: 'Ronaldo, .*' },
-      { id: 'guess-search-row', text: 'Lionel Messi, .*' },
-      { id: 'guess-search-row', text: 'Iker Casillas, .*' },
-      { id: 'guess-search-row', text: 'Lionel Messi, .*' },
-      { id: 'guess-search-row', text: 'Kylian Mbappé, .*' },
+      { id: 'guess-search-row', text: 'Ronaldo(, .*)?' },
+      { id: 'guess-search-row', text: 'Lionel Messi(, .*)?' },
+      { id: 'guess-search-row', text: 'Iker Casillas(, .*)?' },
+      { id: 'guess-search-row', text: 'Lionel Messi(, .*)?' },
+      { id: 'guess-search-row', text: 'Kylian Mbappé(, .*)?' },
     ]);
     expect(all.some((s) => typeof s.tapOn === 'string')).toBe(false);
   });
@@ -894,7 +896,9 @@ describe('grid-duo picks from the search list, never the search field', () => {
   it("the row's label is what the search sheet gives it", () => {
     const sheet = read(path.join(root, 'components', 'dream-team', 'footballer-search-sheet.tsx'));
     expect(sheet).toContain("testID={guess ? 'guess-search-row' : 'dream-team-search-row'}");
-    expect(sheet).toContain('accessibilityLabel={`${item.name}, ${line}`}');
+    // Android bug hunt 12 Dec (bug 19): a guess row reads the name only (", Guessed" once guessed).
+    expect(sheet).toContain("const spoken = guess ? (marked ? `${item.name}, ${taken}` : item.name) : `${item.name}, ${line}`;");
+    expect(sheet).toContain('accessibilityLabel={spoken}');
   });
 
   it("checks each of X's right answers before O plays, and ends on Player 1's win", () => {

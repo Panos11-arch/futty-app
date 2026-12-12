@@ -324,6 +324,25 @@ describe('the friendship', () => {
     expect(mockHaptic.success).toHaveBeenCalled();
   });
 
+  // Android bug hunt 12 Dec (bug 20): Accept and Decline stood alone, with
+  // nothing saying what they answer. A line above them says it.
+  it('They asked: a line says it is a friend request, above Accept and Decline; gone once answered', async () => {
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith('incoming', { request_id: 'r1' }));
+    mockApi.acceptFriendRequest.mockResolvedValue({ conversationId: 'c1', error: null });
+    await open();
+    expect(await screen.findByTestId('profile-sheet-request-line')).toHaveTextContent('Sent you a friend request');
+    await fireEvent.press(screen.getByRole('button', { name: 'Accept' }));
+    await screen.findByRole('button', { name: 'Friends' });
+    expect(screen.queryByTestId('profile-sheet-request-line')).toBeNull();
+  });
+
+  it('no request line for anyone who did not ask', async () => {
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith('requested', { request_id: 'r1' }));
+    await open();
+    await screen.findByRole('button', { name: 'Requested' });
+    expect(screen.queryByTestId('profile-sheet-request-line')).toBeNull();
+  });
+
   it('They asked: Decline → Add friend', async () => {
     mockApi.fetchProfileCard.mockResolvedValue(cardWith('incoming', { request_id: 'r1' }));
     mockApi.declineFriendRequest.mockResolvedValue({ error: null });

@@ -226,7 +226,7 @@ export function LeaguesTab({
               />
             ) : state.data ? (
               <>
-                <EfekCard tournament={state.data} />
+                <EfekCard tournament={state.data} signUp={directory.efek?.id === state.data.id ? directory.efek.signUp : null} />
                 <EfekTeams teams={state.data.teams} myTeamId={state.data.myTeamId} />
               </>
             ) : null}

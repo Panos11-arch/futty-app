@@ -141,6 +141,16 @@ describe('PostCard', () => {
     expect(router.push).toHaveBeenCalledTimes(2);
   });
 
+  // Android bug hunt 12 Dec (bug 20): a tap on a post opened the poster's
+  // profile. The text and the photos (one target) open the post; only the
+  // name line opens the profile.
+  it('a photo-only post: the photos open the post', async () => {
+    await render(<PostCard item={post({ post_body: null, photo_count: 1 })} />);
+    await fireEvent.press(screen.getByTestId('post-open-p1'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/post/[id]', params: { id: 'p1' } });
+    expect(screen.getByTestId('post-open-p1').props.accessibilityRole).toBe('button');
+  });
+
   it('like, then tap again to undo', async () => {
     mockToggleLike.mockResolvedValueOnce({ data: { liked: true, likeCount: 5 }, error: null });
     await render(<PostCard item={post()} />);

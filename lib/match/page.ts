@@ -6,6 +6,7 @@ import type { MatchScoreCheck } from '@/lib/match/score-check';
 import type { MatchKind, MatchSideRecord, MatchStatus, Side } from '@/lib/match/types';
 import type { AvatarLook } from '@/lib/avatar';
 import { t } from '@/lib/i18n';
+import { sideName } from '@/lib/match/side-name';
 
 /** A player as get_match_page returns one. */
 export type MatchPagePlayer = {
@@ -84,8 +85,12 @@ const time = (iso: string | null) => (iso ? Date.parse(iso) : Number.NaN);
 export const playedMatch = (page: Pick<MatchPage, 'status' | 'forfeit'>) =>
   page.status === 'confirmed' && page.forfeit === null;
 
+/** One side, its stored label in the app's language (sideName: a pickup's
+ *  "Bibs" / "Non-bibs" read in Greek on a Greek phone; bug hunt 12 Dec). */
 export function sideOf(page: Pick<MatchPage, 'sides'>, side: Side) {
-  return page.sides.find((one) => one.side === side) ?? { side, label: side === 'a' ? t('match.sides.a') : t('match.sides.b'), teamId: null, score: null };
+  const found = page.sides.find((one) => one.side === side);
+  if (!found) return { side, label: side === 'a' ? t('match.sides.a') : t('match.sides.b'), teamId: null, score: null };
+  return { ...found, label: sideName(found.label) };
 }
 
 /**

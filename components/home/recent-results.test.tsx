@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { RecentResults, RECENT_RESULTS_ASKED, RECENT_RESULTS_SHOWN } from '@/components/home/recent-results';
@@ -89,17 +89,59 @@ describe('Home "Recent results" (decided by Panos, 30 November)', () => {
     expect(mockReload).toHaveBeenCalledTimes(1);
   });
 
-  it('each result: the score, the sides and the day (Cyprus)', async () => {
+  // Android bug hunt 12 Dec (bug 14): the score sat beside team 1 and the
+  // W/L circle beside team 2. Each team now has its own row with its own
+  // score; the circle is centred between the two rows; the player's team
+  // (the first, the server's own side) is bold.
+  it('each result: one row per team with its score, the day (Cyprus), and one spoken line', async () => {
     mockResults = { status: 'ready', results: [pickup] };
     await render(<RecentResults refreshSignal={0} />);
     expect(screen.getByText('Recent results')).toBeTruthy();
-    const row = screen.getByTestId('home-recent-result-match:x1');
-    expect(row).toHaveTextContent(/Bibs\s*3 : 1\s*Non-bibs/);
-    expect(row.props.accessibilityLabel).toBe('Bibs 3 : 1 Non-bibs, won, Pickup game · Sun 29 Nov');
-    // The score sits in the same night score pill as Community and R4b.
-    expect(screen.getByTestId('home-recent-result-match:x1-score')).toBeTruthy();
+    const id = 'home-recent-result-match:x1';
+    expect(screen.getByTestId(`${id}-home-row`)).toHaveTextContent(/^Bibs\s*3$/);
+    expect(screen.getByTestId(`${id}-away-row`)).toHaveTextContent(/^Non-bibs\s*1$/);
+    expect(screen.getByTestId(`${id}-home-score`)).toHaveTextContent('3');
+    expect(screen.getByTestId(`${id}-away-score`)).toHaveTextContent('1');
+    expect(screen.getByTestId(id).props.accessibilityLabel).toBe('Won, Bibs 3, Non-bibs 1, Pickup game, Sun 29 Nov');
     expect(screen.getByText('Pickup game')).toBeTruthy();
     expect(screen.getByText('Sun 29 Nov')).toBeTruthy();
+  });
+
+  it('the circle is centred between the two team rows, not beside either', async () => {
+    mockResults = { status: 'ready', results: [{ ...pickup, result: 'L' }] };
+    await render(<RecentResults refreshSignal={0} />);
+    const id = 'home-recent-result-match:x1';
+    // The circle and the block holding exactly the two team rows share a
+    // row centred on its cross axis; the facts sit outside that block.
+    const top = screen.getByTestId(`${id}-top`);
+    expect(flatStyle(top)).toMatchObject({ flexDirection: 'row', alignItems: 'center' });
+    const teams = screen.getByTestId(`${id}-teams`);
+    expect(within(top).getByTestId('form-chip')).toBeTruthy();
+    expect(within(teams).getByTestId(`${id}-home-row`)).toBeTruthy();
+    expect(within(teams).getByTestId(`${id}-away-row`)).toBeTruthy();
+    expect(within(teams).queryByText('Pickup game')).toBeNull();
+    expect(within(teams).queryByTestId('form-chip')).toBeNull();
+    // Each score is on its own team's row.
+    expect(within(screen.getByTestId(`${id}-home-row`)).getByTestId(`${id}-home-score`)).toBeTruthy();
+    expect(within(screen.getByTestId(`${id}-away-row`)).getByTestId(`${id}-away-score`)).toBeTruthy();
+  });
+
+  it("the player's own team (the first row) is bold; the other isn't", async () => {
+    mockResults = { status: 'ready', results: [pickup] };
+    await render(<RecentResults refreshSignal={0} />);
+    // Weights are font files (Inter_600SemiBold), not fontWeight.
+    const font = (text: string) => String(flatStyle(screen.getByText(text)).fontFamily);
+    expect(font('Bibs')).toMatch(/SemiBold|Bold/);
+    expect(font('Non-bibs')).not.toMatch(/SemiBold|Bold/);
+    expect(String(flatStyle(screen.getByTestId('home-recent-result-match:x1-home-score')).fontFamily)).toMatch(/SemiBold|Bold/);
+  });
+
+  it('a game recorded before the match system has no own team: neither row is bold, no circle', async () => {
+    const old: RecentResult = { ...pickup, key: 'friendly:f2', kind: 'friendly', matchId: undefined, matchKind: undefined, result: undefined };
+    mockResults = { status: 'ready', results: [old] };
+    await render(<RecentResults refreshSignal={0} />);
+    expect(String(flatStyle(screen.getByText('Bibs')).fontFamily)).not.toMatch(/SemiBold|Bold/);
+    expect(screen.getByTestId('home-recent-result-friendly:f2').props.accessibilityLabel).toBeUndefined();
   });
 
   it.each([

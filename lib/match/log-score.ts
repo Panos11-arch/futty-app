@@ -8,6 +8,7 @@
 import type { AvatarKit } from '@/lib/avatar';
 import { avatarKit } from '@/lib/avatar';
 import { t } from '@/lib/i18n';
+import { sideName } from '@/lib/match/side-name';
 import type { MatchKind, MatchStatus, Side } from '@/lib/match/types';
 
 /** 'shootout' (S10A): a drawn knockout tournament game's penalties, part of Score. */
@@ -105,7 +106,9 @@ export const SIDES: readonly Side[] = ['a', 'b'];
 export const otherSide = (side: Side): Side => (side === 'a' ? 'b' : 'a');
 
 export function sideLabel(log: Pick<MatchLog, 'sides'>, side: Side): string {
-  return log.sides.find((one) => one.side === side)?.label ?? (side === 'a' ? t('match.sides.a') : t('match.sides.b'));
+  // Bug hunt 12 Dec (bug 18): a pickup's stored "Bibs" / "Non-bibs" in the app's language.
+  const stored = log.sides.find((one) => one.side === side)?.label;
+  return stored !== undefined ? sideName(stored) : side === 'a' ? t('match.sides.a') : t('match.sides.b');
 }
 
 export function playerName(p: Pick<MatchLogPlayer, 'name' | 'guestName'>): string {

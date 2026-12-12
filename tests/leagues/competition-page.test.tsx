@@ -6,7 +6,7 @@ import './mocks';
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { Modal } from 'react-native';
+import { Modal, StyleSheet } from 'react-native';
 
 import CompetitionPage, { competitionFacts } from '@/app/(tabs)/leagues/[id]';
 import { seasonStatus } from '@/components/competition/overview-tab';
@@ -374,7 +374,7 @@ describe('competition page', () => {
 
   it('the tabs: Overview, Matches, Standings, Player stats (Premium), Stats, Power rankings; no Knockout', async () => {
     await render(<CompetitionPage />);
-    for (const name of ['Overview', 'Matches', 'Standings', 'Player stats, Premium', 'Stats', 'Power rankings']) {
+    for (const name of ['Overview', 'Matches', 'Standings', 'Player stats, Premium', 'Team stats', 'Power rankings']) {
       expect(screen.getByRole('tab', { name })).toBeTruthy();
     }
     expect(screen.queryByRole('tab', { name: /knockout/i })).toBeNull();
@@ -830,13 +830,17 @@ describe.each(LEAGUE_KINDS)('%s', (_kind, over) => {
     mockState.playerStats = { status: 'ready', premium: refused, rows: refused ? [] : [statRow('p1', 'Ana')] };
     await render(<CompetitionPage />);
     expect(screen.getByRole('tab', { name: 'Player stats, Premium' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Stats' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Team stats' })).toBeTruthy();
 
     await openTab('player-stats');
     expect(mockArgs.playerStats.at(-1)).toEqual([seasonId, null]);
     if (refused) {
       expect(screen.getByTestId('competition-player-stats-premium')).toBeTruthy();
       expect(screen.getByTestId('competition-get-premium')).toBeTruthy();
+      // Android bug hunt 12 Dec (bug 33): the title and its button no longer touch.
+      const stack = screen.getByTestId('competition-player-stats-premium-stack');
+      expect(Number(StyleSheet.flatten(stack.props.style).gap)).toBeGreaterThan(0);
+      expect(within(stack).getByTestId('competition-get-premium')).toBeTruthy();
       expect(screen.queryByTestId(/competition-player-stats-row-/)).toBeNull();
     } else {
       expect(screen.queryByTestId('competition-player-stats-premium')).toBeNull();

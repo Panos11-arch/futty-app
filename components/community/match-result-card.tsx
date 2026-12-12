@@ -14,6 +14,7 @@ import { resultSubtitle, scoreLabel, scoreText, winnerSide } from '@/lib/communi
 import { teamHref } from '@/lib/messages';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
+import { sideName } from '@/lib/match/side-name';
 
 function side(label: string, teamId: string | null, winner: boolean): ScoreSide {
   if (!teamId) return { label, winner };
@@ -32,8 +33,8 @@ export function MatchResultCard({ item, now }: { item: MatchResultItem; now?: Da
         pill={item.league ? <Pill label={t('community.result.league')} testID={`feed-result-league-${item.item_id}`} /> : null}
       />
       <ScorePanel
-        a={side(item.side_a_label, item.side_a_team_id, winner === 'a')}
-        b={side(item.side_b_label, item.side_b_team_id, winner === 'b')}
+        a={side(sideName(item.side_a_label), item.side_a_team_id, winner === 'a')}
+        b={side(sideName(item.side_b_label), item.side_b_team_id, winner === 'b')}
         score={scoreText(item)}
         scoreLabel={scoreLabel(item)}
         testIDs={{

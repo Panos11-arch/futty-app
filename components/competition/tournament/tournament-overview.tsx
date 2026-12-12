@@ -110,82 +110,87 @@ function RegistrationCard({
           mine.squad.filter((p) => p.role !== 'sub').length,
           tournament.squadMin ?? 0,
           tournament.registrationDeadline,
+          // Bug hunt 12 Dec (bug 11): EFEK in UK time.
+          tournament.efek === true,
         )
       : null;
   return (
     <Card testID="tournament-registration">
-      <View style={styles.cardHead}>
-        <Text variant="title" style={styles.flex} testID="tournament-sign-up-status">
-          {tournamentStatusLabel(tournament)}
-        </Text>
-      </View>
-      <View style={styles.pills}>
-        <StatusPill label={teamsCountLabel(tournament)} size="sm" testID="tournament-teams-count" />
-        <StatusPill label={entryFeeLine(tournament.entryFeeCents)} size="sm" testID="tournament-entry-fee" />
-      </View>
-      {dates.length > 0 ? (
-        <View style={styles.pills} testID="tournament-dates">
-          {dates.map((d) => (
-            <StatusPill key={d} label={d} size="sm" testID="tournament-dates-fact" />
-          ))}
+      {/* Bug hunt 12 Dec (bug 33): a gap between the status, its chips and the rest. */}
+      <View testID="tournament-registration-stack" style={styles.stack}>
+        <View style={styles.cardHead}>
+          <Text variant="title" style={styles.flex} testID="tournament-sign-up-status">
+            {tournamentStatusLabel(tournament)}
+          </Text>
         </View>
-      ) : null}
-      {mine ? (
-        <View style={styles.squad} testID="tournament-my-squad">
-          {/* S22: your team opens its team page. */}
-          <Pressable
-            testID="tournament-my-team"
-            accessibilityRole="link"
-            accessibilityLabel={t('leagues.open', { name: mine.teamName })}
-            onPress={() => openTeam(mine.teamId)}
-            style={({ pressed }) => [styles.teamRow, styles.teamLink, pressed && styles.pressed]}>
-            <TeamBadge name={mine.teamName} kitColour={mine.kitColour} size={CIRCLE} />
-            <Text variant="headline" style={styles.flex}>
-              {mine.teamName}
-            </Text>
-          </Pressable>
-          {mine.squad.map((p) => (
+        <View style={styles.pills}>
+          <StatusPill label={teamsCountLabel(tournament)} size="sm" testID="tournament-teams-count" />
+          <StatusPill label={entryFeeLine(tournament.entryFeeCents)} size="sm" testID="tournament-entry-fee" />
+        </View>
+        {dates.length > 0 ? (
+          <View style={styles.pills} testID="tournament-dates">
+            {dates.map((d) => (
+              <StatusPill key={d} label={d} size="sm" testID="tournament-dates-fact" />
+            ))}
+          </View>
+        ) : null}
+        {mine ? (
+          <View style={styles.squad} testID="tournament-my-squad">
+            {/* S22: your team opens its team page. */}
             <Pressable
-              key={p.profileId}
-              testID={`tournament-squad-${p.profileId}`}
+              testID="tournament-my-team"
               accessibilityRole="link"
-              accessibilityLabel={t('leagues.open', { name: p.name })}
-              onPress={() => openPlayer(p.profileId)}
-              style={({ pressed }) => [styles.player, pressed && styles.pressed]}>
-              <Avatar name={p.name} kit={competitionPlayerLook(p)} size={CIRCLE} />
-              <Text variant="body" style={styles.flex}>
-                {p.name}
+              accessibilityLabel={t('leagues.open', { name: mine.teamName })}
+              onPress={() => openTeam(mine.teamId)}
+              style={({ pressed }) => [styles.teamRow, styles.teamLink, pressed && styles.pressed]}>
+              <TeamBadge name={mine.teamName} kitColour={mine.kitColour} size={CIRCLE} />
+              <Text variant="headline" style={styles.flex}>
+                {mine.teamName}
               </Text>
-              {/* S10B: Starter or Sub, and Paid or Unpaid while there's a fee. */}
-              {/* The pill shows the short form («Αναπλ.»); VoiceOver reads the role in full. */}
-              {p.role ? (
-                <View accessible accessibilityLabel={roleLabel(p.role)} testID={`tournament-squad-${p.profileId}-role-voice`}>
-                  <StatusPill label={roleChipLabel(p.role)} size="sm" testID={`tournament-squad-${p.profileId}-role`} />
-                </View>
-              ) : null}
-              {p.paid !== undefined && tournament.entryFeeCents > 0 ? (
-                <StatusPill status={p.paid ? 'paid' : 'unpaid'} testID={`tournament-squad-${p.profileId}-paid`} />
-              ) : null}
             </Pressable>
-          ))}
-          {short ? (
-            <Text variant="callout" tone="inkMuted" testID="tournament-my-squad-short">
-              {short}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
-      <EntryPay tournamentId={tournament.id} team={mine} entry={tournament.myEntry} onChanged={onChanged} />
-      {action ? (
-        <View style={styles.end}>
-          <Button
-            label={t(action === 'edit' ? 'leagues.tournament.editSquad' : 'leagues.tournament.registerTeam')}
-            size="md"
-            onPress={onAction}
-            testID={action === 'edit' ? 'tournament-edit-squad' : 'tournament-register'}
-          />
-        </View>
-      ) : null}
+            {mine.squad.map((p) => (
+              <Pressable
+                key={p.profileId}
+                testID={`tournament-squad-${p.profileId}`}
+                accessibilityRole="link"
+                accessibilityLabel={t('leagues.open', { name: p.name })}
+                onPress={() => openPlayer(p.profileId)}
+                style={({ pressed }) => [styles.player, pressed && styles.pressed]}>
+                <Avatar name={p.name} kit={competitionPlayerLook(p)} size={CIRCLE} />
+                <Text variant="body" style={styles.flex}>
+                  {p.name}
+                </Text>
+                {/* S10B: Starter or Sub, and Paid or Unpaid while there's a fee. */}
+                {/* The pill shows the short form («Αναπλ.»); VoiceOver reads the role in full. */}
+                {p.role ? (
+                  <View accessible accessibilityLabel={roleLabel(p.role)} testID={`tournament-squad-${p.profileId}-role-voice`}>
+                    <StatusPill label={roleChipLabel(p.role)} size="sm" testID={`tournament-squad-${p.profileId}-role`} />
+                  </View>
+                ) : null}
+                {p.paid !== undefined && tournament.entryFeeCents > 0 ? (
+                  <StatusPill status={p.paid ? 'paid' : 'unpaid'} testID={`tournament-squad-${p.profileId}-paid`} />
+                ) : null}
+              </Pressable>
+            ))}
+            {short ? (
+              <Text variant="callout" tone="inkMuted" testID="tournament-my-squad-short">
+                {short}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+        <EntryPay tournamentId={tournament.id} team={mine} entry={tournament.myEntry} onChanged={onChanged} />
+        {action ? (
+          <View style={styles.end}>
+            <Button
+              label={t(action === 'edit' ? 'leagues.tournament.editSquad' : 'leagues.tournament.registerTeam')}
+              size="md"
+              onPress={onAction}
+              testID={action === 'edit' ? 'tournament-edit-squad' : 'tournament-register'}
+            />
+          </View>
+        ) : null}
+      </View>
     </Card>
   );
 }
@@ -245,6 +250,7 @@ const useStyles = makeStyles(({ colors }) => ({
   flex: { flex: 1 },
   end: { alignItems: 'flex-end' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  stack: { gap: space.sm },
   cardHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm },
   track: { height: space.sm, borderRadius: radius.pill, backgroundColor: colors.border, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.green },

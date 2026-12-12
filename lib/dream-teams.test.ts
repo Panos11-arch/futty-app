@@ -194,13 +194,13 @@ describe('words', () => {
   });
 
   it('describes a footballer in one line', () => {
-    expect(footballerLine(f('Q1', 'GK'))).toBe('Spain · GK · 2000–2015');
-    expect(footballerLine({ ...f('Q1'), nationality: null, activeFrom: null, activeTo: null })).toBe('MID');
+    expect(footballerLine(f('Q1', 'GK'))).toBe('Spain · Goalkeeper · 2000–2015');
+    expect(footballerLine({ ...f('Q1'), nationality: null, activeFrom: null, activeTo: null })).toBe('Midfielder');
   });
 
   it('names the country from its code in the language shown (WORDS-GREEK-GAMES)', async () => {
     const messi = { ...f('Q2', 'FWD'), nationality: 'Argentina', countryCode: 'AR' };
-    expect(footballerLine(messi)).toBe('Argentina · FWD · 2000–2015');
+    expect(footballerLine(messi)).toBe('Argentina · Forward · 2000–2015');
     await i18n.changeLanguage('el');
     try {
       expect(footballerLine(messi).startsWith('Αργεντινή · ')).toBe(true);

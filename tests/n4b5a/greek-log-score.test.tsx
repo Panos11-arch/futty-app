@@ -52,7 +52,7 @@ const flow = (log = mockMatchLog()) => (
 describe.each(CASES)('logging the score in Greek, %s, %s', (scheme, _label, slider, phone) => {
   it('the progress pills, the Score step and its buttons', async () => {
     await show(flow(), scheme, slider, phone);
-    expectGreek(['Σκορ', 'Γκολ', 'Ασίστ', 'Έλεγχος', 'Πίσω', 'Συνέχεια', 'Bibs: ένα γκολ περισσότερο', 'Bibs 0']);
+    expectGreek(['Σκορ', 'Γκολ', 'Ασίστ', 'Έλεγχος', 'Πίσω', 'Συνέχεια', 'Σαλιάρες: ένα γκολ περισσότερο', 'Σαλιάρες 0']);
   });
 
   it('Goals: counters, the other side locked, own goals and Didn’t play', async () => {
@@ -80,7 +80,7 @@ describe.each(CASES)('logging the score in Greek, %s, %s', (scheme, _label, slid
     draft = changeGoals(draft, 'b', 'b1', 1);
     draft = changeAssists(draft, 'a', 'a2', 1);
     await show(<PitchStep log={log} draft={draft} mode="assists" onChange={jest.fn()} />, scheme, slider, phone);
-    expectGreek(['Ασίστ', 'Bibs 1 από έως 2 · προαιρετικό', 'Γκολ: ']);
+    expectGreek(['Ασίστ', 'Σαλιάρες 1 από έως 2 · προαιρετικό', 'Γκολ: ']);
     await show(<ReviewStep log={log} draft={draft} />, scheme, slider, phone);
     expectGreek(['Έλεγχος', 'Τελικό σκορ', 'ΝΙΚΗ', '2 από 2', '1 από 2 γκολ με ασίστ']);
     await show(<ReviewStep log={mockNamedLog()} draft={setScore(draftFrom(mockNamedLog()), 'b', 4)} />, scheme, slider, phone);
@@ -89,9 +89,9 @@ describe.each(CASES)('logging the score in Greek, %s, %s', (scheme, _label, slid
 
   it('the shootout and the Score step on their own', async () => {
     await show(<ShootoutStep log={mockMatchLog()} pens={{ a: 4, b: 3 }} onChange={jest.fn()} />, scheme, slider, phone);
-    expectGreek(['Πέναλτι', 'Bibs: 4 πέναλτι', 'Non-bibs: ένα πέναλτι λιγότερο']);
+    expectGreek(['Πέναλτι', 'Σαλιάρες: 4 πέναλτι', 'Χωρίς σαλιάρες: ένα πέναλτι λιγότερο']);
     await show(<ScoreStep log={mockMatchLog()} draft={draftFrom(mockMatchLog())} onChange={jest.fn()} />, scheme, slider, phone);
-    expectGreek(['Σκορ', 'Non-bibs: ένα γκολ λιγότερο']);
+    expectGreek(['Σκορ', 'Χωρίς σαλιάρες: ένα γκολ λιγότερο']);
     await show(<ProgressHeader step="shootout" />, scheme, slider, phone);
     expect(screen.getByLabelText('Πέναλτι')).toBeTruthy();
   });

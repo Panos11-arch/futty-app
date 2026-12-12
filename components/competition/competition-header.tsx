@@ -192,7 +192,8 @@ export function CompetitionHeader({
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  outer: { backgroundColor: colors.canvas, gap: space.md, paddingBottom: space.sm },
+  // Bug hunt 12 Dec (bug 25): solid behind the status bar and above the tab's list.
+  outer: { backgroundColor: colors.canvas, gap: space.md, paddingBottom: space.sm, zIndex: 1 },
   hero: { marginHorizontal: space.lg, backgroundColor: colors.night, borderRadius: radius.hero, padding: space.lg, gap: space.md },
   actions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   circle: {

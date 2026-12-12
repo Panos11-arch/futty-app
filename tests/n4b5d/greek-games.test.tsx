@@ -117,7 +117,8 @@ function cutGreek(): string[] {
 
 /** One-line Greek words the screens keep from before (fixed slots), each
  *  measured below to be no wider than the English it replaces, or a name. */
-const ONE_LINE_OK = /^(Φίλοι|Άτομο [12]|Εσύ|Η\/Υ|Σειρά σου|\d+δ|Λάθος: .+|Ήδη χρησιμοποιήθηκε: .+|Τέλος χρόνου|Ο υπολογιστής αστόχησε|.+ \(εσύ\))$/;
+// Bug hunt 12 Dec (bug 18): «ΤΕΡ», «ΑΜΥ», «ΚΕΝ», «ΕΠΙ» are 3-letter labels in a fixed circle (the Grid's position circle).
+const ONE_LINE_OK = /^(ΤΕΡ|ΑΜΥ|ΚΕΝ|ΕΠΙ|Φίλοι|Άτομο [12]|Εσύ|Η\/Υ|Σειρά σου|\d+δ|Λάθος: .+|Ήδη χρησιμοποιήθηκε: .+|Τέλος χρόνου|Ο υπολογιστής αστόχησε|.+ \(εσύ\))$/;
 
 /** The game titles and subtitles (words files, by game id): the game card
  *  keeps them to one line at 100%, as before this step. */

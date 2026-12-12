@@ -40,8 +40,8 @@ import { useGridDuo } from '@/lib/use-grid-duo';
 const MARKS: Mark[] = ['x', 'o'];
 
 function goToGames() {
-  if (router.canGoBack()) router.back();
-  else router.replace('/games');
+  // Bug hunt 12 Dec (bug 19): the hub, never Home (see toGames in game-frame).
+  router.dismissTo('/games');
 }
 
 export default function GridDuoScreen() {

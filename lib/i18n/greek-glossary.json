@@ -129,83 +129,59 @@
     },
     {
       "en": [
-        "Goalkeeper"
+        "Goalkeeper",
+        "GK"
       ],
       "el": "Τέρμα",
       "appliesTo": "Position labels.",
       "decidedBy": "Dimitris",
       "date": "8 December 2026",
-      "note": "Lowercase «τέρμα» inside a sentence. The code GK stays English."
+      "note": "Lowercase «τέρμα» inside a sentence. Code GK: «ΤΕΡ» only on the Dream Team pitch's empty slot and the Grid's fixed position circle (games.positions.gk); VoiceOver reads the full word (Anghelo, 12 December 2026, replacing «Codes stay in English»).",
+      "slotForms": {
+        "games.positions.gk": "ΤΕΡ"
+      }
     },
     {
       "en": [
-        "Defender"
+        "Defender",
+        "DEF"
       ],
       "el": "Άμυνα",
       "appliesTo": "Position labels.",
       "decidedBy": "Anghelo",
       "date": "8 December 2026",
-      "note": "Lowercase «άμυνα» inside a sentence. The code DEF stays English."
+      "note": "Lowercase «άμυνα» inside a sentence. Code DEF: «ΑΜΥ» only on the Dream Team pitch's empty slot and the Grid's fixed position circle (games.positions.def); VoiceOver reads the full word (Anghelo, 12 December 2026, replacing «Codes stay in English»).",
+      "slotForms": {
+        "games.positions.def": "ΑΜΥ"
+      }
     },
     {
       "en": [
-        "Midfielder"
+        "Midfielder",
+        "MID"
       ],
       "el": "Κέντρο",
       "appliesTo": "Position labels.",
       "decidedBy": "Anghelo",
       "date": "8 December 2026",
-      "note": "Lowercase «κέντρο» inside a sentence. The code MID stays English."
+      "note": "Lowercase «κέντρο» inside a sentence. Code MID: «ΚΕΝ» only on the Dream Team pitch's empty slot and the Grid's fixed position circle (games.positions.mid); VoiceOver reads the full word (Anghelo, 12 December 2026, replacing «Codes stay in English»).",
+      "slotForms": {
+        "games.positions.mid": "ΚΕΝ"
+      }
     },
     {
       "en": [
-        "Forward"
+        "Forward",
+        "FWD"
       ],
       "el": "Επίθεση",
       "appliesTo": "Position labels.",
       "decidedBy": "Anghelo",
       "date": "8 December 2026",
-      "note": "Lowercase «επίθεση» inside a sentence. The code FWD stays English."
-    },
-    {
-      "en": [
-        "GK"
-      ],
-      "el": "GK",
-      "appliesTo": "Position codes.",
-      "decidedBy": "Dimitris",
-      "date": "8 December 2026",
-      "note": "Codes stay in English."
-    },
-    {
-      "en": [
-        "DEF"
-      ],
-      "el": "DEF",
-      "appliesTo": "Position codes.",
-      "decidedBy": "Dimitris",
-      "date": "8 December 2026",
-      "note": "Codes stay in English."
-    },
-    {
-      "en": [
-        "MID"
-      ],
-      "el": "MID",
-      "appliesTo": "Position codes.",
-      "decidedBy": "Dimitris",
-      "date": "8 December 2026",
-      "note": "Codes stay in English."
-    },
-    {
-      "en": [
-        "FWD"
-      ],
-      "el": "FWD",
-      "appliesTo": "Position codes.",
-      "decidedBy": "Dimitris",
-      "date": "8 December 2026",
-      "note": "Codes stay in English."
+      "note": "Lowercase «επίθεση» inside a sentence. Code FWD: «ΕΠΙ» only on the Dream Team pitch's empty slot and the Grid's fixed position circle (games.positions.fwd); VoiceOver reads the full word (Anghelo, 12 December 2026, replacing «Codes stay in English»).",
+      "slotForms": {
+        "games.positions.fwd": "ΕΠΙ"
+      }
     },
     {
       "en": [
@@ -306,13 +282,15 @@
     },
     {
       "en": [
-        "Power Ranking"
+        "Power Ranking",
+        "Power ranking",
+        "Power rankings"
       ],
-      "el": "Power Ranking",
-      "appliesTo": "The ranking's name.",
-      "decidedBy": "Dimitris",
-      "date": "8 December 2026",
-      "note": "Stays English inside Greek: «Δες το Power Ranking»."
+      "el": "Δυναμικότητα",
+      "appliesTo": "The ranking's name: the competition tab, Overview, Rankings, Team of the week and the opponent offer.",
+      "decidedBy": "Panos",
+      "date": "12 December 2026",
+      "note": "Feminine: «Πήγαινε στη Δυναμικότητα», «Δες τη Δυναμικότητα». Replaces Dimitris's 8 December «Power Ranking» (kept in English)."
     },
     {
       "en": [

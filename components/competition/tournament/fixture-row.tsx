@@ -19,9 +19,12 @@ import {
 import { formatScore, scoreSpeech } from '@/lib/match/score-format';
 import { makeStyles } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
+import { useEfekTimes } from '@/lib/calendar/event-time-context';
 
 export function FixtureRow({ fixture }: { fixture: TournamentFixture; first?: boolean }) {
   const styles = useStyles();
+  // Bug hunt 12 Dec (bug 11): an EFEK tournament's days and times in UK time.
+  const shown = { efek: useEfekTimes() };
   const { t } = useTranslation();
   const done = fixture.status === 'completed';
   const homeWon = done && fixture.winnerTeamId != null && fixture.winnerTeamId === fixture.homeTeamId;
@@ -30,10 +33,10 @@ export function FixtureRow({ fixture }: { fixture: TournamentFixture; first?: bo
   const home = fixture.homeTeamName ?? t('leagues.matches.tbd');
   const away = fixture.awayTeamName ?? t('leagues.matches.tbd');
   const open = fixture.matchId ? () => router.push({ pathname: '/match/[id]', params: { id: fixture.matchId! } }) : undefined;
-  const status = fixtureStatusLabel(fixture);
+  const status = fixtureStatusLabel(fixture, shown);
   const scored = fixture.homeScore != null && fixture.awayScore != null;
   const label = [
-    fixtureDateLabel(fixture),
+    fixtureDateLabel(fixture, shown),
     status,
     scored ? scoreSpeech(home, fixture.homeScore!, fixture.awayScore!, away) : `${home}, ${away}`,
     shootout ?? '',
@@ -46,7 +49,7 @@ export function FixtureRow({ fixture }: { fixture: TournamentFixture; first?: bo
         testID={`tournament-match-${fixture.fixtureId}`}
         accessibilityLabel={label}
         onPress={open}
-        facts={[fixtureDateLabel(fixture), scored ? status : '']}
+        facts={[fixtureDateLabel(fixture, shown), scored ? status : '']}
         score={scored ? formatScore(fixture.homeScore, fixture.awayScore) : status}
         under={
           shootout ? (

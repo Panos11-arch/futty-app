@@ -6,6 +6,11 @@
 // activity → Matches) shows when there is more than one. The section in
 // leagues (spec 15 section 0.2.1): a circle on the header, a leagues hairline.
 // No chart symbol in icon-mapping.ts: doc.text.fill, a score sheet.
+//
+// Android bug hunt 12 Dec (bug 14): each team has its own row with its own
+// score (ResultTeamRows), the player's team bold; the W/D/L circle is centred
+// between the two rows, the kind and day sit under them, and a screen reader
+// reads one line («Ήττα, E2E Android 1 FC 1, E2E Android 2 FC 2, …»).
 import { router } from 'expo-router';
 import { Fragment } from 'react';
 import { Pressable, View } from 'react-native';
@@ -13,9 +18,8 @@ import { Pressable, View } from 'react-native';
 import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { InlineError } from '@/components/home/inline-error';
 import { useReloadOn, useReloadOnRefocus } from '@/components/home/refresh';
-import { spokenForm } from '@/components/match/form-chips';
 import { ResultCircle } from '@/components/match/result-circle';
-import { ResultScoreLine } from '@/components/match/result-score-line';
+import { ResultTeamRows } from '@/components/match/result-team-rows';
 import { Card } from '@/components/ui/card';
 import type { Feature } from '@/components/ui/feature-colours';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
@@ -23,11 +27,12 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { formatMatchDate } from '@/lib/match/format';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
-import { resultKindLabel, resultLine, useRecentResults, type RecentResult } from '@/lib/use-recent-results';
+import { sideName } from '@/lib/match/side-name';
+import { resultKindLabel, useRecentResults, type RecentResult } from '@/lib/use-recent-results';
 
 /** How many results Home shows; the rest are in Your activity → Matches. */
 export const RECENT_RESULTS_SHOWN = 1;
@@ -84,8 +89,8 @@ export function RecentResults({ refreshSignal }: { refreshSignal: number }) {
   );
 }
 
-/** The rows of a results list: "Bibs 3–1 Non-bibs", "Pickup game · Sun 29
- *  Nov"; a match opens its page, and each team name its team page (S22 b).
+/** The rows of a results list: "Bibs 3" over "Non-bibs 1", "Pickup game ·
+ *  Sun 29 Nov"; a match opens its page, and each team name its team page (S22 b).
  *  Home and Your activity (Recent results and Matches) share them. Games
  *  recorded before the match system have no page. */
 export function RecentResultRows({
@@ -107,53 +112,72 @@ export function RecentResultRows({
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
     <Card padded={false} feature={feature} testID={testID}>
       {results.map((result, i) => {
-        const line = resultLine(result);
         const kind = resultKindLabel(result);
         const day = formatDay(result.playedAt);
         const sub = `${kind} · ${day}`;
-        // Only a game the player was in has a result of their own.
+        // Only a game the player was in has a result of their own; then the
+        // first side is his (the server puts his side first).
         const own = pills ? result.result : undefined;
+        const mine = result.kind === 'match' && result.result !== undefined;
         const matchId = result.matchId;
-        const circle = own ? <ResultCircle result={own} /> : null;
-        const text = (
-          <View style={styles.text}>
-            <ResultScoreLine result={result} idPrefix={testIDPrefix} />
-            {pills ? (
-              <FactRow>
-                <FactPill label={kind} />
-                <FactPill label={day} />
-              </FactRow>
-            ) : (
-              <Text variant="callout" tone="inkMuted">
-                {sub}
-              </Text>
-            )}
-          </View>
+        const id = `${testIDPrefix}-${result.key}`;
+        const words = {
+          home: sideName(result.homeTeamName),
+          homeScore: result.homeScore,
+          away: sideName(result.awayTeamName),
+          awayScore: result.awayScore,
+          kind,
+          day,
+        };
+        const spoken = own
+          ? t('home.recent.rowWithResult', { ...words, result: t(`home.recent.spoken.${own}`) })
+          : t('home.recent.row', words);
+        const facts = pills ? (
+          <FactRow>
+            <FactPill label={kind} />
+            <FactPill label={day} />
+          </FactRow>
+        ) : (
+          <Text variant="callout" tone="inkMuted">
+            {sub}
+          </Text>
+        );
+        const body = (
+          <>
+            {/* The circle, the two team rows and the chevron, centred on one
+                another: the circle sits between the rows, never beside one. */}
+            <View testID={`${id}-top`} style={styles.top}>
+              {own ? <ResultCircle result={own} /> : null}
+              <ResultTeamRows result={result} id={id} ownFirst={mine} testID={`${id}-teams`} />
+              {matchId ? (
+                <View style={styles.chevron}>
+                  <IconSymbol name="chevron.right" size={ICON.small} color={colors.ink} />
+                </View>
+              ) : null}
+            </View>
+            <View style={own ? styles.factsUnderCircle : null}>{facts}</View>
+          </>
         );
         return (
           <Fragment key={result.key}>
             {i > 0 ? <View style={styles.divider} /> : null}
             {matchId ? (
               <Pressable
-                testID={`${testIDPrefix}-${result.key}`}
+                testID={id}
                 accessibilityRole="button"
-                accessibilityLabel={[line, own ? spokenForm(own) : null, sub].filter(Boolean).join(', ')}
+                accessibilityLabel={spoken}
                 onPress={() => router.push({ pathname: '/match/[id]', params: { id: matchId } })}
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               >
-                {circle}
-                {text}
-                <View style={styles.chevron}>
-                  <IconSymbol name="chevron.right" size={ICON.small} color={colors.ink} />
-                </View>
+                {body}
               </Pressable>
             ) : (
-              <View testID={`${testIDPrefix}-${result.key}`} style={styles.row}>
-                {circle}
-                {text}
+              <View testID={id} style={styles.row}>
+                {body}
               </View>
             )}
           </Fragment>
@@ -167,9 +191,7 @@ const useStyles = makeStyles(({ colors }) => ({
   section: { gap: space.md },
   divider: { height: hairline, backgroundColor: colors.border, marginLeft: space.lg },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
+    gap: space.sm,
     minHeight: MIN_TOUCH,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
@@ -183,5 +205,7 @@ const useStyles = makeStyles(({ colors }) => ({
     justifyContent: 'center',
   },
   pressed: { opacity: 0.8 },
-  text: { flex: 1, gap: space.xs },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  /** The facts line up with the team names, under the circle's column. */
+  factsUnderCircle: { paddingLeft: controlSize.circle.md + space.md },
 }));

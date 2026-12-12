@@ -26,6 +26,8 @@ import {
   isFootballer,
   listQuery,
   mainPosition,
+  POSITION_OVERRIDES,
+  seniorTeamCheck,
   MIN_SITELINKS,
   names,
   nationalityId,
@@ -115,8 +117,14 @@ describe('the list query', () => {
 });
 
 describe('reading a footballer', () => {
-  it('takes the first preferred position that maps, ignoring deprecated ones', () => {
-    expect(mainPosition({ P413: [item('Q280658'), item('Q193592', 'preferred')] })).toBe('MID');
+  it('takes the group named most often, a tie going to the more attacking (bug hunt, 12 December)', () => {
+    // Cristiano Ronaldo (Q11571): wing half and forward, one each: a forward.
+    expect(mainPosition({ P413: [item('Q8025128'), item('Q280658')] })).toBe('FWD');
+    expect(mainPosition({ P413: [item('Q280658'), item('Q193592', 'preferred')] })).toBe('FWD');
+    expect(mainPosition({ P413: [item('Q268258'), item('Q336286'), item('Q193592')] })).toBe('DEF');
+    expect(mainPosition({ P413: [item('Q193592'), item('Q18691898'), item('Q280658')] })).toBe('MID');
+    expect(mainPosition({ P413: [item('Q201330'), item('Q268258')] })).toBe('DEF');
+    expect(mainPosition({ P413: [item('Q201330'), item('Q201330', 'preferred'), item('Q268258')] })).toBe('GK');
     expect(mainPosition({ P413: [item('Q201330', 'deprecated'), item('Q268258')] })).toBe('DEF');
     expect(mainPosition({ P413: [item('Q715772'), item('Q11681748')] })).toBe('FWD');
     expect(mainPosition({ P413: [item('Q715772')] })).toBeNull();
@@ -187,6 +195,22 @@ describe('reading a footballer', () => {
     expect(yearsActive({ P54: [stint(1800, 1849)] }, null, 2026)).toEqual({ activeFrom: null, activeTo: null });
     expect(yearsActive({}, 1990, 2026)).toEqual({ activeFrom: null, activeTo: null });
     expect(yearsActive({ P54: [stint(undefined, 2001)] }, 1980, 2026)).toEqual({ activeFrom: null, activeTo: 2001 });
+  });
+
+  it('leaves youth spells out of years active (P2094 youth football; bug hunt, 12 December)', () => {
+    // Thiago Silva: Fluminense's youth side from 1998, his first senior club in 2002.
+    const youth = item('Q1', 'normal', { P580: timeSnak(1998), P582: timeSnak(2002), P2094: [{ snaktype: 'value', datavalue: { type: 'wikibase-entityid', value: { id: 'Q599867' } } }] });
+    const otherClass = item('Q1', 'normal', { P580: timeSnak(1999), P2094: [{ snaktype: 'value', datavalue: { type: 'wikibase-entityid', value: { id: 'Q1' } } }] });
+    expect(yearsActive({ P54: [youth, stint(2002, 2004)] }, 1984, 2026)).toEqual({ activeFrom: 2002, activeTo: 2004 });
+    // Nothing but a youth spell: its start, as before (nothing better is known).
+    expect(yearsActive({ P54: [youth] }, 1984, 2026)).toEqual({ activeFrom: 1998, activeTo: 2002 });
+    // Senior first teams only: Cristiano Ronaldo's Sporting B (2001) isn't his start.
+    const reserve = item('Q2', 'normal', { P580: timeSnak(2001), P582: timeSnak(2002) });
+    const senior = (id: string) => id !== 'Q2';
+    expect(yearsActive({ P54: [reserve, stint(2002, 2003)] }, 1985, 2026, senior)).toEqual({ activeFrom: 2002, activeTo: 2003 });
+    expect(yearsActive({ P54: [reserve, stint(2002, 2003)] }, 1985, 2026).activeFrom).toBe(2001);
+    // Another competition class isn't a youth spell.
+    expect(yearsActive({ P54: [otherClass, stint(2002, 2004)] }, 1984, 2026).activeFrom).toBe(1999);
   });
 
   it('matches the database search key: accents and case off, punctuation as spaces', () => {
@@ -318,6 +342,48 @@ describe('building the rows', () => {
     ]);
   });
 
+  it('applies the reviewed position overrides after the rule (bug hunt, 12 December)', () => {
+    const player = (id: string, positions: string[]): Entity => ({
+      id,
+      labels: { en: { value: id } },
+      claims: { P106: [item('Q937857')], P413: positions.map((q) => item(q)) },
+    });
+    // Mustafi: defender and midfielder twice by the rule, a centre-back by review;
+    // Jorge Campos: goalkeeper and forward, a goalkeeper by review.
+    const built = buildFootballers(
+      [{ id: 'Q694014', fame: 40 }, { id: 'Q313761', fame: 36 }, { id: 'Q11571', fame: 215 }],
+      {
+        Q694014: player('Q694014', ['Q268258', 'Q193592', 'Q18691898']),
+        Q313761: player('Q313761', ['Q201330', 'Q280658']),
+        Q11571: player('Q11571', ['Q8025128', 'Q280658']),
+      },
+      countries,
+      2026,
+    );
+    expect(built.rows.map((r) => [r.id, r.position])).toEqual([
+      ['Q694014', 'DEF'],
+      ['Q313761', 'GK'],
+      ['Q11571', 'FWD'],
+    ]);
+    // Every override has a reason and a position.
+    for (const [id, o] of Object.entries(POSITION_OVERRIDES)) {
+      expect(id).toMatch(/^Q\d+$/);
+      expect(['GK', 'DEF', 'MID', 'FWD']).toContain(o.position);
+      expect(o.reason.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('reads which teams are senior first teams by id, for years active', () => {
+    const teams: Record<string, Entity> = {
+      Q1: { id: 'Q1', labels: { en: { value: 'Sporting CP' } }, claims: { P31: [item('Q476028')] } },
+      Q2: { id: 'Q2', labels: { en: { value: 'Sporting CP B' } }, claims: { P31: [item('Q476028')] } },
+      Q3: { id: 'Q3', labels: { en: { value: 'Portugal' } }, claims: { P31: [item('Q6979593')] } },
+      Q4: { id: 'Q4', missing: '' },
+    };
+    const senior = seniorTeamCheck(teams, new Set(['Q6979593']));
+    expect(['Q1', 'Q2', 'Q3', 'Q4', 'Q5'].map(senior)).toEqual([true, false, false, false, false]);
+  });
+
   it('lists no unmapped positions when every player maps', () => {
     expect(buildFootballers([{ id: 'Q9001', fame: 60 }], { Q9001: valdes }, countries, 2026).unmappedPositions).toEqual([]);
   });
@@ -441,6 +507,14 @@ describe('clubs for Career path (G2)', () => {
     };
     expect(careerStints(claims, 1980, 2026).map((s) => s.clubId)).toEqual(['Q1', 'Q5']);
     expect(careerStints(undefined, 1980, 2026)).toEqual([]);
+  });
+
+  it('leaves youth spells at a senior club out of the career (bug hunt, 12 December)', () => {
+    const youth = item('Q1', 'normal', { P580: timeSnak(1995), P582: timeSnak(2002), P2094: [{ snaktype: 'value', datavalue: { type: 'wikibase-entityid', value: { id: 'Q599867' } } }] });
+    expect(careerStints({ P54: [youth, club('Q1', 2002, 2003), club('Q2', 2003, 2009)] }, 1985, 2026)).toEqual([
+      { clubId: 'Q1', from: 2002, to: 2003 },
+      { clubId: 'Q2', from: 2003, to: 2009 },
+    ]);
   });
 
   it('never ends a spell before it starts (a Wikidata error: the end becomes the start)', () => {

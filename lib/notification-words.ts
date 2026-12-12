@@ -39,6 +39,12 @@
 // N4c-1e: a clause's words may hold the notification's other values
 // (outcome_clause: 'refund_card' with card_cents → "You get {card} back to
 // your card."): clauses are built last, from every other value.
+// Android bug hunt 12 Dec (bug 11): a name ending in _clock is an instant,
+// shown under the name without _clock as HH:MM in Cyprus time, or for an EFEK
+// notification (efek: true) in UK time with "UK time" / «ώρα Αγγλίας»
+// (time_clock → {time}), through lib/calendar/event-time.ts. Read after the
+// plain values, so it wins over the time old app builds read.
+import { formatEventTime } from '@/lib/calendar/event-time';
 import { i18n, t } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 
@@ -164,7 +170,7 @@ function formatTenths(value: unknown): string {
 function values(data: Record<string, unknown>, formatValue?: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [name, value] of Object.entries(data)) {
-    if (name === formatValue || name.endsWith('_clause')) continue;
+    if (name === formatValue || name.endsWith('_clause') || name.endsWith('_clock')) continue;
     if (name.endsWith('_tenths')) {
       out[name.slice(0, -'_tenths'.length)] = formatTenths(value);
     } else if (name.endsWith('_code')) {
@@ -183,6 +189,13 @@ function values(data: Record<string, unknown>, formatValue?: string): Record<str
     } else {
       out[name] = value === null || value === undefined ? '' : String(value);
     }
+  }
+  // Bug hunt 12 Dec (bug 11): after the plain values, so time_clock wins over time.
+  for (const [name, value] of Object.entries(data)) {
+    if (!name.endsWith('_clock')) continue;
+    const at = typeof value === 'string' ? new Date(value) : null;
+    out[name.slice(0, -'_clock'.length)] =
+      at && !Number.isNaN(at.getTime()) ? formatEventTime(at, { efek: data.efek === true }) : String(value ?? '');
   }
   // Last, so its writer's value is the format whatever else data holds.
   if (formatValue !== undefined) out.format = formatWord(data[formatValue]);

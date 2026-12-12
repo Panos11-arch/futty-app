@@ -24,9 +24,11 @@ import { rewardedVideoAvailable } from '@/lib/rewarded-ad';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { useGamePlay } from '@/lib/use-games';
 
+// Android bug hunt 12 Dec (bug 19): from a game opened on Home, back() went
+// Home. dismissTo goes back to the hub when it is in the stack, and otherwise
+// puts the hub in this screen's place (expo-router, SDK 55).
 export function toGames() {
-  if (router.canGoBack()) router.back();
-  else router.replace('/games');
+  router.dismissTo('/games');
 }
 
 export type GameFrameTestIDs = {

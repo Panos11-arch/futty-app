@@ -46,7 +46,6 @@ export function GameCard({
   const { t } = useTranslation();
   const { type } = useTheme();
   const { scale, large } = useTextScale();
-  const lines = scale > 1 ? undefined : 1;
   const button = gameButton(game.status, game.held === true, adsLive);
   const held = adsLive && game.held === true && game.status === 'lost';
   // The server's games table is English only: the words files name the games we know (WORDS-GREEK-GAMES).
@@ -87,10 +86,10 @@ export function GameCard({
           </Text>
         </View>
         <View style={styles.middle}>
-          <Text variant="headline" numberOfLines={lines}>
-            {title}
-          </Text>
-          <Text variant="callout" tone="inkMuted" numberOfLines={lines}>
+          {/* Bug hunt 12 Dec (bug 19): the title and its line wrap between
+              words at every size, never cut («Μάντεψε το όν…» on the hub). */}
+          <Text variant="headline">{title}</Text>
+          <Text variant="callout" tone="inkMuted">
             {subtitle}
           </Text>
           {large ? null : lives}

@@ -111,6 +111,23 @@ describe('SquadPostCard', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'u-anna' } });
   });
 
+  // Android bug hunt 12 Dec (bug 20): tapping a «Looking for opposition» post
+  // did nothing but the header (the poster's profile). Its details now open
+  // the post, the same place its main button goes.
+  it("the post's details open it, as its button does", async () => {
+    await render(<SquadPostCard item={post({ post_type: 'opposition', actor_kind: 'team', actor_id: 't1', actor_name: 'Lions', spots: null, v2: true })} />);
+    const details = screen.getByTestId('feed-post-open-p1');
+    // One button for screen readers: the card's own Accept does the same.
+    expect(details.props.accessible).toBe(false);
+    await fireEvent.press(details);
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/opposition-invite', params: { postId: 'p1' } });
+  });
+
+  it('a closed post that is not mine: its details are not a button', async () => {
+    await render(<SquadPostCard item={post({ post_status: 'filled' })} />);
+    expect(screen.queryByTestId('feed-post-open-p1')).toBeNull();
+  });
+
   it('a team opposition post opens the team and accepts as opponent', async () => {
     await render(
       <SquadPostCard

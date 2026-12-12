@@ -3,6 +3,7 @@
 // row. Greek words present, no English left (footballer names and the
 // server's nationalities stay as they are), light and dark, at 100% and
 // 200%. English is pinned by tests/dream-team/* and components/dream-team/*.
+import { StyleSheet } from 'react-native';
 import { fireEvent, screen } from '@testing-library/react-native';
 
 import DreamTeamScreen from '@/app/dream-team/[format]';
@@ -141,8 +142,29 @@ describe.each(CASES)('Dream Team in Greek, %s, %s', (scheme, _label, slider, pho
   it('the edit screen: players, formation, auto-fill, save and the empty spots’ codes', async () => {
     await show(<DreamTeamEditScreen />, scheme, slider, phone);
     await fireEvent(screen.getByTestId('dream-team-board'), 'layout', { nativeEvent: { layout: { width: 320, height: 0 } } });
-    expectGreekOnly(['Σύνθεση', 'Αυτόματη συμπλήρωση', 'Αποθήκευση', 'DEF: κενό']);
+    expectGreekOnly(['Σύνθεση', 'Αυτόματη συμπλήρωση', 'Αποθήκευση', 'Άμυνα: κενό']);
     expect(screen.getByLabelText('Σύστημα')).toBeTruthy();
+  });
+
+  // Android bug hunt 12 Dec (bug 18): the pitch's empty slots read Greek's
+  // short forms. On the 11-a-side pitch at every size, each fits its name
+  // slot (about 0.62 em a letter, at the size the phone draws it): no «…».
+  it('11-a-side: every empty slot reads «ΤΕΡ», «ΑΜΥ», «ΚΕΝ» or «ΕΠΙ», and fits', async () => {
+    mockParams = { format: '11' };
+    mockState = { status: 'ready', team: team({ format: 11, formation: '4-4-2', players: [] }) };
+    await show(<DreamTeamEditScreen />, scheme, slider, phone);
+    await fireEvent(screen.getByTestId('dream-team-board'), 'layout', { nativeEvent: { layout: { width: 320, height: 0 } } });
+    const codes = screen.getAllByText(/^(ΤΕΡ|ΑΜΥ|ΚΕΝ|ΕΠΙ)$/);
+    expect(codes).toHaveLength(11);
+    expect(screen.queryAllByText(/^(GK|DEF|MID|FWD)$/)).toHaveLength(0);
+    for (const code of codes) {
+      const style = StyleSheet.flatten(code.props.style);
+      // The app's slider is already in the style; the phone's size scales it again.
+      const drawn = Number(style.fontSize) * Math.min(phone, code.props.maxFontSizeMultiplier ?? phone);
+      expect(String(code.props.children).length * drawn * 0.62).toBeLessThanOrEqual(Number(style.maxWidth));
+      expect(code.props.ellipsizeMode).not.toBe('tail');
+    }
+    expect(screen.getAllByLabelText(/^(Τέρμα|Άμυνα|Κέντρο|Επίθεση): κενό$/)).toHaveLength(11);
   });
 
   it('the share link page asks a signed-out player to sign in', async () => {
@@ -159,7 +181,7 @@ describe.each(CASES)('Dream Team in Greek, %s, %s', (scheme, _label, slider, pho
       slider,
       phone,
     );
-    expectGreekOnly(['Διάλεξε MID', 'Αναζήτηση', 'Δείξε όλες τις θέσεις']);
+    expectGreekOnly(['Διάλεξε για Κέντρο', 'Αναζήτηση', 'Δείξε όλες τις θέσεις']);
     expect(screen.getByLabelText('Αναζήτηση ονόματος')).toBeTruthy();
     expect(await screen.findByText('Δεν βρέθηκε κανένα όνομα')).toBeTruthy();
   });
@@ -173,8 +195,8 @@ describe.each(CASES)('Dream Team in Greek, %s, %s', (scheme, _label, slider, pho
       phone,
     );
     expect(await screen.findByText('Víctor Valdés')).toBeTruthy();
-    expectGreekOnly(['Διάλεξε αλλαγή', 'Στην ομάδα', 'Διάλεξε', 'GK', '2002–σήμερα']);
-    expect(screen.getByLabelText('Víctor Valdés, Ισπανία · GK · 2002–σήμερα · Στην ομάδα')).toBeTruthy();
+    expectGreekOnly(['Διάλεξε αλλαγή', 'Στην ομάδα', 'Διάλεξε', 'Τέρμα', '2002–σήμερα']);
+    expect(screen.getByLabelText('Víctor Valdés, Ισπανία · Τέρμα · 2002–σήμερα · Στην ομάδα')).toBeTruthy();
   });
 
   it('the search sheet: countries named in Greek from their codes (WORDS-GREEK-GAMES)', async () => {
@@ -220,7 +242,7 @@ describe.each(CASES)('Dream Team in Greek, %s, %s', (scheme, _label, slider, pho
 describe('Dream Team words follow a language change', () => {
   it('a slot’s VoiceOver label', async () => {
     expect(slotA11yLabel(null, undefined)).toBe('Πάγκος: κενό');
-    expect(slotA11yLabel('FWD', valdes)).toBe('FWD: Víctor Valdés');
+    expect(slotA11yLabel('FWD', valdes)).toBe('Επίθεση: Víctor Valdés');
     await i18n.changeLanguage('en');
     expect(slotA11yLabel(null, undefined)).toBe('Bench: empty');
   });
