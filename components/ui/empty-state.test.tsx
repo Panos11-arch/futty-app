@@ -25,6 +25,18 @@ describe('EmptyState', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  // Android bug hunt 22 (screenshots 26, 27): Button sits at the start of its
+  // column (alignSelf 'flex-start'), so «Δοκίμασε ξανά» showed at the left
+  // under a centred line. The action is centred.
+  it('centres its action under the line', async () => {
+    await render(withTheme(<EmptyState icon="calendar" message="No games booked yet" action={{ label: 'Book a pitch', onPress: jest.fn() }} />));
+    const slot = flatStyle(screen.getByTestId('empty-state-action'));
+    expect(slot.flexDirection).toBe('row');
+    expect(slot.justifyContent).toBe('center');
+    expect(slot.alignSelf).toBe('stretch');
+    expect(screen.getByTestId('empty-state-action')).toContainElement(screen.getByRole('button', { name: 'Book a pitch' }));
+  });
+
   it('can have no action', async () => {
     await render(<EmptyState icon="bell.fill" message="No notifications" />);
     expect(screen.queryByRole('button')).toBeNull();

@@ -29,7 +29,13 @@ export function EmptyState({ icon, message, action, feature }: EmptyStateProps) 
       <Text variant="body" tone="inkMuted" style={styles.message}>
         {message}
       </Text>
-      {action ? <Button label={action.label} variant="secondary" onPress={action.onPress} /> : null}
+      {/* Button keeps to the start of a column (alignSelf 'flex-start'): a
+          full-width row centres it under the line (Android bug hunt 22). */}
+      {action ? (
+        <View testID="empty-state-action" style={styles.action}>
+          <Button label={action.label} variant="secondary" onPress={action.onPress} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -37,6 +43,7 @@ export function EmptyState({ icon, message, action, feature }: EmptyStateProps) 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: space.md, paddingVertical: space.xxl, paddingHorizontal: space.lg },
   message: { textAlign: 'center' },
+  action: { flexDirection: 'row', justifyContent: 'center', alignSelf: 'stretch' },
   circle: {
     width: controlSize.circle.md,
     height: controlSize.circle.md,
