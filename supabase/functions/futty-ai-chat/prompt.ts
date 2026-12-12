@@ -322,7 +322,7 @@ export const GREEK_SCREEN_NAMES: [english: string, greek: string][] = [
   ['Power ranking', 'Δυναμικότητα'],
   ['Profile', 'Προφίλ'],
   ['Account', 'Λογαριασμός'],
-  ['My bookings', 'Οι κρατήσεις μου'],
+  ['My bookings', 'Οι κρατήσεις σου'],
   ['Payments', 'Πληρωμές'],
   ['Debt and credit', 'Οφειλές και πίστωση'],
   ['Your payments', 'Οι πληρωμές σου'],
