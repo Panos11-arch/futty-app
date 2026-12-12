@@ -65,6 +65,18 @@ const ALLOWED: { file: string; text: string; why: string }[] = [
     why: 'The same worked example, for switching 6 v 6 to 5 v 5.',
   },
   {
+    file: 'supabase/functions/futty-ai-chat/prompt.ts',
+    text: 'side by side of the same format, for 2 hours:',
+    why:
+      "La Rouleta's length (fixed in la_rouleta_quote and la_rouleta_free_pairs, 20261209120000_pay_la_rouleta.sql), " +
+      'not a spec 13 app_rules rule. A change to it needs these two lines and that migration changed too.',
+  },
+  {
+    file: 'supabase/functions/futty-ai-chat/prompt.ts',
+    text: '(4 teams, 2 pitches, 2 hours)',
+    why: "The same La Rouleta length, on the venue's Book tab row.",
+  },
+  {
     file: 'lib/notification-inbox.ts',
     text: "const GROUP_TITLES = ['Today', 'Last 7 days', 'Last 30 days', 'Earlier'] as const;",
     why: 'The notifications inbox groups (SofaScore-style, notifications inbox step), headings for how old a notice is, not a spec 13 rule.',

@@ -202,7 +202,7 @@ function VenuePage() {
         onShare={() => {
           if (venue) void Share.share({ message: venueShareMessage(venue) }).catch(() => {});
         }}
-        onHelp={() => router.push(futtyAiHref(NEW_CHAT))}
+        onHelp={() => router.push(futtyAiHref(NEW_CHAT, id))}
         onDirections={openDirections}
         onMenu={hasMenu || todayGames.length > 0 ? () => openMenu(todayGames[0]?.bookingId) : undefined}
         onOpenUrl={(url) => void Linking.openURL(url).catch(() => {})}
@@ -302,7 +302,7 @@ function VenuePage() {
             onHelp={() => {
               // The sheet closes first so the chat isn't behind it; the pitch stays chosen.
               closeSheet();
-              router.push(futtyAiHref(NEW_CHAT));
+              router.push(futtyAiHref(NEW_CHAT, id));
             }}
           />
         </Sheet>

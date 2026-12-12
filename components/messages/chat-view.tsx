@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -69,6 +69,9 @@ export type ChatViewProps = {
   keepOnFailure?: boolean;
   /** R8: 'pills' for Fixture chat; 'classic' (the default) for the rest. */
   look?: ChatLook;
+  /** Bug hunt bug 12 (Futty AI): scroll to the newest message whenever one
+   *  arrives (mine or the answer) and when the typing line appears. */
+  followNewest?: boolean;
 };
 
 /** What a bubble does, kept in a ref so each bubble stays memoised. */
@@ -153,6 +156,7 @@ export function ChatView({
   placeholder,
   keepOnFailure,
   look = 'classic',
+  followNewest = false,
 }: ChatViewProps) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -177,6 +181,24 @@ export function ChatView({
     atBottom.current = true;
     onAtBottomChange?.(true);
   }
+
+  // Bug hunt bug 12: with followNewest, a new newest message or the typing
+  // line scrolls to the end. Inverted, so the end is offset 0. On the next
+  // frame, once the list has the new row.
+  const newestKey = items[0]?.key ?? null;
+  const typingShown = !!typing;
+  const followed = useRef<{ key: string | null; typing: boolean } | null>(null);
+  useEffect(() => {
+    if (!followNewest) return;
+    const before = followed.current;
+    followed.current = { key: newestKey, typing: typingShown };
+    if (!before || (before.key === newestKey && (before.typing || !typingShown))) return;
+    const frame = requestAnimationFrame(() => {
+      list.current?.scrollToOffset({ offset: 0, animated: true });
+      atBottom.current = true;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [followNewest, newestKey, typingShown]);
 
   async function send(body: string) {
     toBottom();
@@ -259,7 +281,9 @@ export function ChatView({
               contentContainerStyle={styles.listContent}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="interactive"
-              maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+              // Holding the view in place would keep a new message out of
+              // sight, so a chat that follows the newest doesn't (bug 12).
+              maintainVisibleContentPosition={followNewest ? undefined : { minIndexForVisible: 0 }}
             />
           )}
           <NewMessagesPill count={unseen} onPress={toBottom} />

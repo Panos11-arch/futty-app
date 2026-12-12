@@ -15,7 +15,7 @@ import type { AiMessage } from '@/lib/futty-ai';
 
 loadWithFile(Modal);
 
-let mockParams: { id?: string } = { id: 'new' };
+let mockParams: { id?: string; venueId?: string } = { id: 'new' };
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
@@ -169,6 +169,18 @@ describe('A new chat', () => {
     await fireEvent.changeText(screen.getByTestId('chat-input'), 'More');
     await fireEvent.press(screen.getByTestId('chat-send'));
     await waitFor(() => expect(mockSend).toHaveBeenLastCalledWith({ chatId: 'c9', text: 'More', photos: [] }));
+  });
+
+  // Bug hunt 11–12 December, bug 13: opened from a venue page.
+  it('opened from a venue: every message carries the venue, for its cancellation rules', async () => {
+    mockParams = { id: 'new', venueId: 'v1' };
+    mockSend.mockResolvedValueOnce({ chat_id: 'c9', messages: [msg({ id: 'q1', body: 'Can I cancel?' }), ANSWER] });
+    await render(<FuttyAiChatScreen />);
+    await fireEvent.changeText(screen.getByTestId('chat-input'), 'Can I cancel?');
+    await fireEvent.press(screen.getByTestId('chat-send'));
+    await waitFor(() =>
+      expect(mockSend).toHaveBeenLastCalledWith({ chatId: null, text: 'Can I cancel?', photos: [], venueId: 'v1' })
+    );
   });
 
   it('a failed send: one line with Try again, which sends the same message', async () => {

@@ -232,3 +232,39 @@ Deno.test('answer style: short, the answer first, steps only for steps, and the 
   }
   ok(prompt.includes('PHOTOS'), 'photos are explained');
 });
+
+// Bug hunt 11–12 December, bug 13: opened from a venue, Tina knows that
+// venue's cancellation rules, from cancellation_terms(p_venue_id).
+const VENUE = '33333333-3333-4333-8333-333333333333';
+
+function withVenue() {
+  const f = fake();
+  const db = createDbFake();
+  db.respond('cancellation_terms', { fee_cents: 50, free_minutes: 60, refund_cutoff_hours: 12, no_credit_refunds: true });
+  f.deps.userDb = db.db;
+  f.deps.venueName = (id) => Promise.resolve(id === VENUE ? 'E2E Arena' : null);
+  return { ...f, db };
+}
+
+const systemOf = (request: Record<string, unknown>) => (request.system as { text: string }[]).map((b) => b.text);
+
+Deno.test("opened from a venue: that venue's cancellation rules go to the model, after the cached prompt", async () => {
+  const f = withVenue();
+  const result = await chat(f.deps, { text: 'Can I cancel?', venue_id: VENUE });
+  strictEqual(result.status, 200);
+  const system = systemOf(f.requests[0]);
+  strictEqual(system[0], buildSystemPrompt(SPEC_RULES));
+  const venue = system.find((t) => t.includes('venue page of E2E Arena'));
+  ok(venue, 'a venue block');
+  ok(venue!.includes('Less than 12 hours before kickoff, there are no refunds.'));
+  strictEqual(f.db.callsTo('cancellation_terms')[0].args.p_venue_id, VENUE);
+});
+
+Deno.test('no venue, or a venue id that is not a uuid: no venue block and no read', async () => {
+  for (const body of [{ text: 'Can I cancel?' }, { text: 'Can I cancel?', venue_id: 'nope' }]) {
+    const f = withVenue();
+    await chat(f.deps, body);
+    strictEqual(systemOf(f.requests[0]).length, 2);
+    strictEqual(f.db.callsTo('cancellation_terms').length, 0);
+  }
+});

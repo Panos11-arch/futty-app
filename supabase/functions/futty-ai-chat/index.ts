@@ -72,6 +72,11 @@ Deno.serve(async (req) => {
       },
       model: callAnthropic,
       store: supabaseChatStore(supabaseAdmin, userId),
+      // Bug hunt bug 13: as the player, so only a venue they can see.
+      venueName: async (venueId) => {
+        const { data } = await supabaseAsUser.from('venues').select('name').eq('id', venueId).maybeSingle();
+        return (data as { name?: string } | null)?.name ?? null;
+      },
       userDb: dbFromSupabase(supabaseAsUser),
       liveVenues: async ({ city, name }) => {
         let query = supabaseAsUser.from('venues').select('id, name, city').eq('is_live', true);

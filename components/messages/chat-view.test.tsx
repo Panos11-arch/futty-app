@@ -205,3 +205,42 @@ describe("ChatView look='pills' (R8)", () => {
     expect(screen.queryByTestId('chat-send')).toBeNull();
   });
 });
+
+// Bug hunt 11–12 December, bug 12: Tina's chat didn't scroll to new messages.
+describe('ChatView followNewest (Futty AI)', () => {
+  const { FlatList } = jest.requireActual<typeof import('react-native')>('react-native');
+  let scrolls: jest.SpyInstance;
+  beforeEach(() => {
+    scrolls = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => {});
+    jest.spyOn(global, 'requestAnimationFrame').mockImplementation((cb) => {
+      cb(0);
+      return 0;
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  function chat(messages: ChatMessage[], props: Partial<ChatViewProps> = {}) {
+    return <ChatView header={<Text>Header</Text>} messages={messages} onSend={jest.fn()} followNewest {...props} />;
+  }
+
+  it('my new message, the typing line and the answer each scroll to the end', async () => {
+    const r = await render(chat([msg('1')]));
+    expect(scrolls).not.toHaveBeenCalled();
+
+    await r.rerender(chat([msg('2', { mine: true }), msg('1')]));
+    expect(scrolls).toHaveBeenLastCalledWith({ offset: 0, animated: true });
+    expect(scrolls).toHaveBeenCalledTimes(1);
+
+    await r.rerender(chat([msg('2', { mine: true }), msg('1')], { typing: <Text>typing</Text> }));
+    expect(scrolls).toHaveBeenCalledTimes(2);
+
+    await r.rerender(chat([msg('3'), msg('2', { mine: true }), msg('1')]));
+    expect(scrolls).toHaveBeenCalledTimes(3);
+  });
+
+  it('without it (Messages), a new message from them does not move the list', async () => {
+    const r = await render(chat([msg('1')], { followNewest: false }));
+    await r.rerender(chat([msg('2'), msg('1')], { followNewest: false }));
+    expect(scrolls).not.toHaveBeenCalled();
+  });
+});

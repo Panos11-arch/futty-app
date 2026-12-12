@@ -188,3 +188,15 @@ Deno.test('skill level replaces XP on profiles; XP is kept only for its dispute 
   const prompt = buildSystemPrompt(SPEC_RULES);
   includesAll(prompt, ['a skill level from 1.0 to 10.0', 'provisional', 'Friendly games never move a level']);
 });
+
+// Bug hunt 11–12 December, bug 7: Tina didn't know where La Rouleta is.
+Deno.test('La Rouleta: where to book it, where to join one, and Premium only', () => {
+  const prompt = buildSystemPrompt(SPEC_RULES);
+  includesAll(prompt, [
+    'LA ROULETA (Premium only)',
+    'on the venue\'s Book tab tap "La Rouleta" (4 teams, 2 pitches, 2 hours)',
+    'two pitches side by side of that format free for the two hours',
+    'Home > Join an event lists public La Rouletas',
+    'a Basic player is offered Go Premium',
+  ]);
+});
