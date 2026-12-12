@@ -4,8 +4,10 @@
 // A card opens the existing B4 join or "Accept as opponent" screen; "Start a
 // match" opens Book a pitch with Publish preselected after paying. The old
 // posts list (Your games, older opposition offers) is app/squad-posts.tsx.
-import { router, Stack } from 'expo-router';
+// With no filters kept, every open game shows at once (bug hunt 22).
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler } from 'react-native';
 
 import { FindMatchView } from '@/components/booking/find-match/find-match-view';
 import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
@@ -60,7 +62,7 @@ function FindMatch() {
   const towns = places.state.status === 'ready' ? places.state.data.map((p) => p.city) : [];
   const venues = live.status === 'ready' ? live.venues.map((v) => ({ id: v.id, name: v.name, city: v.city })) : [];
 
-  // undefined: still reading the phone; null: no filters yet.
+  // undefined: still reading the phone; null: none chosen yet (every open game).
   const [filters, setFilters] = useState<MatchFilters | null | undefined>(undefined);
   const [recents, setRecents] = useState<BookPlace[]>([]);
   useEffect(() => {
@@ -82,8 +84,12 @@ function FindMatch() {
   const now = useNow(60_000);
   const dropBefore = filtersToday(today, now);
   const shown = filters ? withoutPastDays(filters, dropBefore) : filters;
-  const key = shown && today ? JSON.stringify(shown) : null;
-  const load = useCallback(async () => (shown ? fetchMatches(shown) : []), [shown]);
+  // What the server is asked: the chosen filters, or with none yet any
+  // format, all places, any day, all day (find_matches returns at most the
+  // next 200 games by kickoff).
+  const asked = filters === undefined ? undefined : shown ?? emptyFilters();
+  const key = asked && today ? JSON.stringify(asked) : null;
+  const load = useCallback(async () => (asked ? fetchMatches(asked) : []), [asked]);
   const results = useLoad(key, load);
 
   const [refreshing, setRefreshing] = useState(false);
@@ -100,6 +106,21 @@ function FindMatch() {
   // While refreshing, the list stays as it was.
   const resultsShown = refreshing && sectionsState.status === 'loading' ? lastReady.current ?? sectionsState : sectionsState;
 
+  // Bug hunt 21: Android Back did nothing here, only the header arrow did.
+  // Nothing in the code showed why (a plain stack screen, no listener), so
+  // Back now does what the arrow does while this screen is focused. An open
+  // sheet is a Modal, which takes Back first and closes itself.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (router.canGoBack()) router.back();
+        else router.replace('/');
+        return true;
+      });
+      return () => sub.remove();
+    }, []),
+  );
+
   function apply(next: MatchFilters) {
     setFilters(next);
     void saveMatchFilters(next);
@@ -114,9 +135,9 @@ function FindMatch() {
         towns={towns}
         venues={venues}
         recents={recents}
-        // Until the phone has answered, the screen shows skeletons, not "No filters yet".
+        // Until the phone has answered, the screen shows skeletons.
         filters={filters === undefined ? emptyFilters() : shown ?? null}
-        results={filters === null ? null : resultsShown}
+        results={resultsShown}
         refreshing={refreshing}
         onRefresh={async () => {
           setRefreshing(true);

@@ -26,7 +26,7 @@ import { formatLevel } from '@/lib/match/levels';
 import { formatEuros } from '@/lib/money/format';
 import { getSquadPostPrices, type SquadPostPrice } from '@/lib/squads';
 import { supabase } from '@/lib/supabase';
-import { currentLanguage, t } from '@/lib/i18n';
+import { currentLanguage, i18n, t } from '@/lib/i18n';
 import { formatDate, relativeDayLabel } from '@/lib/i18n/format';
 
 // ---- Filters ------------------------------------------------------------
@@ -55,6 +55,15 @@ export function emptyFilters(): MatchFilters {
   };
 }
 
+/** A city as the server names it ("Nicosia"), in the language shown: the
+ *  leagues' city words (leagues.cities.*); a city the app has no words for
+ *  stays as sent (as lib/match/area-name.ts). The server is always sent its
+ *  own name (bug hunt 22). */
+export function cityLabel(city: string): string {
+  const key = `leagues.cities.${city.toLowerCase()}`;
+  return i18n.exists(key) ? t(key) : city;
+}
+
 /** The filter chip: "Format | Places | Dates and times" before any filter,
  *  then "5-a-side | Limassol | Today", each part its placeholder while unset. */
 export function filtersChipLabel(filters: MatchFilters | null, today: string): string {
@@ -72,7 +81,12 @@ export function filtersChipLabel(filters: MatchFilters | null, today: string): s
   }
   return t('bookSearch.findMatch.chip', {
     format: filters.format ? gameFormatLabel(filters.format) : t('venuePage.book.format'),
-    place: filters.place.kind === 'all' ? t('bookSearch.findMatch.places') : placeLabel(filters.place),
+    place:
+      filters.place.kind === 'all'
+        ? t('bookSearch.findMatch.places')
+        : filters.place.kind === 'town'
+          ? cityLabel(filters.place.town)
+          : placeLabel(filters.place),
     when,
   });
 }

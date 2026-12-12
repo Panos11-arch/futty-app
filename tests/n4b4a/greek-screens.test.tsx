@@ -9,6 +9,7 @@
 // and the phone's text size), light and dark. English is pinned word for word
 // by each component's own tests in components/booking.
 import { fireEvent, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { AmenitiesSheet } from '@/components/booking/book-search/amenities-sheet';
 import { ChooseDaysSheet } from '@/components/booking/book-search/choose-days-sheet';
@@ -314,15 +315,50 @@ describe.each(CASES)('Find a match in Greek, %s, %s', (scheme, _label, slider, p
     expect(englishLeft(NAMES)).toEqual([]);
   });
 
-  it('no filters yet, nothing found and a failed load', async () => {
-    await show(<FindMatchView {...findProps({ filters: null, results: null })} />, scheme, slider, phoneScale);
-    expectGreek('Δεν υπάρχουν ακόμα φίλτρα', 'Βάλε φίλτρα', 'Μορφή | Περιοχές | Ημέρες και ώρες');
+  it('no filters yet (the open games at once), nothing found and a failed load', async () => {
+    await show(<FindMatchView {...findProps({ filters: null })} />, scheme, slider, phoneScale);
+    expectGreek('Μορφή | Περιοχές | Ημέρες και ώρες', 'ΣΗΜΕΡΑ');
+    expect(screen.queryByText('Δεν υπάρχουν ακόμα φίλτρα')).toBeNull();
     expect(englishLeft(NAMES)).toEqual([]);
     await show(<FindMatchView {...findProps({ results: { status: 'ready', data: [] } })} />, scheme, slider, phoneScale);
     expectGreek('Δεν υπάρχουν ανοιχτοί αγώνες', 'Άλλαξε φίλτρα');
     await show(<FindMatchView {...findProps({ results: { status: 'error', message: 'x' } })} />, scheme, slider, phoneScale);
     expectGreek('Δοκίμασε ξανά');
     expect(englishLeft([...NAMES, 'x'])).toEqual([]);
+  });
+
+  // Bug hunt 22: two equal buttons, side by side, one a row from 120% text.
+  it('«Βρες αντίπαλη ομάδα» and «Ομάδες για αγώνα»: equal, never cut, stacked at large text', async () => {
+    await show(<FindMatchView {...findProps()} />, scheme, slider, phoneScale);
+    expectNotCut('Βρες αντίπαλη ομάδα');
+    expectNotCut('Ομάδες για αγώνα');
+    const row = StyleSheet.flatten(screen.getByTestId('find-match-top-actions').props.style);
+    expect(row.flexDirection).toBe(slider * phoneScale > 1 ? 'column' : 'row');
+  });
+
+  // Bug hunt 22: «Περιοχές» showed "Nicosia" in English beside venue names.
+  it('places: cities in Greek under «Πόλεις», venues under «Γήπεδα»; an unknown city as sent', async () => {
+    await show(
+      <MatchFilterSheet
+        visible
+        onClose={jest.fn()}
+        initial={{ ...emptyFilters(), format: '5-a-side' }}
+        today={TODAY}
+        windowDays={7}
+        towns={['Nicosia', 'Paralimni']}
+        venues={[{ id: 'v1', name: 'Nuevo Campo', city: 'Limassol' }]}
+        onApply={jest.fn()}
+      />,
+      scheme,
+      slider,
+      phoneScale,
+    );
+    await fireEvent.press(screen.getByTestId('find-match-filter-next-format'));
+    expectGreek('Όλες οι περιοχές', 'Πόλεις', 'Λευκωσία', 'Γήπεδα');
+    expect(screen.queryByText('Nicosia')).toBeNull();
+    expect(screen.getByText('Paralimni')).toBeTruthy();
+    expectNotCut('Λευκωσία');
+    expect(englishLeft([...NAMES, 'Paralimni'])).toEqual([]);
   });
 
   it('the filter sheet’s four steps', async () => {

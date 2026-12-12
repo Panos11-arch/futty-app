@@ -1,5 +1,6 @@
 // S6 Find a match: the card, the filter sheet and the screen's states.
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { FindMatchView, type FindMatchViewProps } from '@/components/booking/find-match/find-match-view';
 import { MatchCard } from '@/components/booking/find-match/match-card';
@@ -189,6 +190,56 @@ describe('MatchFilterSheet', () => {
   });
 });
 
+describe('MatchFilterSheet places (bug hunt 22)', () => {
+  async function toPlaces(towns: string[], venues: { id: string; name: string; city: string }[]) {
+    const p = {
+      visible: true,
+      onClose: jest.fn(),
+      initial: { ...emptyFilters(), format: '5-a-side' },
+      today: TODAY,
+      windowDays: 7,
+      towns,
+      venues,
+      onApply: jest.fn(),
+    };
+    await render(<MatchFilterSheet {...p} />);
+    await fireEvent.press(screen.getByTestId('find-match-filter-next-format'));
+    return p;
+  }
+
+  it('lists cities under «Cities» and venues under «Venues», after «All places»', async () => {
+    await toPlaces(['Nicosia', 'Paralimni'], [{ id: 'v1', name: 'Kamares', city: 'Larnaca' }]);
+    expect(within(screen.getByTestId('find-match-places-cities')).getByText('Cities')).toBeTruthy();
+    expect(within(screen.getByTestId('find-match-places-venues')).getByText('Venues')).toBeTruthy();
+    const keys = (screen.getByTestId('find-match-places').props.data as { key: string }[]).map((r) => r.key);
+    expect(keys).toEqual(['all', 'h:cities', 'town:Nicosia', 'town:Paralimni', 'h:venues', 'venue:v1']);
+  });
+
+  it('a heading is not a choice; the picked place is announced as selected under its heading', async () => {
+    const p = await toPlaces(['Nicosia'], [{ id: 'v1', name: 'Kamares', city: 'Larnaca' }]);
+    expect(screen.getByTestId('find-match-places-cities').props.accessibilityRole).toBe('header');
+    expect(screen.getByTestId('find-match-places-cities').props.onPress).toBeUndefined();
+    await fireEvent.press(screen.getByTestId('find-match-place-town:Nicosia'));
+    expect(screen.getByTestId('find-match-place-town:Nicosia').props.accessibilityState).toEqual(expect.objectContaining({ checked: true }));
+    expect(screen.getByTestId('find-match-place-venue:v1').props.accessibilityState).toEqual(expect.objectContaining({ checked: false }));
+    await fireEvent.press(screen.getByTestId('find-match-filter-next-places'));
+    await fireEvent.press(screen.getByTestId('find-match-filter-next-days'));
+    await fireEvent.press(screen.getByTestId('find-match-filter-see-results'));
+    // The server still gets its own city name.
+    expect(p.onApply).toHaveBeenCalledWith(expect.objectContaining({ place: { kind: 'town', town: 'Nicosia' } }));
+  });
+
+  it('shows a heading only when its group has places', async () => {
+    await toPlaces([], [{ id: 'v1', name: 'Kamares', city: 'Larnaca' }]);
+    expect(screen.queryByTestId('find-match-places-cities')).toBeNull();
+    expect(screen.getByTestId('find-match-places-venues')).toBeTruthy();
+    await screen.unmount();
+    await toPlaces(['Limassol'], []);
+    expect(screen.getByTestId('find-match-places-cities')).toBeTruthy();
+    expect(screen.queryByTestId('find-match-places-venues')).toBeNull();
+  });
+});
+
 describe('FindMatchView', () => {
   const filters: MatchFilters = { ...emptyFilters(), format: '5-a-side', place: { kind: 'town', town: 'Limassol' } };
 
@@ -218,7 +269,7 @@ describe('FindMatchView', () => {
   }
 
   it('S20C: Find me an opponent and Browse teams sit under the filters (image 05), with or without filters', async () => {
-    for (const over of [{}, { filters: null, results: null }]) {
+    for (const over of [{}, { filters: null }]) {
       const p = props(over);
       await render(<FindMatchView {...p} />);
       await fireEvent.press(screen.getByTestId('find-match-find-opponent'));
@@ -231,12 +282,40 @@ describe('FindMatchView', () => {
     }
   });
 
-  it('with no filters: "No filters yet", one line, "Set filters" opens "Which format?"', async () => {
-    await render(<FindMatchView {...props({ filters: null, results: null })} />);
-    expect(screen.getByText('No filters yet')).toBeTruthy();
+  // Bug hunt 22: green beside black read as a selected tab. They open other
+  // screens, so they are two equal buttons, neither selected (my call).
+  it('the two are equal buttons: same look, role button, neither selected', async () => {
+    await render(<FindMatchView {...props()} />);
+    const opponent = screen.getByTestId('find-match-find-opponent');
+    const teams = screen.getByTestId('find-match-browse-teams');
+    for (const b of [opponent, teams]) {
+      expect(b.props.accessibilityRole).toBe('button');
+      expect(b.props.accessibilityState?.selected).toBeUndefined();
+    }
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    const look = (el: typeof opponent) => {
+      const { backgroundColor, borderColor, borderWidth, minHeight } = StyleSheet.flatten(el.props.style) ?? {};
+      return { backgroundColor, borderColor, borderWidth, minHeight };
+    };
+    expect(look(opponent)).toEqual(look(teams));
+  });
+
+  // Bug hunt 22: «No filters yet» read like an error although games were open.
+  it('with no filters chosen: the open games show at once under the placeholder chip', async () => {
+    await render(<FindMatchView {...props({ filters: null })} />);
+    expect(screen.queryByText('No filters yet')).toBeNull();
+    expect(screen.queryByTestId('find-match-no-filters')).toBeNull();
+    expect(screen.queryByTestId('find-match-set-filters')).toBeNull();
+    expect(screen.getByTestId('find-match-card-p1')).toBeTruthy();
     expect(screen.getByText('Format | Places | Dates and times')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('find-match-set-filters'));
+    await fireEvent.press(screen.getByTestId('find-match-filters'));
     expect(screen.getByText('Which format?')).toBeTruthy();
+  });
+
+  it('with no filters chosen and nothing open: one line and "Change filters"', async () => {
+    await render(<FindMatchView {...props({ filters: null, results: { status: 'ready', data: [] } })} />);
+    expect(screen.getByText('No open games')).toBeTruthy();
+    expect(screen.queryByText('No filters yet')).toBeNull();
   });
 
   it('shows skeletons while loading', async () => {

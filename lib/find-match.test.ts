@@ -4,6 +4,7 @@ import type { BookingPostQuote } from './booking-posts';
 import {
   buildCards,
   cardHref,
+  cityLabel,
   cyprusDayTime,
   cyprusToday,
   dayTitle,
@@ -23,6 +24,7 @@ import {
   type MatchFilters,
   type MatchRow,
 } from './find-match';
+import { i18n } from './i18n';
 
 const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({
@@ -106,6 +108,32 @@ describe('filtersChipLabel', () => {
     expect(filtersChipLabel({ ...filters, place: { kind: 'venue', venueId: 'v', name: 'Kamares' } }, '2026-11-24')).toBe(
       '5-a-side | Kamares | Today',
     );
+  });
+  // Bug hunt 22: «Περιοχές» showed "Nicosia" in English.
+  it('names a city in the language shown', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      expect(filtersChipLabel({ ...filters, place: { kind: 'town', town: 'Nicosia' } }, '2026-11-24')).toBe('5x5 | Λευκωσία | Σήμερα');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+});
+
+describe('cityLabel', () => {
+  afterEach(() => i18n.changeLanguage('en'));
+  it('names the four cities the leagues know, in any case', async () => {
+    expect(cityLabel('Nicosia')).toBe('Nicosia');
+    await i18n.changeLanguage('el');
+    expect(cityLabel('Nicosia')).toBe('Λευκωσία');
+    expect(cityLabel('LIMASSOL')).toBe('Λεμεσός');
+    expect(cityLabel('Larnaca')).toBe('Λάρνακα');
+    expect(cityLabel('Paphos')).toBe('Πάφος');
+  });
+  it('keeps a city the app has no words for as the server sent it', async () => {
+    await i18n.changeLanguage('el');
+    expect(cityLabel('Paralimni')).toBe('Paralimni');
+    expect(cityLabel('Ayia Napa')).toBe('Ayia Napa');
   });
 });
 
