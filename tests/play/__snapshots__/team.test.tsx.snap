@@ -64,92 +64,103 @@ exports[`Teams segment empty: says so and links to leagues as before 1`] = `
         You’re not on a team yet.
       </Text>
       <View
-        accessibilityLabel="Browse leagues"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": false,
-            "checked": undefined,
-            "disabled": false,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        collapsable={false}
-        focusable={true}
-        onBlur={[Function]}
-        onClick={[Function]}
-        onFocus={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
         style={
-          [
-            {
-              "alignItems": "center",
-              "alignSelf": "flex-start",
-              "borderRadius": 999,
-              "justifyContent": "center",
-              "paddingHorizontal": 16,
-              "paddingVertical": 4,
-            },
-            {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#E4E7EB",
-              "borderWidth": 1,
-            },
-            {
-              "minHeight": 44,
-            },
-            false,
-            false,
-            false,
-          ]
+          {
+            "alignSelf": "stretch",
+            "flexDirection": "row",
+            "justifyContent": "center",
+          }
         }
+        testID="empty-state-action"
       >
         <View
-          style={
+          accessibilityLabel="Browse leagues"
+          accessibilityRole="button"
+          accessibilityState={
             {
-              "alignItems": "center",
-              "flexDirection": "row",
-              "gap": 8,
-              "justifyContent": "center",
+              "busy": false,
+              "checked": undefined,
+              "disabled": false,
+              "expanded": undefined,
+              "selected": undefined,
             }
           }
+          accessibilityValue={
+            {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            }
+          }
+          accessible={true}
+          collapsable={false}
+          focusable={true}
+          onBlur={[Function]}
+          onClick={[Function]}
+          onFocus={[Function]}
+          onResponderGrant={[Function]}
+          onResponderMove={[Function]}
+          onResponderRelease={[Function]}
+          onResponderTerminate={[Function]}
+          onResponderTerminationRequest={[Function]}
+          onStartShouldSetResponder={[Function]}
+          style={
+            [
+              {
+                "alignItems": "center",
+                "alignSelf": "flex-start",
+                "borderRadius": 999,
+                "justifyContent": "center",
+                "paddingHorizontal": 16,
+                "paddingVertical": 4,
+              },
+              {
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#E4E7EB",
+                "borderWidth": 1,
+              },
+              {
+                "minHeight": 44,
+              },
+              false,
+              false,
+              false,
+            ]
+          }
         >
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
-              [
-                {
-                  "fontFamily": "Inter_600SemiBold",
-                  "fontSize": 17,
-                  "lineHeight": 22,
-                },
-                {
-                  "color": "#0B1215",
-                },
-                false,
-                {
-                  "textAlign": "center",
-                },
-              ]
+              {
+                "alignItems": "center",
+                "flexDirection": "row",
+                "gap": 8,
+                "justifyContent": "center",
+              }
             }
           >
-            Browse leagues
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_600SemiBold",
+                    "fontSize": 17,
+                    "lineHeight": 22,
+                  },
+                  {
+                    "color": "#0B1215",
+                  },
+                  false,
+                  {
+                    "textAlign": "center",
+                  },
+                ]
+              }
+            >
+              Browse leagues
+            </Text>
+          </View>
         </View>
       </View>
     </View>
