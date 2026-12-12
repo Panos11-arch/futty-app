@@ -402,3 +402,22 @@ describe('Futty Games hub: ads switched off', () => {
     expect(screen.getByTestId('games-done-quiz')).toBeTruthy();
   });
 });
+
+// Reload when the connection comes back (12 December): the hub and its
+// leaderboard card load again by themselves.
+let mockReconnects = 0;
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ reconnects: mockReconnects }) }));
+
+describe('Futty Games hub: the connection comes back', () => {
+  it('the hub in view reloads, and its leaderboard card', async () => {
+    mockReconnects = 0;
+    mockState = { status: 'ready', today: today(), yesterday: [] };
+    const view = await render(<FuttyGamesScreen />);
+    mockReload.mockClear();
+    mockCardReload.mockClear();
+    mockReconnects = 1;
+    await view.rerender(<FuttyGamesScreen />);
+    expect(mockReload).toHaveBeenCalledTimes(1);
+    expect(mockCardReload).toHaveBeenCalledTimes(1);
+  });
+});

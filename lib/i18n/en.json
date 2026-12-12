@@ -5899,7 +5899,7 @@
           "won": "Won",
           "drawn": "Drawn",
           "lost": "Lost",
-          "xp": "XP"
+          "teamOnly": "Team matches only"
         },
         "statSpoken": "{label} {value}",
         "percent": "{value}%",
@@ -6082,15 +6082,6 @@
       "anyTeam": "Any team",
       "answerWithin_one": "Answer within {count} min",
       "answerWithin_other": "Answer within {count} min",
-      "days": {
-        "1": "Mon",
-        "2": "Tue",
-        "3": "Wed",
-        "4": "Thu",
-        "5": "Fri",
-        "6": "Sat",
-        "7": "Sun"
-      },
       "playAs": "Play as",
       "noBooking": "No half pitch needs an opponent.",
       "offer": {

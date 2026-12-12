@@ -10,6 +10,7 @@ import { View } from 'react-native';
 
 import { InlineError } from '@/components/home/inline-error';
 import { useReloadOn, useReloadOnRefocus } from '@/components/home/refresh';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 import { DuoCard } from '@/components/games/duo-card';
 import { GameCard } from '@/components/games/game-card';
 import { SectionHeader } from '@/components/ui/section-header';
@@ -30,6 +31,7 @@ export function FuttyGamesSection({ refreshSignal }: { refreshSignal: number }) 
 
   useReloadOnRefocus(hub.reload);
   useReloadOn(refreshSignal, hub.reload);
+  useReloadOnReconnect(hub.reload, { failed: hub.status === 'error' });
 
   if (hub.status === 'loading') {
     return (

@@ -202,6 +202,23 @@ describe('Grid for two: play a friend', () => {
     expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Player 1 · X');
   });
 
+  // Same-name footballers (12 December): a wrong or used shared name shows
+  // plain; a right one names the footballer the server placed.
+  it('a shared name: plain when wrong or used, the placed footballer when right', async () => {
+    await startGame();
+    verdict = 'used';
+    mockPicked = { ...footballer('Q-pepe', 'Pepe'), displayName: 'Pepe (Brazil)' };
+    await fireEvent.press(screen.getByTestId('grid-square-0'));
+    await fireEvent.press(screen.getByTestId('mock-sheet'));
+    expect(screen.getByTestId('duo-last')).toHaveTextContent('Already used: Pepe');
+    expect(screen.getByTestId('duo-last')).not.toHaveTextContent(/Brazil/);
+    verdict = 'right';
+    mockPicked = { ...footballer('Q-pepe2', 'Pepe'), displayName: 'Pepe (Spain)' };
+    await fireEvent.press(screen.getByTestId('grid-square-1'));
+    await fireEvent.press(screen.getByTestId('mock-sheet'));
+    expect(screen.getByTestId('duo-last')).toHaveTextContent('O: Pepe (Spain)');
+  });
+
   it('the timer: 20 seconds without answering passes the turn', async () => {
     await startGame();
     await seconds(19);

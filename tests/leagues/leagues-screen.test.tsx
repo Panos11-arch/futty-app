@@ -660,3 +660,23 @@ describe('Words', () => {
     for (const label of labels) expect(label.trim().split(/\s+/).length).toBeLessThanOrEqual(3);
   });
 });
+
+// Reload when the connection comes back (12 December): an error loads
+// leagues, pins and tournaments again by itself, without Try again.
+let mockReconnects = 0;
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ reconnects: mockReconnects }) }));
+
+describe('Leagues: the connection comes back', () => {
+  it('an error loads again by itself', async () => {
+    mockReconnects = 0;
+    mockLeagues = { status: 'error', message: 'offline' };
+    const view = await render(<LeaguesScreen />);
+    expect(screen.getByText('Could not load leagues.')).toBeTruthy();
+    mockLeaguesReload.mockClear();
+    mockTournamentsReload.mockClear();
+    mockReconnects = 1;
+    await view.rerender(<LeaguesScreen />);
+    expect(mockLeaguesReload).toHaveBeenCalledTimes(1);
+    expect(mockTournamentsReload).toHaveBeenCalledTimes(1);
+  });
+});

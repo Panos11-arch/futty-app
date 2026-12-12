@@ -23,6 +23,7 @@ import { useTranslation } from '@/lib/i18n';
 import { rewardedVideoAvailable } from '@/lib/rewarded-ad';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { useGamePlay } from '@/lib/use-games';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 
 // Android bug hunt 12 Dec (bug 19): from a game opened on Home, back() went
 // Home. dismissTo goes back to the hub when it is in the stack, and otherwise
@@ -67,6 +68,9 @@ export function GameFrame({
   const { colors, type } = useTheme();
   const { start, status, busy, actionError } = game;
   const play = game.status === 'ready' ? game.play : null;
+  // The connection is back: a game that couldn't load loads again. A game in
+  // play is left as it is (its next guess reaches the server anyway).
+  useReloadOnReconnect(() => (game.status === 'error' ? game.reload() : undefined), { failed: game.status === 'error' });
 
   // Play from the hub: start on open (a finished game just shows its result).
   const notStarted = status === 'ready' && play === null;

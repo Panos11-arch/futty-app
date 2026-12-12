@@ -12,7 +12,7 @@ import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { formatScore, scoreSpeech } from '@/lib/match/score-format';
 import { useTranslation } from '@/lib/i18n';
-import { tCount } from '@/lib/i18n/format';
+import { allCaps, tCount } from '@/lib/i18n/format';
 import { lockedLine, reviewSides, sideLabel, winner, type Draft, type MatchLog, type ReviewSide } from '@/lib/match/log-score';
 import type { Side } from '@/lib/match/types';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -31,7 +31,7 @@ export function ReviewStep({ log, draft }: { log: MatchLog; draft: Draft }) {
       <Card testID="log-score-review-score">
         <View style={styles.section}>
           <Text variant="caption" tone="inkMuted" style={styles.caps}>
-            {t('match.log.finalScore')}
+            {allCaps(t('match.log.finalScore'))}
           </Text>
           <View style={styles.scoreRow}>
             <SideName log={log} side="a" won={won === 'a'} />
@@ -47,7 +47,7 @@ export function ReviewStep({ log, draft }: { log: MatchLog; draft: Draft }) {
       <Card testID="log-score-review-goals">
         <View style={styles.section}>
           <Text variant="caption" tone="inkMuted" style={styles.caps}>
-            {t('match.log.steps.goals')}
+            {allCaps(t('match.log.steps.goals'))}
           </Text>
           {sides.map((s, i) => (
             <SideBlock key={s.side} side={s} first={i === 0} kind="goals" score={draft.score[s.side]} />
@@ -58,7 +58,7 @@ export function ReviewStep({ log, draft }: { log: MatchLog; draft: Draft }) {
         <Card testID="log-score-review-assists">
           <View style={styles.section}>
             <Text variant="caption" tone="inkMuted" style={styles.caps}>
-              {t('match.log.steps.assists')}
+              {allCaps(t('match.log.steps.assists'))}
             </Text>
             {sides
               .filter((one) => one.logged)
@@ -135,7 +135,8 @@ function SideBlock({ side, first, kind, score }: { side: ReviewSide; first: bool
 const useStyles = makeStyles(({ colors }) => ({
   wrap: { gap: space.lg, paddingHorizontal: space.lg, paddingTop: space.lg },
   section: { gap: space.md },
-  caps: { textTransform: 'uppercase', letterSpacing: 1 },
+  // Capitals from allCaps, never textTransform uppercase: Greek capitals carry no accents (Panos, 12 December).
+  caps: { letterSpacing: 1 },
   scoreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   sideName: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 },
   end: { justifyContent: 'flex-end' },

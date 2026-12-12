@@ -1,11 +1,11 @@
 // Match dates and times in Cyprus time (Asia/Nicosia), whatever time zone
 // the phone is in. Shown with tabular figures by the components.
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
-import { dateFormat } from '@/lib/i18n/format';
+import { dateFormat, formatDate } from '@/lib/i18n/format';
 
+// The weekday comes from the shared helper (12 December), as every screen's.
 const matchDate = () => dateFormat({
   timeZone: CYPRUS_TIME_ZONE,
-  weekday: 'short',
   day: 'numeric',
   month: 'short',
 });
@@ -26,7 +26,8 @@ function parts(format: Intl.DateTimeFormat, iso: string): Record<string, string>
 /** "Sat 14 Nov" */
 export function formatMatchDate(iso: string): string {
   const p = parts(matchDate(), iso);
-  return `${p.weekday} ${p.day} ${p.month}`;
+  const weekday = formatDate(new Date(iso), { timeZone: CYPRUS_TIME_ZONE, weekday: 'short' });
+  return `${weekday} ${p.day} ${p.month}`;
 }
 
 /** "19:00" */

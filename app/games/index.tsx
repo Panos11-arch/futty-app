@@ -34,6 +34,7 @@ import { GAME_ROUTES, gameTitle, premiumPlusLine, resetsText, type YesterdayAnsw
 import { t, useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useGamesHub } from '@/lib/use-games';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 
 function back() {
   if (router.canGoBack()) router.back();
@@ -87,6 +88,13 @@ function FuttyGamesScreenContent() {
     await reload();
     setRefreshing(false);
   }, [reload]);
+  useReloadOnReconnect(
+    () => {
+      reload();
+      leaderboard.current?.reload();
+    },
+    { failed: hub.status === 'error' },
+  );
 
   const today = hub.status === 'ready' ? hub.today : null;
   const games = today ? today.games.filter((g) => g.available && GAME_ROUTES[g.id]) : [];

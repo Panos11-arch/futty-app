@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 import { TeamContent } from '@/app/(tabs)/team';
 import { flatStyle } from '@/components/ui/test-utils';
 import { radius } from '@/constants/futty-theme';
+import { i18n } from '@/lib/i18n';
 import { openedProfiles } from '../profile-sheet-mock';
 import { CASES, expectLastCardClear, expectNotCut, expectNoSidewaysScroll, palette, show } from '../r4c/scale';
 
@@ -66,6 +67,13 @@ jest.mock('@/lib/community', () => ({
   searchPlayers: (...a: unknown[]) => mockSearchPlayers(...a),
 }));
 jest.mock('@/lib/use-my-teams', () => ({ useMyTeams: () => ({ ...mockTeams, reload: mockReload }) }));
+// Team level (12 December): the server's team_level for the first saved format.
+const LEVEL = { status: 'ready', format: '5-a-side', level: 6.4, provisional: false };
+let mockLevel: Record<string, unknown> = LEVEL;
+const mockLevelReload = jest.fn();
+jest.mock('@/lib/match/use-team-level', () => ({
+  useTeamLevel: () => ({ state: mockLevel, reload: mockLevelReload }),
+}));
 jest.mock('@/lib/use-profile', () => ({
   useProfile: () => ({ status: 'ready', profile: { username: 'cap' }, reload: jest.fn() }),
 }));
@@ -96,6 +104,7 @@ afterEach(() => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockLevel = LEVEL;
   mockGetRoster.mockResolvedValue({ data: [{ profile_id: 'a', username: 'cap', role: 'captain' }], error: null });
   mockPending.mockResolvedValue([]);
   for (const m of [mockCancelInvite, mockRemove, mockPass, mockLeave, mockDelete]) m.mockResolvedValue({ error: null });
@@ -438,6 +447,81 @@ describe('Teams segment roster retry', () => {
 });
 
 // R4c part B: light and dark, 100% and 200% (slider and phone).
+// match-record.md point 6: XP is replaced by the level. The team level is
+// the server's team_level for the team's first saved format, one decimal,
+// with its format and a Provisional pill as player levels have (Anghelo,
+// 12 December). The stats count team matches only, and say so.
+describe('Team level and team-only stats (12 December)', () => {
+  const ready = async () => {
+    mockTeams = { status: 'ready', teams: [{ team: { ...team, xp: 120 }, role: 'player' }] };
+    await render(<TeamContent />);
+    await waitFor(() => expect(screen.getByTestId('team-header-open')).toBeTruthy());
+  };
+
+  it('a saved format: its level, one decimal, and the format; no XP ring', async () => {
+    await ready();
+    expect(screen.getByTestId('team-level')).toHaveTextContent('Level 6.4');
+    expect(screen.getByTestId('team-level-format')).toHaveTextContent('5-a-side');
+    expect(screen.queryByTestId('team-level-provisional')).toBeNull();
+    expect(screen.queryByTestId('team-stat-XP')).toBeNull();
+    expect(screen.queryByText('120')).toBeNull();
+  });
+
+  it('provisional: the Provisional pill player levels use', async () => {
+    mockLevel = { status: 'ready', format: '7-a-side', level: 4, provisional: true };
+    await ready();
+    expect(screen.getByTestId('team-level')).toHaveTextContent('Level 4.0');
+    expect(screen.getByTestId('team-level-format')).toHaveTextContent('7-a-side');
+    expect(screen.getByTestId('team-level-provisional')).toHaveTextContent('Provisional');
+  });
+
+  it('no saved format: a dash, no pills', async () => {
+    mockLevel = { status: 'ready', format: null, level: null, provisional: false };
+    await ready();
+    expect(screen.getByTestId('team-level')).toHaveTextContent('Level –');
+    expect(screen.queryByTestId('team-level-format')).toBeNull();
+    expect(screen.queryByTestId('team-level-provisional')).toBeNull();
+  });
+
+  it('loading or an error: a dash in the same slot', async () => {
+    mockLevel = { status: 'loading' };
+    await ready();
+    expect(screen.getByTestId('team-level')).toHaveTextContent('Level –');
+    await screen.unmount();
+    mockLevel = { status: 'error', message: 'offline' };
+    await ready();
+    expect(screen.getByTestId('team-level')).toHaveTextContent('Level –');
+  });
+
+  it('a line under the stats: team matches only', async () => {
+    await ready();
+    expect(screen.getByTestId('team-stats-team-only')).toHaveTextContent('Team matches only');
+  });
+
+  it('in Greek', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      await ready();
+      expect(screen.getByTestId('team-stats-team-only')).toHaveTextContent('Μόνο αγώνες της ομάδας');
+      expect(screen.getByTestId('team-level')).toHaveTextContent('Επίπεδο 6,4');
+      expect(screen.getByTestId('team-level-format')).toHaveTextContent('5x5');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+
+  it.each(CASES)('%s, %s: the level row and the line are never cut', async (scheme, _l, slider, phone) => {
+    mockLevel = { status: 'ready', format: '11-a-side', level: 6.4, provisional: true };
+    mockTeams = { status: 'ready', teams: [{ team, role: 'player' }] };
+    await show(<TeamContent />, scheme, slider, phone);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
+    expectNotCut('Level 6.4');
+    expectNotCut('Team matches only');
+    expect(screen.getByTestId('team-level-provisional')).toBeTruthy();
+    expectNoSidewaysScroll();
+  });
+});
+
 describe('Teams segment at every text size (R4c)', () => {
   it.each(CASES)('%s, %s: rings, pill rows, nothing cut, room above the tab bar', async (scheme, _l, slider, phone) => {
     const p = palette(scheme);
@@ -456,15 +540,16 @@ describe('Teams segment at every text size (R4c)', () => {
 });
 
 // Panos's phone check (4 December): Goals and XP showed a tiny number. Every
-// ring on the card is one size, set for the widest number it can show (XP
-// 99999), and every number is the normal ring number: never shrunk to fit.
+// ring on the card is one size, set for the widest number it can show
+// (99999), and every number is the normal ring number: never shrunk to fit.
+// XP is gone (12 December: the level replaces it); Goals is the widest now.
 describe('Teams segment: the stats card rings at every text size', () => {
   const hidden = { includeHiddenElements: true } as const;
-  const LABELS = ['Played', 'Won', 'Drawn', 'Lost', 'Goals', 'XP', 'Win rate'];
+  const LABELS = ['Played', 'Won', 'Drawn', 'Lost', 'Goals', 'Win rate'];
 
-  async function ringSizes(xp: number, scheme: 'light' | 'dark', slider: number, phone: number, probeWidth: number) {
-    mockTeams = { status: 'ready', teams: [{ team: { ...team, xp }, role: 'player' }] };
-    mockSeason = { status: 'ready', stats: { ...SEASON, goals_for: 1234 } };
+  async function ringSizes(goals: number, scheme: 'light' | 'dark', slider: number, phone: number, probeWidth: number) {
+    mockTeams = { status: 'ready', teams: [{ team, role: 'player' }] };
+    mockSeason = { status: 'ready', stats: { ...SEASON, goals_for: goals } };
     const view = await show(<TeamContent />, scheme, slider, phone);
     await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
     const probe = screen.getByTestId('team-stats-probe', hidden);
@@ -482,9 +567,9 @@ describe('Teams segment: the stats card rings at every text size', () => {
     return sizes;
   }
 
-  it.each(CASES)('%s, %s: Goals and XP use the same number size as Played; nothing shrinks to fit', async (scheme, _l, slider, phone) => {
-    mockTeams = { status: 'ready', teams: [{ team: { ...team, xp: 99999 }, role: 'player' }] };
-    mockSeason = { status: 'ready', stats: { ...SEASON, goals_for: 1234 } };
+  it.each(CASES)('%s, %s: Goals uses the same number size as Played; nothing shrinks to fit', async (scheme, _l, slider, phone) => {
+    mockTeams = { status: 'ready', teams: [{ team, role: 'player' }] };
+    mockSeason = { status: 'ready', stats: { ...SEASON, goals_for: 99999 } };
     await show(<TeamContent />, scheme, slider, phone);
     await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
     const played = flatStyle(screen.getByTestId('team-stat-number-Played'));
@@ -494,12 +579,10 @@ describe('Teams segment: the stats card rings at every text size', () => {
       expect(number.props.adjustsFontSizeToFit).toBeUndefined();
       expect(number.props.numberOfLines).toBeUndefined();
     }
-    expect(screen.getByText('99999')).toBeTruthy();
-    expect(screen.getByLabelText('XP 99999')).toBeTruthy();
-    expect(screen.getByLabelText('Goals 1234')).toBeTruthy();
+    expect(screen.getByLabelText('Goals 99999')).toBeTruthy();
   });
 
-  it.each(CASES)('%s, %s: the rings are one size, the same for a 1-digit and a 5-digit XP', async (scheme, _l, slider, phone) => {
+  it.each(CASES)('%s, %s: the rings are one size, the same for 1-digit and 5-digit goals', async (scheme, _l, slider, phone) => {
     const probeWidth = 60 * Math.max(slider, phone);
     const small = await ringSizes(7, scheme, slider, phone, probeWidth);
     const large = await ringSizes(99999, scheme, slider, phone, probeWidth);

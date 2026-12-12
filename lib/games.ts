@@ -220,6 +220,29 @@ export function footballerName(footballer: Pick<Footballer, 'name' | 'displayNam
   return footballer.displayName ?? footballer.name;
 }
 
+/** Same-name footballers (12 December): a name as the server's
+ *  footballer_search_key compares it, accents, case and punctuation ignored. */
+export function footballerNameKey(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/** Another footballer has this name: the server shows it with a country ("Pepe (Brazil)"). */
+export function hasSharedName(footballer: Pick<Footballer, 'name' | 'displayName'>): boolean {
+  return footballer.displayName != null && footballer.displayName !== footballer.name;
+}
+
+/** A guess as the guess lists show it: the plain name when it is shared, so
+ *  it never claims which footballer of that name was meant (Anghelo, 12
+ *  December); else the name the games show. */
+export function guessName(footballer: Pick<Footballer, 'name' | 'displayName'>): string {
+  return hasSharedName(footballer) ? footballer.name : footballerName(footballer);
+}
+
 /** A club badge's two colours from the server's (one: twice; none: null,
  *  and ClubBadge picks its own). */
 export function badgeColours(colours: string[] | undefined): readonly [string, string] | null {

@@ -32,6 +32,7 @@ import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useGamesHub } from '@/lib/use-games';
 import { useGamesLeaderboard, useLeaderboardScopes } from '@/lib/use-games-leaderboard';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 
 type Params = { game?: string; period?: string; scope?: string; team?: string };
 
@@ -82,6 +83,7 @@ function GamesLeaderboardScreenContent() {
   const games = hub.status === 'ready' ? hub.today.games.filter((g) => g.available && GAME_ROUTES[g.id]) : [];
 
   const board = useGamesLeaderboard(gameId, period, scope);
+  useReloadOnReconnect(board.status === 'error' ? board.retry : board.reload, { failed: board.status === 'error' });
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = useCallback(async () => {
     setRefreshing(true);

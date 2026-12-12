@@ -165,7 +165,8 @@ describe('PlayerOfTheWeekCard', () => {
   it('name, games, goals and assists, and the rating; no team; a tap opens the profile', async () => {
     const p = player({ profile_id: 'pa', name: 'Panos', games: 2, goals: 4, assists: 1, average_rating: 8.9, player_of_the_week: true });
     await render(<PlayerOfTheWeekCard player={p} />);
-    expect(screen.getByText('Player of the week')).toBeTruthy();
+    // Capitals from allCaps, not textTransform (Panos, 12 December).
+    expect(screen.getByText('PLAYER OF THE WEEK')).toBeTruthy();
     expect(screen.getByText('Panos')).toBeTruthy();
     expect(screen.getByText('2 games · 4 goals, 1 assist')).toBeTruthy();
     expect(screen.getByText('8.9')).toBeTruthy();

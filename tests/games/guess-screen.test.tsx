@@ -271,14 +271,26 @@ describe('Guess the player', () => {
 
 // Futty Games v2 (decided by Panos, 30 November 2026).
 describe('Guess the player: wrong guesses', () => {
-  it('a card per guess: a red cross, the flag and the name ("Ronaldo (Brazil)")', async () => {
+  it('a card per guess: a red cross, the flag and the name', async () => {
+    const xavi = { ...footballer('Q5', 'Xavi'), displayName: 'Xavi', countryCode: 'BR', nationality: 'Brazil' };
+    mockState = { status: 'ready', play: play({ guesses: [xavi], livesLeft: 2 }), busy: false, actionError: null };
+    await render(<GuessThePlayerScreen />);
+    const card = within(screen.getByTestId('guess-wrong-row'));
+    expect(card.getByText('Xavi')).toBeTruthy();
+    expect(card.getByLabelText('Wrong')).toBeTruthy();
+    expect(card.getByLabelText('Brazil')).toBeTruthy();
+  });
+
+  // Same-name footballers (Anghelo, 12 December): a shared name shows plain,
+  // with no flag: the guess list never said which footballer was meant.
+  it('a shared name: the plain name and no flag', async () => {
     const ronaldo = { ...footballer('Q5', 'Ronaldo'), displayName: 'Ronaldo (Brazil)', countryCode: 'BR', nationality: 'Brazil' };
     mockState = { status: 'ready', play: play({ guesses: [ronaldo], livesLeft: 2 }), busy: false, actionError: null };
     await render(<GuessThePlayerScreen />);
     const card = within(screen.getByTestId('guess-wrong-row'));
-    expect(card.getByText('Ronaldo (Brazil)')).toBeTruthy();
-    expect(card.getByLabelText('Wrong')).toBeTruthy();
-    expect(card.getByLabelText('Brazil')).toBeTruthy();
+    expect(card.getByText('Ronaldo')).toBeTruthy();
+    expect(card.queryByText('Ronaldo (Brazil)')).toBeNull();
+    expect(card.queryByLabelText('Brazil')).toBeNull();
   });
 
   it('the answer by its display name', async () => {

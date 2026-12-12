@@ -483,3 +483,21 @@ describe('Match page: a La Rouleta game (P4b)', () => {
     expect(screen.queryByTestId('match-la-rouleta-row')).toBeNull();
   });
 });
+
+// Reload when the connection comes back (12 December): the open match page
+// loads its result, page and log again by itself.
+let mockReconnects = 0;
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ reconnects: mockReconnects }) }));
+
+describe('Match page: the connection comes back', () => {
+  it('the page in view loads again by itself', async () => {
+    mockReconnects = 0;
+    const view = await render(<MatchScreen />);
+    mockReload.mockClear();
+    mockReloadPage.mockClear();
+    mockReconnects = 1;
+    await view.rerender(<MatchScreen />);
+    expect(mockReload).toHaveBeenCalledTimes(1);
+    expect(mockReloadPage).toHaveBeenCalledTimes(1);
+  });
+});

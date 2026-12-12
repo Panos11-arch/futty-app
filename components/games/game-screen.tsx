@@ -133,6 +133,7 @@ export function GameScreen({
           visible={picking}
           position={null}
           inTeam={play?.guesses.map((g) => g.id) ?? []}
+          takenNames={play?.guesses.map((g) => g.name) ?? []}
           onClose={() => setPicking(false)}
           onPick={(f) => {
             setPicking(false);

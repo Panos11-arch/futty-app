@@ -16,6 +16,7 @@ import { makeStyles } from '@/lib/theme';
 import { useLeagues } from '@/lib/use-leagues';
 import { useMyTeams } from '@/lib/use-my-teams';
 import { useRules } from '@/lib/use-rules';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 
 type Tab = 'matches' | 'leagues';
 
@@ -107,6 +108,8 @@ export default function LeaguesScreen() {
         : tournaments.status === 'error'
           ? tournaments.message
           : null;
+
+  useReloadOnReconnect(retry, { failed: loadError !== null });
 
   return (
     <View testID="leagues-screen" style={styles.screen}>

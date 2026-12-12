@@ -5,7 +5,7 @@
 // the bot's turns. Randomness is Math.random, so a test can fix it.
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { footballerName } from '@/lib/games';
+import { footballerName, guessName } from '@/lib/games';
 import {
   answerDuo,
   applyMove,
@@ -99,7 +99,13 @@ export function useGridDuo(mode: DuoMode) {
       }
       const { right, reason, footballer } = result.data;
       setPhase({ status: 'playing', game: result.data.game });
-      move({ square, result: right ? 'right' : reason === 'used' ? 'used' : 'wrong', name: footballerName(footballer) });
+      // Same names (12 December): right names the footballer placed; a wrong
+      // or used shared name shows plain (the server sent its most famous one).
+      move({
+        square,
+        result: right ? 'right' : reason === 'used' ? 'used' : 'wrong',
+        name: right ? footballerName(footballer) : guessName(footballer),
+      });
     },
     [game, over, botsTurn, busy, state.turn, move],
   );

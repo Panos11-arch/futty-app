@@ -8,6 +8,7 @@ import { FlatList, View } from 'react-native';
 import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { InlineError } from '@/components/home/inline-error';
 import { useReloadOn, useReloadOnRefocus } from '@/components/home/refresh';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 import { TintCircle } from '@/components/home/tint-circle';
 import { Card } from '@/components/ui/card';
 import { SectionHeader } from '@/components/ui/section-header';
@@ -112,6 +113,7 @@ export function GamesNeedingPlayers({ refreshSignal }: { refreshSignal: number }
 
   useReloadOnRefocus(games.reload);
   useReloadOn(refreshSignal, games.reload);
+  useReloadOnReconnect(games.reload, { failed: games.state.status === 'error' });
 
   if (games.state.status === 'loading') {
     return (

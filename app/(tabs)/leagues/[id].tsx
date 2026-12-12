@@ -34,6 +34,7 @@ import { useCompetition, useCompetitionStandings } from '@/lib/match/use-competi
 import { makeStyles } from '@/lib/theme';
 import { useLeagues } from '@/lib/use-leagues';
 import { useMyTeams } from '@/lib/use-my-teams';
+import { useReloadOnReconnect } from '@/lib/use-reload-on-reconnect';
 
 function backToLeagues() {
   if (router.canGoBack()) router.back();
@@ -93,6 +94,7 @@ function Body({
   const refreshAll = async () => {
     await Promise.all([reload(), leagues.reload(), standings.reload()]);
   };
+  useReloadOnReconnect(refreshAll, { failed: standings.status === 'error' });
 
   const panel = (key: CompetitionTab, node: React.ReactNode) =>
     visited.has(key) ? (
@@ -169,6 +171,10 @@ function CompetitionPageContent() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ id: string; season?: string; tab?: string }>();
   const competition = useCompetition(params.id, params.season ?? null);
+  // A page that couldn't load loads again; a loaded one refreshes in its body.
+  useReloadOnReconnect(() => (competition.status === 'error' ? competition.reload() : undefined), {
+    failed: competition.status === 'error',
+  });
   const initialTab = isTab(params.tab) ? params.tab : 'overview';
 
   const notFound =

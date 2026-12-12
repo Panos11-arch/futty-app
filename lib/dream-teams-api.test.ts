@@ -6,6 +6,7 @@ import {
   fetchDreamTeamSummary,
   saveDreamTeam,
   searchFootballers,
+  searchGuessFootballers,
 } from './dream-teams';
 
 const mockRpc = jest.fn();
@@ -80,4 +81,11 @@ it('auto-fill asks for players of a position and throws on an error', async () =
   await expect(fetchAutofill('GK', [], 1)).resolves.toEqual([]);
   mockRpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
   await expect(fetchAutofill('GK', [], 1)).rejects.toThrow('Something went wrong. Try again.');
+});
+
+// Same-name footballers (12 December): the games' guess list, one row per name.
+it('searches the guess list', async () => {
+  mockRpc.mockResolvedValue({ data: [valdes], error: null });
+  await expect(searchGuessFootballers('pepe')).resolves.toEqual({ data: [valdes], error: null });
+  expect(mockRpc).toHaveBeenCalledWith('search_guess_footballers', { p_query: 'pepe', p_limit: 30 });
 });

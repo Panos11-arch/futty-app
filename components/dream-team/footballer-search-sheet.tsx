@@ -12,6 +12,11 @@
 // initials circle: the flag, position and years gave the clues away. The
 // games' search focuses itself, so typing goes into it at once. Names wrap,
 // never cut. The Dream Team keeps its flags and facts.
+//
+// Same-name footballers (12 December): the games search their own list, one
+// row per name (search_guess_footballers); the server accepts the name if
+// any footballer of that name is right. A name already guessed or placed
+// through any footballer of that name is marked Guessed (takenNames).
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Keyboard, Pressable, View } from 'react-native';
 
@@ -29,8 +34,15 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { controlSize, radius, space } from '@/constants/futty-theme';
-import { type Footballer, footballerLine, type Position, positionName, searchFootballers } from '@/lib/dream-teams';
-import type { GridCategory } from '@/lib/games';
+import {
+  type Footballer,
+  footballerLine,
+  type Position,
+  positionName,
+  searchFootballers,
+  searchGuessFootballers,
+} from '@/lib/dream-teams';
+import { footballerNameKey, type GridCategory } from '@/lib/games';
 import type { Mark } from '@/lib/games-duo';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
@@ -49,6 +61,8 @@ export type FootballerSearchSheetProps = {
   position: Position | null;
   /** Footballers already in the team, marked in the list. */
   inTeam: string[];
+  /** The games: names already guessed or placed, marked whichever footballer of that name. */
+  takenNames?: string[];
   onPick: (footballer: Footballer) => void;
   onClose: () => void;
   /** G1: "guess" is Guess the player's pick (title "Guess", guesses marked "Guessed"). */
@@ -65,6 +79,7 @@ export function FootballerSearchSheet({
   visible,
   position,
   inTeam,
+  takenNames,
   onPick,
   onClose,
   variant = 'dream-team',
@@ -85,6 +100,7 @@ export function FootballerSearchSheet({
   const [attempt, setAttempt] = useState(0);
   const request = useRef(0);
   const filter = allPositions ? null : position;
+  const takenKeys = new Set(guess ? (takenNames ?? []).map(footballerNameKey) : []);
 
   // Each opening starts afresh, filtered to the spot.
   useEffect(() => {
@@ -99,12 +115,12 @@ export function FootballerSearchSheet({
     const id = ++request.current;
     setResults({ status: 'loading' });
     const timer = setTimeout(async () => {
-      const result = await searchFootballers(query, filter);
+      const result = guess ? await searchGuessFootballers(query) : await searchFootballers(query, filter);
       if (id !== request.current) return;
       setResults(result.error !== null ? { status: 'error', message: result.error } : { status: 'ready', items: result.data ?? [] });
     }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [visible, query, filter, attempt]);
+  }, [visible, query, filter, attempt, guess]);
 
   return (
     <Sheet visible={visible} onClose={onClose} title={title} closeOnSwipe="handle">
@@ -170,7 +186,7 @@ export function FootballerSearchSheet({
             {...keyboardListProps}
             initialNumToRender={8}
             renderItem={({ item }) => {
-              const marked = inTeam.includes(item.id);
+              const marked = inTeam.includes(item.id) || takenKeys.has(footballerNameKey(item.name));
               const line = marked ? `${footballerLine(item)} · ${taken}` : footballerLine(item);
               // The games read the name alone (and Guessed), never the clues.
               const spoken = guess ? (marked ? `${item.name}, ${taken}` : item.name) : `${item.name}, ${line}`;

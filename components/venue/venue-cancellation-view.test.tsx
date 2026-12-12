@@ -96,7 +96,7 @@ describe('VenueCancellationView', () => {
     expect(screen.getByText('Μέχρι πότε γίνονται επιστροφές χρημάτων;')).toBeTruthy();
     expect(screen.getByText('12 ώρες')).toBeTruthy();
     expect(screen.getByText('Τι βλέπουν οι παίκτες')).toBeTruthy();
-    expect(screen.getByText('Χρέωση ακύρωσης 0,50 € έως Πεμ 10 Δεκ, 06:00')).toBeTruthy();
+    expect(screen.getByText('Χρέωση ακύρωσης 0,50 € έως Πέμ 10 Δεκ, 06:00')).toBeTruthy();
     expect(screen.getByText('Η αλλαγή ισχύει για κρατήσεις μετά την αποθήκευση.')).toBeTruthy();
   });
 });
