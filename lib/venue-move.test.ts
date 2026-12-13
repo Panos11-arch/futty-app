@@ -10,6 +10,7 @@ import {
   createMoveChecker,
   dropTarget,
   fetchBookerPhone,
+  fetchCounterPhone,
   fetchMoveCombinations,
   fetchMoveHistory,
   MOVE_REASONS,
@@ -292,5 +293,22 @@ describe('createMoveChecker', () => {
     first(answer(true));
     expect(await older).toBeNull();
     expect(await newer).toMatchObject({ status: 'refused', reason: 'That time is blocked' });
+  });
+});
+
+describe('fetchCounterPhone', () => {
+  it('a walk-in or phone booking: the contact’s number from its roster', async () => {
+    mockRpc.mockResolvedValue({ data: { kind: 'counter', contact: { id: 'c1', name: 'Andreas', phone: '+35799000111' } }, error: null });
+    expect(await fetchCounterPhone('b-walk')).toEqual({ name: 'Andreas', phone: '+35799000111' });
+    expect(mockRpc).toHaveBeenCalledWith('venue_booking_roster', { p_booking_id: 'b-walk' });
+  });
+
+  it('none without a number, for an app game, or on an error', async () => {
+    mockRpc.mockResolvedValue({ data: { kind: 'counter', contact: { id: 'c1', name: 'Andreas', phone: null } }, error: null });
+    expect(await fetchCounterPhone('b')).toBeNull();
+    mockRpc.mockResolvedValue({ data: { kind: 'app' }, error: null });
+    expect(await fetchCounterPhone('b')).toBeNull();
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'x' } });
+    expect(await fetchCounterPhone('b')).toBeNull();
   });
 });

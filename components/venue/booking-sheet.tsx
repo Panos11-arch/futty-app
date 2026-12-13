@@ -25,6 +25,7 @@ import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { Banner, Button, IconButton, Sheet, SkeletonText, Text, TextField } from '@/components/ui';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { GoodwillRefundSection } from '@/components/venue/goodwill-refund-section';
+import { MoveSection } from '@/components/venue/move-section';
 import { controlSize, space } from '@/constants/futty-theme';
 import type { CancellationQuote } from '@/lib/booking-actions';
 import { useTranslation } from '@/lib/i18n';
@@ -46,6 +47,7 @@ import {
   type AppRoster,
   type OpenPlayerRequest,
   type BoardBooking,
+  type BoardPitch,
   type CounterRoster,
   type Roster,
   type RosterPlayer,
@@ -94,6 +96,14 @@ export type BookingSheetProps = {
   initialOffering?: boolean;
   /** P1d: a goodwill refund was given (the dashboard reads its cash list again). */
   onGoodwillRefunded?: () => void;
+  /** Spec 13 (13 December): Move and the booking's moves, on app, walk-in
+   *  and phone bookings. onMove runs once this sheet has left the screen. */
+  move?: {
+    onMove: (booking: BoardBooking) => void;
+    pitches: BoardPitch[];
+    me: { id: string; name: string | null } | null;
+    reloadKey?: number;
+  };
 };
 
 export function BookingSheet({
@@ -108,6 +118,7 @@ export function BookingSheet({
   playerRequest = null,
   initialOffering = false,
   onGoodwillRefunded,
+  move,
 }: BookingSheetProps) {
   const { t } = useTranslation();
   const { height } = useWindowDimensions();
@@ -120,11 +131,17 @@ export function BookingSheet({
         onClose();
       }
     : undefined;
+  // Move: the same, so the Move sheet never opens over this one.
+  const pendingMove = useRef<BoardBooking | null>(null);
   const dismissed = () => {
     const who = pending.current;
     pending.current = null;
     if (who) onOpenCustomer?.(who);
+    const moving = pendingMove.current;
+    pendingMove.current = null;
+    if (moving) move?.onMove(moving);
   };
+  const roster = state.status === 'ready' ? state.roster : null;
   return (
     <Sheet visible={visible} onClose={onClose} title={title} onDismissed={dismissed}>
       <ScrollView style={{ maxHeight: height * 0.7 }} contentContainerStyle={styles.content}>
@@ -145,6 +162,19 @@ export function BookingSheet({
         ) : null}
         {state.status === 'ready' && state.roster.kind === 'counter' ? (
           <CounterBooking roster={state.roster} actions={actions} openCustomer={openCustomer} />
+        ) : null}
+        {move && booking && roster && (roster.kind === 'app' || roster.kind === 'counter') ? (
+          <MoveSection
+            bookingId={roster.booking_id}
+            canMove={roster.status === 'confirmed'}
+            pitches={move.pitches}
+            me={move.me}
+            reloadKey={move.reloadKey}
+            onMove={() => {
+              pendingMove.current = booking;
+              onClose();
+            }}
+          />
         ) : null}
         {state.status === 'ready' && state.roster.kind !== 'app' && state.roster.kind !== 'counter' ? (
           <Text tone="inkMuted">

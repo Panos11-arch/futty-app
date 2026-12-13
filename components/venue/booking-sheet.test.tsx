@@ -28,7 +28,14 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(() => Promise.resolve()), ImpactFeedbackStyle: { Light: 'light' } }));
 // P1d: the goodwill section reads its own options; [] unless a test says so.
 const mockRpc = jest.fn(async (..._args: unknown[]) => ({ data: [] as unknown, error: null as unknown }));
-jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...args: unknown[]) => mockRpc(...args) } }));
+// The moves (booking_moves): none unless a test says so.
+const mockMoves = { data: [] as unknown[], error: null as unknown };
+jest.mock('@/lib/supabase', () => {
+  const chain: Record<string, unknown> = {};
+  for (const step of ['select', 'eq', 'order']) chain[step] = () => chain;
+  chain.then = (resolve: (v: unknown) => unknown) => Promise.resolve(mockMoves).then(resolve);
+  return { supabase: { rpc: (...args: unknown[]) => mockRpc(...args), from: () => chain } };
+});
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
@@ -739,5 +746,80 @@ describe('BookingSheet: Call and WhatsApp', () => {
     await open(appRoster());
     await screen.findByTestId('player-s1-call');
     expect(mockRpc.mock.calls.filter(([fn]) => fn === 'venue_booking_phones')).toHaveLength(2);
+  });
+});
+
+// Spec 13, "Moving bookings, refunds until kickoff and phone numbers",
+// section 3: Move on a booking (app, walk-in or phone) and its moves. Move
+// closes this sheet first; the Move sheet opens once it has left the screen
+// (iOS shows one Modal at a time, as for the customer screen).
+describe('BookingSheet: Move and the moves', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  async function settle() {
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+  }
+
+  const pitches = [
+    { id: 'p1', name: 'Pitch 1', size: '5-a-side', formats: ['5-a-side'], is_open: true },
+    { id: 'p2', name: 'Pitch 2', size: '7-a-side', formats: ['5-a-side', '7-a-side'], is_open: true },
+  ];
+
+  function Harness({ roster, booking, onMove }: { roster: Roster; booking: ReturnType<typeof appBooking>; onMove: jest.Mock }) {
+    const { useState } = jest.requireActual<typeof import('react')>('react');
+    const [visible, setVisible] = useState(true);
+    return (
+      <BookingSheet
+        visible={visible}
+        onClose={() => setVisible(false)}
+        booking={booking}
+        state={{ status: 'ready', roster }}
+        onRetry={jest.fn()}
+        actions={actions()}
+        move={{ onMove, pitches, me: { id: 'owner', name: 'Eleni' } }}
+      />
+    );
+  }
+
+  it('an app booking: Move closes the sheet, then opens the Move sheet for it', async () => {
+    const onMove = jest.fn();
+    await render(<Harness roster={appRoster()} booking={appBooking()} onMove={onMove} />);
+    await settle();
+    await fireEvent.press(screen.getByTestId('booking-move'));
+    expect(onMove).not.toHaveBeenCalled();
+    await settle();
+    expect(onMove).toHaveBeenCalledWith(appBooking());
+  });
+
+  it('a walk-in moves the same way', async () => {
+    const onMove = jest.fn();
+    await render(<Harness roster={counterRoster()} booking={walkIn()} onMove={onMove} />);
+    await settle();
+    await fireEvent.press(screen.getByTestId('booking-move'));
+    await settle();
+    expect(onMove).toHaveBeenCalledWith(walkIn());
+  });
+
+  it('a cancelled booking has no Move', async () => {
+    await render(<Harness roster={appRoster({ status: 'cancelled' })} booking={appBooking()} onMove={jest.fn()} />);
+    await settle();
+    expect(screen.queryByTestId('booking-move')).toBeNull();
+  });
+
+  it('closing the sheet any other way opens no Move sheet', async () => {
+    const onMove = jest.fn();
+    await render(<Harness roster={appRoster()} booking={appBooking()} onMove={onMove} />);
+    await settle();
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await settle();
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it('without move, no Move button', async () => {
+    await open(appRoster());
+    expect(screen.queryByTestId('booking-move')).toBeNull();
   });
 });

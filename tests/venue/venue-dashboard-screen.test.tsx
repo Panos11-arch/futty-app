@@ -1,4 +1,8 @@
+import 'react-native-gesture-handler/jestSetup';
+
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { router } from 'expo-router';
 import { Modal } from 'react-native';
 
@@ -74,6 +78,11 @@ jest.mock('react-native-safe-area-context', () => {
     SafeAreaView: View,
     useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
   };
+});
+jest.mock('@react-native-community/datetimepicker', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const React = jest.requireActual<typeof import('react')>('react');
+  return { __esModule: true, default: (props: object) => React.createElement(View, props), DateTimePickerAndroid: { open: jest.fn() } };
 });
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(() => Promise.resolve()), ImpactFeedbackStyle: { Light: 'light' } }));
 jest.mock('@/components/ui/icon-symbol', () =>
@@ -680,5 +689,110 @@ describe('Venue dashboard: Futty Night feature colours (9D)', () => {
     expect(within(circle).getByTestId('icon-sportscourt.fill', hidden)).toBeTruthy();
     expect(setup.queryAllByTestId(/^venue-setup-.*-icon$/, hidden)).toHaveLength(1);
     expect(setup.getAllByTestId('list-row-leading-icon', hidden).length).toBeGreaterThan(0);
+  });
+});
+
+// Spec 13, "Moving bookings, refunds until kickoff and phone numbers",
+// section 3: Move on a booking, or a drop on the calendar, opens the Move
+// sheet; it asks booking_move_check, calls the booker with the number
+// venue_booking_phones gives, and Save calls booking_move with ids, the day
+// and the time only, then reloads the day.
+describe('Venue dashboard: moving a booking', () => {
+  const slot = (start: string, end: string, pitch: string) => ({
+    day: cyprusToday(),
+    start_time: `${start}:00`,
+    end_time: `${end}:00`,
+    pitch_ids: [pitch],
+    pitches: pitch === 'p1' ? 'Pitch 1' : 'Pitch 2',
+  });
+
+  beforeEach(() => {
+    mockRpcData.booking_move_check = {
+      ok: true,
+      reason: null,
+      booking_id: 'b-app',
+      from: slot('18:00', '19:00', 'p1'),
+      to: slot('19:00', '20:00', 'p1'),
+    };
+    mockRpcData.booking_move = { booking_id: 'b-app', move_id: 'm1', from: slot('18:00', '19:00', 'p1'), to: slot('19:00', '20:00', 'p1') };
+    mockRpcData.venue_booking_phones = [
+      { booking_id: 'b-app', profile_id: 'u1', name: 'Nikos Georgiou', phone: '+35799123456', is_minor: false, is_booker: true },
+    ];
+  });
+
+  async function openMoveFromBooking(id = 'b-app') {
+    await open();
+    await act(() => fireEvent.press(screen.getByTestId(`booking-${id}`)));
+    await act(async () => fireEvent.press(await screen.findByTestId('booking-move')));
+    await screen.findByTestId('move-sheet');
+  }
+
+  it('Move on the booking opens the Move sheet once the booking’s sheet has gone', async () => {
+    await openMoveFromBooking();
+    expect(screen.getByText('Move booking')).toBeTruthy();
+    expect(screen.queryByTestId('booking-move')).toBeNull();
+  });
+
+  it('a new time is checked, then Save moves it with ids only and reloads the day', async () => {
+    await openMoveFromBooking();
+    await act(() => fireEvent.press(screen.getByTestId('move-time-19:00')));
+    await waitFor(() =>
+      expect(rpcCalls('booking_move_check')).toEqual([{ p_booking_id: 'b-app', p_day: cyprusToday(), p_start: '19:00', p_pitch_ids: ['p1'] }]),
+    );
+    const boards = rpcCalls('venue_day_board').length;
+    await act(async () => fireEvent.press(await screen.findByTestId('move-save')));
+    expect(rpcCalls('booking_move')).toEqual([{ p_booking_id: 'b-app', p_day: cyprusToday(), p_start: '19:00', p_pitch_ids: ['p1'] }]);
+    await waitFor(() => expect(rpcCalls('venue_day_board').length).toBe(boards + 1));
+  });
+
+  it('a refusal on Save shows the reason; nothing reloads', async () => {
+    mockRpcHandlers.booking_move = async () => ({ data: null, error: { message: 'too_far_ahead' } });
+    await openMoveFromBooking();
+    await act(() => fireEvent.press(screen.getByTestId('move-time-19:00')));
+    await act(async () => fireEvent.press(await screen.findByTestId('move-save')));
+    expect(await screen.findByText('Too far ahead for this booking')).toBeTruthy();
+  });
+
+  it('the booker’s number is read for this booking when the sheet opens', async () => {
+    await openMoveFromBooking();
+    expect(rpcCalls('venue_booking_phones')).toEqual([{ p_venue_id: 'v1', p_booking_id: 'b-app' }]);
+    expect(await screen.findByTestId('move-call-booker')).toBeTruthy();
+  });
+
+  it('a walk-in: its contact’s number from its roster, no player phones', async () => {
+    mockRpcData.venue_booking_roster = counterRoster();
+    await openMoveFromBooking('b-walk');
+    expect(rpcCalls('venue_booking_phones')).toEqual([]);
+    expect(await screen.findByTestId('move-call-booker')).toBeTruthy();
+  });
+
+  it('the format’s combinations are read for the pitch choices', async () => {
+    await openMoveFromBooking();
+    const eqs = mockCalls.filter((c) => c.table === 'pitch_combinations' && c.method === 'eq').map((c) => c.args);
+    expect(eqs).toEqual([
+      ['venue_id', 'v1'],
+      ['format', '5-a-side'],
+    ]);
+  });
+
+  it('dropping a dragged booking opens the Move sheet on that slot', async () => {
+    await open();
+    await act(async () => {
+      fireGestureHandler(getByGestureTestId('drag-b-app'), [
+        { state: State.BEGAN, translationX: 0, translationY: 0 },
+        { state: State.ACTIVE, translationX: 0, translationY: 0 },
+        { state: State.ACTIVE, translationX: 0, translationY: 88 },
+        { state: State.END, translationX: 0, translationY: 88 },
+      ]);
+    });
+    await screen.findByTestId('move-sheet');
+    // Rows grow with this test's text size, so the finger lands a row or two later.
+    await waitFor(() => expect(rpcCalls('booking_move_check').length).toBeGreaterThan(0));
+    const asked = rpcCalls('booking_move_check') as { p_booking_id: string; p_day: string; p_start: string; p_pitch_ids: string[] }[];
+    expect(asked[0]).toMatchObject({ p_booking_id: 'b-app', p_day: cyprusToday(), p_pitch_ids: ['p1'] });
+    expect(asked[0].p_start > '18:00').toBe(true);
+    // The sheet asks about the very slot it was dropped on.
+    expect(asked.every((a) => a.p_start === asked[0].p_start)).toBe(true);
+    expect(await screen.findByTestId('move-to')).toBeTruthy();
   });
 });

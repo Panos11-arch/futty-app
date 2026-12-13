@@ -17,7 +17,7 @@ import { t } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
 import { momentLabel } from '@/lib/cancel-moments';
 import { supabase } from '@/lib/supabase';
-import { hhmm, SLOT_STARTS, type BoardBooking, type BoardPitch, type DayBoard } from '@/lib/venue-today';
+import { fetchRoster, hhmm, SLOT_STARTS, type BoardBooking, type BoardPitch, type DayBoard } from '@/lib/venue-today';
 
 /** Every reason booking_move_check and booking_move give. */
 export const MOVE_REASONS: readonly MoveReason[] = [
@@ -136,6 +136,15 @@ export async function fetchBookerPhone(venueId: string, bookingId: string): Prom
   if (error || !Array.isArray(data)) return null;
   const booker = (data as PhoneRow[]).find((r) => r.is_booker && r.booking_id === bookingId && r.phone);
   return booker?.phone ? { name: booker.name, phone: booker.phone } : null;
+}
+
+/** A walk-in or phone booking: the contact staff took at the counter, from
+ *  its roster (venue_booking_roster), read when the sheet opens. */
+export async function fetchCounterPhone(bookingId: string): Promise<{ name: string | null; phone: string } | null> {
+  const { data, error } = await fetchRoster(bookingId);
+  const roster = data as { kind?: string; contact?: { name: string | null; phone: string | null } } | null;
+  if (error || roster?.kind !== 'counter' || !roster.contact?.phone) return null;
+  return { name: roster.contact.name, phone: roster.contact.phone };
 }
 
 // ---- Where a move goes --------------------------------------------------------

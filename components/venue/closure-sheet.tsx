@@ -22,7 +22,8 @@ function dayOf(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-function DayField({
+/** A day row that opens the date picker (also the Move sheet's day). */
+export function DayField({
   label,
   value,
   min,
