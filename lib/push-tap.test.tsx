@@ -398,3 +398,25 @@ describe('routeForPushData: S7b posts', () => {
     expect(routeForPushData({ type: 'post_liked' })).not.toEqual(expect.objectContaining({ pathname: '/post/[id]' }));
   });
 });
+
+// Spec 13 "Moving bookings" (13 December).
+describe('the move notifications', () => {
+  it('a moved booking opens the booking, where a calendar event the player added follows it', () => {
+    expect(routeForPushData({ type: 'booking_moved', bookingId: 'b1', moveId: 'm1', venueId: 'v1' })).toEqual({
+      pathname: '/booking/[id]',
+      params: { id: 'b1' },
+    });
+  });
+
+  it("the difference to pay opens the pay screen for that booking, with the share's deadline", () => {
+    expect(routeForPushData({ type: 'booking_move_pay_difference', bookingId: 'b1' })).toEqual({
+      pathname: '/booking-payment',
+      params: { bookingId: 'b1' },
+    });
+  });
+
+  it('without a booking id they open the list', () => {
+    expect(routeForPushData({ type: 'booking_moved' })).toBe('/notifications');
+    expect(routeForPushData({ type: 'booking_move_pay_difference' })).toBe('/notifications');
+  });
+});

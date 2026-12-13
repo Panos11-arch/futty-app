@@ -544,3 +544,29 @@ describe('premium_ended and competition_not_premium switches', () => {
     expect(withDefaults(types, { premium_ended: false })).toEqual({ premium_offers: false, premium_ended: false });
   });
 });
+
+// Spec 13 "Moving bookings" (13 December): the booker pays a format change's
+// difference (Panos's step 6). Always sent, the player's; the label is the title.
+// (booking_moved, its label and disc came with PR 521.)
+describe('moving bookings', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('the difference is a known player type, always sent, so in no group', () => {
+    for (const type of ['booking_move_pay_difference']) {
+      expect(NOTIFICATION_TYPES).toContain(type);
+      expect(isVenueNotificationType(type)).toBe(false);
+      expect(alwaysSentForViewer([type], false)).toEqual([type]);
+      expect(groupSwitchableTypes([{ type, always_sent: true }])).toEqual([]);
+    }
+  });
+
+  it.each([
+    ['booking_move_pay_difference', 'Pay the difference', 'Πλήρωσε τη διαφορά'],
+  ])('%s: its words in English and Greek', async (type, en, el) => {
+    expect(notificationLabel(type)).toBe(en);
+    await i18n.changeLanguage('el');
+    expect(notificationLabel(type)).toBe(el);
+  });
+});

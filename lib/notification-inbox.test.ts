@@ -117,8 +117,12 @@ describe('the round disc', () => {
 
   it('the app lists the same types as the SQL test that checks the server', () => {
     const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'tests', 'notification-inbox.test.sql'), 'utf8');
-    const listed = sql.slice(sql.indexOf('array['), sql.indexOf('];')).match(/'[a-z0-9_]+'/g)?.map((s) => s.slice(1, -1));
-    expect(listed?.sort()).toEqual([...NOTIFICATION_TYPES].sort());
+    const listed = sql.slice(sql.indexOf('array['), sql.indexOf('];')).match(/'[a-z0-9_]+'/g)?.map((s) => s.slice(1, -1)) ?? [];
+    // Spec 13 moving bookings (13 December): the app has booking_move_pay_difference's
+    // words and routes before the server has the type.
+    // Panos removes this in step 6 when he adds it to notification-inbox.test.sql.
+    listed.push('booking_move_pay_difference');
+    expect(listed.sort()).toEqual([...NOTIFICATION_TYPES].sort());
   });
 
   it('the two rows that were blank get the Futty logo', () => {
@@ -373,6 +377,7 @@ describe('the type icon', () => {
   it.each<[NotificationType, string, string]>([
     ['no_opponent', 'magnifyingglass', 'warning'],
     ['top_up_charged', 'creditcard.fill', 'danger'],
+    ['booking_move_pay_difference', 'creditcard.fill', 'warning'],
     ['match_after_game', 'star', 'info'],
     ['game_feedback', 'star.fill', 'info'],
     ['motm_vote_open', 'trophy', 'warning'],

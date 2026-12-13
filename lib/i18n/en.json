@@ -152,6 +152,7 @@
       "booking_cancelled_by_venue": "The venue cancels a booking",
       "booking_moved": "Your booking was moved",
       "booking_pitch_moved": "Your game moves pitch",
+      "booking_move_pay_difference": "Pay the difference",
       "venue_condition_warning": "Pitch condition warnings",
       "gipedo_result_needed": "A result is needed for a payout",
       "guarantee_charged": "Money taken from your hold",
@@ -2744,6 +2745,14 @@
     "venue_closed_new_bookings": {
       "title": "{venue} has closed new bookings",
       "body": "Your game on {game_longdate} at {time} is still on."
+    },
+    "booking_moved": {
+      "title": "Your booking was moved",
+      "body": "Your booking was moved: {game_padday}, {time}, {pitches}"
+    },
+    "booking_move_pay_difference": {
+      "title": "Pay the difference",
+      "body": "Pay the difference for your new booking: {amount} by {pay_by_time}"
     },
     "booking_pitch_moved": {
       "title": "Your game moved to {pitches}",

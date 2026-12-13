@@ -142,6 +142,14 @@ export function routeForPushData(raw: unknown): Href {
   ) {
     return { pathname: '/booking/[id]', params: { id: bookingId, request: '1' } };
   }
+  // Spec 13 moving bookings (13 December): a moved booking opens the booking,
+  // whose screen moves a calendar event the player added (lib/calendar
+  // syncBookingInCalendar); the difference to pay opens the pay screen, with
+  // the deadline and countdown the server gives it.
+  if (bookingId && data.type === 'booking_moved') return { pathname: '/booking/[id]', params: { id: bookingId } };
+  if (bookingId && data.type === 'booking_move_pay_difference') {
+    return { pathname: '/booking-payment', params: { bookingId } };
+  }
   // P6e: the venue's offered player opens the booking, where the booker answers.
   if (bookingId && isVenuePlayerBookerType(data.type)) return { pathname: '/booking/[id]', params: { id: bookingId } };
   // My Bookings doesn't pick out one booking from the param yet (Panos's screen).

@@ -52,6 +52,9 @@ const BOOKING_V2_TYPES = new Set([
   'opponent_search_stopped',
 ]);
 
+/** Spec 13 moving bookings (13 December): opened where routeForPushData says. */
+const MOVE_TYPES = new Set<string>(['booking_moved', 'booking_move_pay_difference']);
+
 /** S22 (b): post notifications that name who liked or commented. */
 const ACTOR_POST_TYPES = new Set<string>(['post_liked', 'post_commented']);
 
@@ -148,6 +151,10 @@ async function openNotification(notification: AppNotification, openPlayer: OpenP
     router.push('/my-bookings');
   } else if (notification.type === 'match_payment_due' && typeof data.bookingId === 'string') {
     router.push({ pathname: '/booking-payment', params: { bookingId: data.bookingId } });
+  } else if (MOVE_TYPES.has(notification.type) && typeof data.bookingId === 'string') {
+    // Spec 13 moving bookings: the booking (whose screen moves a calendar
+    // event the player added), or the pay screen for the difference.
+    router.push(routeForPushData({ ...data, type: notification.type }));
   }
   // Invites are answered with the buttons on the row, not by opening them.
 }

@@ -13,6 +13,7 @@ import NotificationsScreen from '@/app/notifications';
 import { flatStyle, loadWithFile, withTheme } from '@/components/ui/test-utils';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { darkPalette, lightPalette, radius, type } from '@/constants/futty-theme';
+import { i18n } from '@/lib/i18n';
 
 import { openedProfiles } from '../profile-sheet-mock';
 
@@ -349,6 +350,10 @@ describe('a tap still opens the same place', () => {
     ['fixture_message', { fixtureId: 'fx1' }, { pathname: '/fixture-chat', params: { fixtureId: 'fx1' } }],
     ['fixture_agreed', { fixtureId: 'fx1' }, { pathname: '/fixture-confirmed', params: { kind: 'league', id: 'fx1' } }],
     ['match_payment_due', { bookingId: 'b1' }, { pathname: '/booking-payment', params: { bookingId: 'b1' } }],
+    // Spec 13 moving bookings: a moved booking opens the booking (which moves a
+    // calendar event the player added); the difference opens the pay screen.
+    ['booking_moved', { bookingId: 'b1', moveId: 'm1' }, { pathname: '/booking/[id]', params: { id: 'b1' } }],
+    ['booking_move_pay_difference', { bookingId: 'b1' }, { pathname: '/booking-payment', params: { bookingId: 'b1' } }],
   ])('a %s row opens its screen', async (kind, data, href) => {
     ready(note('s1', '2026-11-30T09:00:00Z', { type: kind, data }));
     await render(<NotificationsScreen />);
@@ -664,5 +669,75 @@ describe('R3: one card per type', () => {
     await render(withTheme(<NotificationsScreen />, { appearance: 'dark' }));
     expect(flatStyle(showAll()).backgroundColor).toBe(darkPalette.selectedFill);
     expect(flatStyle(screen.getByText('Show all')).color).toBe(darkPalette.onSelected);
+  });
+});
+
+// Spec 13 "Moving bookings" (13 December): the two rows say what the push says,
+// in English and Greek, in light and dark, at 100% and 200%. The row keeps its
+// one-line title and two-line body (as every row); the whole sentence is in its
+// accessibility label.
+describe('the move notifications', () => {
+  const moved = note('mv', '2026-11-30T09:00:00Z', {
+    type: 'booking_moved',
+    title: 'Your booking was moved',
+    body: 'Your booking was moved: Sun 13 Dec, 19:00, Pitch 2',
+    data: { words: 'values', bookingId: 'b1', moveId: 'm1', venue: 'Kato', game_padday: '2026-12-13', time: '19:00', pitches: 'Pitch 2' },
+  });
+  const pay = note('pd', '2026-11-30T08:00:00Z', {
+    type: 'booking_move_pay_difference',
+    title: 'Pay the difference',
+    body: 'Pay the difference for your new booking: €41.80 by 16:05',
+    data: { words: 'values', bookingId: 'b1', venue: 'Kato', game_padday: '2026-12-13', time: '19:00', amount_cents: 4180, pay_by_time: '16:05' },
+  });
+  const nbsp = String.fromCharCode(0xa0);
+  const WORDS = {
+    en: {
+      moved: ['Your booking was moved', 'Your booking was moved: Sun 13 Dec, 19:00, Pitch 2'],
+      pay: ['Pay the difference', 'Pay the difference for your new booking: €41.80 by 16:05'],
+    },
+    el: {
+      moved: ['Η κράτησή σου μετακινήθηκε', 'Η κράτησή σου μετακινήθηκε: Κυρ 13 Δεκ, 19:00, Pitch 2'],
+      pay: ['Πλήρωσε τη διαφορά', `Πλήρωσε τη διαφορά για τη νέα κράτηση: 41,80${nbsp}€ έως 16:05`],
+    },
+  } as const;
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it.each(
+    (['en', 'el'] as const).flatMap((language) =>
+      (['light', 'dark'] as const).flatMap((appearance) => [1, 2].map((textScale) => [language, appearance, textScale] as const)),
+    ),
+  )('in %s, %s, at text scale %s: the words, the icon and both rows open', async (language, appearance, textScale) => {
+    await i18n.changeLanguage(language);
+    ready(moved, pay);
+    await render(withTheme(<NotificationsScreen />, { appearance, textScale }));
+    for (const [title, body] of [WORDS[language].moved, WORDS[language].pay]) {
+      expect(screen.getByText(title)).toBeTruthy();
+      expect(screen.getByText(body)).toBeTruthy();
+    }
+    const palette = appearance === 'dark' ? darkPalette : lightPalette;
+    expect(flatStyle(screen.getByTestId('notifications-disc-futty-mv')).backgroundColor).toBe(palette.infoLight);
+    expect(flatStyle(screen.getByTestId('notifications-disc-futty-pd')).backgroundColor).toBe(palette.warningLight);
+    await fireEvent.press(screen.getByTestId('notifications-row-open-mv'));
+    await waitFor(() => expect(router.push).toHaveBeenLastCalledWith({ pathname: '/booking/[id]', params: { id: 'b1' } }));
+    await fireEvent.press(screen.getByTestId('notifications-row-open-pd'));
+    await waitFor(() => expect(router.push).toHaveBeenLastCalledWith({ pathname: '/booking-payment', params: { bookingId: 'b1' } }));
+  });
+
+  it('a row missing a value shows its stored English', async () => {
+    await i18n.changeLanguage('el');
+    const { game_padday: _day, ...data } = moved.data as Record<string, unknown>;
+    ready({ ...moved, data: { ...data, game_fullday: '2026-12-13' } });
+    await render(<NotificationsScreen />);
+    expect(screen.getByText('Your booking was moved: Sun 13 Dec, 19:00, Pitch 2')).toBeTruthy();
+  });
+
+  it('a row with no booking id opens nothing', async () => {
+    ready({ ...moved, data: { words: 'values' } });
+    await render(<NotificationsScreen />);
+    await fireEvent.press(screen.getByTestId('notifications-row-open-mv'));
+    expect(router.push).not.toHaveBeenCalled();
   });
 });
