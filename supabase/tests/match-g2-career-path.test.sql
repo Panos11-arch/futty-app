@@ -210,15 +210,22 @@ end;
 $$;
 
 -- ---- One club at a time; wrong guesses cost a life and show the next club -----------
+-- The player sees 3 clubs before winning (first, Next club, a wrong guess), so
+-- "the whole career once won" needs more than 3: the first December day whose
+-- random answer has at least 4 clubs (one clue per club, checked above).
 do $$
 declare
   p uuid := tests.g2_user('g2-play@futty.test');
   v jsonb;
-  v_answer text := tests.g2_answer('2026-12-10');
-  v_wrong text := tests.g2_wrong('2026-12-10');
-  v_first jsonb := (select clues->0 from public.daily_puzzles where game_id = 'career_path' and day = '2026-12-10');
+  v_day date := (select d.day from public.daily_puzzles d
+    where d.game_id = 'career_path' and d.day between '2026-12-01' and '2026-12-31'
+      and jsonb_array_length(d.clues) >= 4 order by d.day limit 1);
+  v_answer text := tests.g2_answer(v_day);
+  v_wrong text := tests.g2_wrong(v_day);
+  v_first jsonb := (select clues->0 from public.daily_puzzles where game_id = 'career_path' and day = v_day);
 begin
-  v := tests.g2_json(format($q$select public.game_start_for(%L, 'career_path', '2026-12-10 10:00+02')$q$, p));
+  assert v_day is not null, 'a December puzzle with at least 4 clubs';
+  v := tests.g2_json(format($q$select public.game_start_for(%L, 'career_path', %L)$q$, p, v_day + time '10:00' at time zone 'Asia/Nicosia'));
   assert v->>'gameId' = 'career_path' and v->>'status' = 'playing', 'started';
   -- Futty Games v2 adds the club's badge (clubId, shortName, colours) to each club.
   assert jsonb_array_length(v->'clues') = 1 and v->'clues'->0 @> v_first, 'only the first club at the start';
@@ -226,25 +233,25 @@ begin
   assert v->'answer' = 'null'::jsonb, 'no answer while playing';
   assert v::text not like '%' || v_answer || '%', 'the answer id is nowhere in the play';
 
-  v := tests.g2_json(format($q$select public.game_next_clue_for(%L, 'career_path', '2026-12-10 10:01+02')$q$, p));
+  v := tests.g2_json(format($q$select public.game_next_clue_for(%L, 'career_path', %L)$q$, p, v_day + time '10:01' at time zone 'Asia/Nicosia'));
   assert jsonb_array_length(v->'clues') = 2 and (v->>'cluesShown')::integer = 2, 'Next club shows one more';
   assert (v->>'livesLeft')::integer = 3, 'Next club costs no life';
 
-  v := tests.g2_json(format($q$select public.game_guess_for(%L, 'career_path', %L, '2026-12-10 10:02+02')$q$, p, v_wrong));
+  v := tests.g2_json(format($q$select public.game_guess_for(%L, 'career_path', %L, %L)$q$, p, v_wrong, v_day + time '10:02' at time zone 'Asia/Nicosia'));
   assert v->>'status' = 'playing', 'still playing';
   assert (v->>'livesLeft')::integer = 2, 'a wrong guess costs a life';
   assert jsonb_array_length(v->'clues') = 3, 'and shows the next club';
 
-  v := tests.g2_json(format($q$select public.game_guess_for(%L, 'career_path', %L, '2026-12-10 10:03+02')$q$, p, v_answer));
+  v := tests.g2_json(format($q$select public.game_guess_for(%L, 'career_path', %L, %L)$q$, p, v_answer, v_day + time '10:03' at time zone 'Asia/Nicosia'));
   assert v->>'status' = 'won', 'the right footballer wins';
   assert v->'answer'->>'id' = v_answer, 'the answer once finished';
   -- Android bug hunt 12 Dec (bug 19): once won, the whole career, every club.
-  assert jsonb_array_length(v->'clues') = jsonb_array_length((select clues from public.daily_puzzles where game_id = 'career_path' and day = '2026-12-10'))
+  assert jsonb_array_length(v->'clues') = jsonb_array_length((select clues from public.daily_puzzles where game_id = 'career_path' and day = v_day))
          and jsonb_array_length(v->'clues') > (v->>'cluesShown')::integer,
     format('the whole career once won: %s clubs', jsonb_array_length(v->'clues'));
 
   -- Lives are per game: Guess the player still has all three.
-  v := tests.g2_json(format($q$select public.games_today_for(%L, '2026-12-10 10:05+02')$q$, p));
+  v := tests.g2_json(format($q$select public.games_today_for(%L, %L)$q$, p, v_day + time '10:05' at time zone 'Asia/Nicosia'));
   assert (select g->>'status' from jsonb_array_elements(v->'games') g where g->>'id' = 'career_path') = 'won', 'hub: won';
   assert (select (g->>'livesLeft')::integer from jsonb_array_elements(v->'games') g where g->>'id' = 'guess_player') = 3,
     'lives are per game';
