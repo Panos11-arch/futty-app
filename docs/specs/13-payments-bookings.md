@@ -437,7 +437,7 @@ Venues get four new tools so they can sort out a team's problem by phone without
 
 ### 1. Player phone numbers
 (Also in spec 05, section 18.)
-- **Phone is required.** New players enter it at sign-up (the existing country-code picker and length check; one account per number). An existing player without one is asked once, before their next booking or before joining one: «Πρόσθεσε το κινητό σου για να μπορεί το γήπεδο να επικοινωνήσει μαζί σου» / "Add your mobile so the venue can reach you". The server refuses to create or join a booking without a phone (`phone_required`). No SMS code.
+- **Phone is required.** New players enter it at sign-up (the existing country-code picker and length check; one account per number). An existing player without one is asked once, before their next booking or before joining one: «Πρόσθεσε το κινητό σου για να σε καλεί το γήπεδο» / "Add your mobile so the venue can reach you". The server refuses to create or join a booking without a phone (`phone_required`). No SMS code.
 - **Who sees it:** the staff of a venue see the phone of every player on a booking at that venue: the booker and every player with a share, including invited players who joined. Never another venue's players, and never the email.
 - **How long:** adults (18 or over on the booking day): upcoming bookings and bookings played in the last 90 days. Under-18s: upcoming bookings only, until the booking ends.
 - **In the dashboard:** a Call button for every player; a WhatsApp button for adults only. Numbers are fetched when the screen opens and never stored on the staff's device.

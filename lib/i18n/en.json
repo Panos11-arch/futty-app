@@ -38,7 +38,7 @@
     "label": "Mobile",
     "save": "Save",
     "missing": "Enter your mobile.",
-    "taken": "Another Futty account already uses this mobile"
+    "taken": "Another Futty account already uses this mobile."
   },
   "security": {
     "title": "Security",

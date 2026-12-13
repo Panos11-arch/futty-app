@@ -122,7 +122,7 @@ describe('savePhone', () => {
 
   it('says another account uses it', async () => {
     mockState.update = { data: null, error: { message: 'phone_taken' } };
-    await expect(savePhone(DEFAULT_COUNTRY, '99123456')).resolves.toBe('Another Futty account already uses this mobile');
+    await expect(savePhone(DEFAULT_COUNTRY, '99123456')).resolves.toBe('Another Futty account already uses this mobile.');
   });
 
   it('never shows the server’s own words', async () => {

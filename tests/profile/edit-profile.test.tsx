@@ -115,7 +115,7 @@ describe('Edit profile: the player card fields', () => {
     mockUpdate.mockResolvedValue({ error: { message: 'phone_taken' } });
     await draw();
     await save();
-    expect(await screen.findByText('Another Futty account already uses this mobile')).toBeTruthy();
+    expect(await screen.findByText('Another Futty account already uses this mobile.')).toBeTruthy();
     expect(mockBack).not.toHaveBeenCalled();
   });
 

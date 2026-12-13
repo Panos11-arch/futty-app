@@ -68,10 +68,10 @@ it('a wrong length is said under the field', async () => {
 });
 
 it('a number another account uses: the spec’s line, and the player stays', async () => {
-  mockSave.mockResolvedValue('Another Futty account already uses this mobile');
+  mockSave.mockResolvedValue('Another Futty account already uses this mobile.');
   await render(<PhoneAskScreen />);
   await fireEvent.changeText(screen.getByTestId('phone-field-number'), '99123456');
   await fireEvent.press(screen.getByTestId('phone-ask-save'));
-  expect(screen.getByText('Another Futty account already uses this mobile')).toBeTruthy();
+  expect(screen.getByText('Another Futty account already uses this mobile.')).toBeTruthy();
   expect(mockBack).not.toHaveBeenCalled();
 });
