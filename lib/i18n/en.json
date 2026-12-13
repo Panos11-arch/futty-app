@@ -29,7 +29,7 @@
   "privacySettings": {
     "title": "Privacy",
     "showPhone": "Show phone on profile",
-    "venuesSeePhone": "Venues you book with see your mobile, to contact you about the booking",
+    "venuesSeePhone": "Venues you book with see your mobile for your bookings",
     "saveFailed": "Couldn’t save. Try again."
   },
   "accountPhone": {

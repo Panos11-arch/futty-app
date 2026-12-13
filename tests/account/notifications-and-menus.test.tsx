@@ -365,7 +365,7 @@ describe('How Futty works (S23c: tidied, true to spec 13)', () => {
   });
 });
 
-const VENUES_SEE_PHONE = 'Venues you book with see your mobile, to contact you about the booking';
+const VENUES_SEE_PHONE = 'Venues you book with see your mobile for your bookings';
 
 describe('Privacy settings', () => {
   it('the switch saves the same field', async () => {
@@ -373,8 +373,7 @@ describe('Privacy settings', () => {
     mockProfile = { status: 'ready', profile: { id: 'me', show_phone_publicly: false } };
     await render(<PrivacySettingsScreen />);
     expect(screen.queryByText(/Off by default/)).toBeNull();
-    // Spec 13's wording for the phone numbers line, as decided (13 words).
-    expectWordsRules({ lines: [VENUES_SEE_PHONE] });
+    expectWordsRules();
     await fireEvent(screen.getByLabelText('Show phone on profile'), 'valueChange', true);
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith('me', { show_phone_publicly: true }));
   });

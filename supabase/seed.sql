@@ -32,14 +32,14 @@ select
   '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authenticated', u.email,
   extensions.crypt('password123', extensions.gen_salt('bf')), now(),
   '{"provider":"email","providers":["email"]}'::jsonb,
-  jsonb_build_object('username', u.username, 'full_name', u.full_name),
+  jsonb_build_object('username', u.username, 'full_name', u.full_name, 'phone', u.phone),
   now(), now(), '', '', '', ''
 from (values
-  ('a0000000-0000-4000-8000-000000000001'::uuid, 'staff@futty.test',   'teststaff',   'Test Staff'),
-  ('a0000000-0000-4000-8000-000000000002'::uuid, 'player1@futty.test', 'testplayer1', 'Test Player One'),
-  ('a0000000-0000-4000-8000-000000000003'::uuid, 'player2@futty.test', 'testplayer2', 'Test Player Two'),
-  ('a0000000-0000-4000-8000-000000000004'::uuid, 'player3@futty.test', 'testplayer3', 'Test Player Three')
-) as u (id, email, username, full_name);
+  ('a0000000-0000-4000-8000-000000000001'::uuid, 'staff@futty.test',   'teststaff',   'Test Staff',        '+35799900001'),
+  ('a0000000-0000-4000-8000-000000000002'::uuid, 'player1@futty.test', 'testplayer1', 'Test Player One',   '+35799900002'),
+  ('a0000000-0000-4000-8000-000000000003'::uuid, 'player2@futty.test', 'testplayer2', 'Test Player Two',   '+35799900003'),
+  ('a0000000-0000-4000-8000-000000000004'::uuid, 'player3@futty.test', 'testplayer3', 'Test Player Three', '+35799900004')
+) as u (id, email, username, full_name, phone);
 
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
 select gen_random_uuid(), id, id::text, 'email',

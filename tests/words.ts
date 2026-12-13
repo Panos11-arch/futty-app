@@ -50,13 +50,11 @@ export function buttonLabels(): string[] {
   return labels;
 }
 
-/** No line over 10 words, and no button over 3 words. Exceptions, by their
- *  exact words: `buttons`, a shared control's screen-reader name that says
- *  more than its label shows (the phone field's "Country code, Cyprus
- *  +357"); `lines`, a line whose wording a spec fixes (spec 13's phone
- *  numbers line in Settings > Privacy). */
-export function expectWordsRules(except: { buttons?: string[]; lines?: string[] } = {}) {
-  const long = renderedLines().filter((line) => words(line) > 10 && !(except.lines ?? []).includes(line));
+/** No line over 10 words, and no button over 3 words. `buttons` lists, by
+ *  their exact words, a shared control's screen-reader name that says more
+ *  than its label shows (the phone field's "Country code, Cyprus +357"). */
+export function expectWordsRules(except: { buttons?: string[] } = {}) {
+  const long = renderedLines().filter((line) => words(line) > 10);
   const wordyButtons = buttonLabels().filter((label) => words(label) > 3 && !(except.buttons ?? []).includes(label));
   expect({ long, wordyButtons }).toEqual({ long: [], wordyButtons: [] });
 }

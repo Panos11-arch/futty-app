@@ -74,7 +74,7 @@ export async function ensurePhone(): Promise<boolean> {
 export function phoneRefusal(): { data: null; error: PostgrestError } {
   return {
     data: null,
-    error: { message: PHONE_REQUIRED, details: '', hint: '', code: PHONE_REQUIRED, name: 'PostgrestError' } as PostgrestError,
+    error: { message: PHONE_REQUIRED, details: '', hint: '', code: PHONE_REQUIRED } as PostgrestError,
   };
 }
 

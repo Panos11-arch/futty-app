@@ -494,7 +494,7 @@ export async function runSeed(deps: SeedDeps): Promise<SeedOutput> {
     const attributes = {
       password: env.password,
       email_confirm: true,
-      user_metadata: { username: user.username, full_name: user.fullName, date_of_birth: E2E_DATE_OF_BIRTH },
+      user_metadata: { username: user.username, full_name: user.fullName, date_of_birth: E2E_DATE_OF_BIRTH, phone: user.phone },
     };
     let id = found.get(user.email);
     if (id) {
@@ -509,7 +509,7 @@ export async function runSeed(deps: SeedDeps): Promise<SeedOutput> {
     check(
       await admin
         .from('profiles')
-        .update({ username: user.username, full_name: user.fullName, date_of_birth: E2E_DATE_OF_BIRTH })
+        .update({ username: user.username, full_name: user.fullName, date_of_birth: E2E_DATE_OF_BIRTH, phone: user.phone })
         .eq('id', id),
       `setting ${user.email}'s username`,
     );
