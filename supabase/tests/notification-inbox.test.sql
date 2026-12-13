@@ -8,7 +8,7 @@ do $$
 declare
   v_app text[] := array[
     'account_restricted', 'account_warned', 'booking_cancelled', 'booking_cancelled_by_venue', 'booking_goodwill_refund',
-    'booking_invite', 'booking_invite_declined', 'booking_late_refund_filled',
+    'booking_invite', 'booking_invite_declined', 'booking_late_refund_filled', 'booking_moved',
     'booking_pitch_moved', 'booking_slot', 'booking_spot_lapsed', 'booking_spot_released', 'booking_switched',
     'cancellation_fee_failed', 'cash_unpaid_prompt', 'competition_not_premium', 'content_hidden', 'content_removed',
     'credit_dispute_lost', 'credit_on_hold', 'credit_refunded', 'credit_released', 'debt_created',

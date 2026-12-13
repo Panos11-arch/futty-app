@@ -150,6 +150,7 @@
       "debt_settled": "Εξοφλείται οφειλή",
       "cash_unpaid_prompt": "Μετρητά που δεν πληρώθηκαν ακόμα",
       "booking_cancelled_by_venue": "Το γήπεδο ακυρώνει κράτηση",
+      "booking_moved": "Η κράτησή σου μετακινήθηκε",
       "booking_pitch_moved": "Ο αγώνας σου αλλάζει γήπεδο",
       "venue_condition_warning": "Προειδοποιήσεις για την κατάσταση του γηπέδου",
       "gipedo_result_needed": "Χρειάζεται αποτέλεσμα για πληρωμή",
