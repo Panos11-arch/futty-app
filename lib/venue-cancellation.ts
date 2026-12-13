@@ -6,6 +6,7 @@
 import { momentLabel } from '@/lib/cancel-moments';
 import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { t } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import type { CancellationTerms } from '@/lib/venue-page';
@@ -29,6 +30,24 @@ export function describeCancellationPolicyError(code: string): string {
     default:
       return t('cancel.venue.saveFailed');
   }
+}
+
+/** A cutoff choice's name: "Until kickoff" for 0 hours (spec 13, "Moving
+ *  bookings, refunds until kickoff and phone numbers", section 2), otherwise
+ *  "12 hours". */
+export function cutoffLabel(hours: number): string {
+  return hours === 0 ? t('cancel.venue.untilKickoff') : tCount('cancel.hours', hours);
+}
+
+/** The dashboard row's line: "Refunds stop 12 hours before kickoff", or
+ *  "Refunds until kickoff". */
+export function cutoffRowSubtitle(hours: number): string {
+  return hours === 0 ? t('cancel.venue.rowSubtitleUntilKickoff') : t('cancel.venue.rowSubtitle', { hours: tCount('cancel.hours', hours) });
+}
+
+/** The line after Save: "Saved. New bookings use 12 hours." */
+export function cutoffSavedLine(hours: number): string {
+  return hours === 0 ? t('cancel.venue.savedUntilKickoff') : t('cancel.venue.saved', { hours: tCount('cancel.hours', hours) });
 }
 
 export async function fetchVenueCancellationTerms(venueId: string): Promise<Loaded<VenueCancellationTerms>> {

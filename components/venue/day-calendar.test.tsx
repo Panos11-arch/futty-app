@@ -1,6 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import 'react-native-gesture-handler/jestSetup';
+
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
+import { StyleSheet } from 'react-native';
 
 import { DayCalendar } from '@/components/venue/day-calendar';
+import { paletteFor } from '@/constants/futty-theme';
+import { i18n } from '@/lib/i18n';
 import { appBooking, dayBoard, phoneBooking, PITCH_1, PITCH_2, walkIn } from '@/lib/venue-today.fixtures';
 
 // The day calendar per pitch (spec 05 section 12, item 1; spec 15 "Venue
@@ -199,5 +206,133 @@ describe('DayCalendar', () => {
   it('says when no pitches are set up', async () => {
     await draw(dayBoard({ pitches: [], bookings: [] }));
     expect(screen.getByText('No pitches are set up for this venue yet.')).toBeTruthy();
+  });
+});
+
+// Spec 13, "Moving bookings, refunds until kickoff and phone numbers",
+// section 3: long-press a booking, drag it to another half hour or pitch.
+// While dragging, the server is asked about the slot under the finger and
+// it shows as free or not, with the reason; dropping opens the Move sheet.
+// Rows are 44 points and columns 148 at 100%.
+describe('DayCalendar: drag to move', () => {
+  const FREE = { status: 'ok' as const, check: {} as never };
+  const TAKEN = { status: 'refused' as const, reason: 'That time is already booked', check: null };
+
+  async function drawDrag(checkMove = jest.fn(async () => FREE as never)) {
+    const onMoveDrop = jest.fn();
+    const onDragChange = jest.fn();
+    await render(
+      <DayCalendar
+        board={dayBoard({ day: '2026-11-16' })}
+        clock={{ today: '2026-11-15', now: '12:00' }}
+        onOpenBooking={jest.fn()}
+        onAddAt={jest.fn()}
+        onFlagAt={jest.fn()}
+        onBlockAt={jest.fn()}
+        onMoveDrop={onMoveDrop}
+        checkMove={checkMove}
+        onDragChange={onDragChange}
+      />,
+    );
+    return { onMoveDrop, onDragChange, checkMove };
+  }
+
+  /** Long-press, then move the finger by dx, dy points; optionally lift it.
+   *  fireGestureHandler always ends the gesture, so a finger still down
+   *  calls the gesture's own callbacks, as the native side would. */
+  async function drag(id: string, dx: number, dy: number, lift = true) {
+    if (lift) {
+      await act(async () => {
+        fireGestureHandler(getByGestureTestId(`drag-${id}`), [
+          { state: State.BEGAN, translationX: 0, translationY: 0 },
+          { state: State.ACTIVE, translationX: 0, translationY: 0 },
+          { state: State.ACTIVE, translationX: dx, translationY: dy },
+          { state: State.END, translationX: dx, translationY: dy },
+        ]);
+      });
+    } else {
+      const { handlers } = getByGestureTestId(`drag-${id}`) as unknown as {
+        handlers: { onStart: (e: object) => void; onUpdate: (e: object) => void };
+      };
+      await act(async () => {
+        handlers.onStart({ translationX: 0, translationY: 0 });
+        handlers.onUpdate({ translationX: dx, translationY: dy });
+      });
+    }
+    await act(async () => {});
+  }
+
+  it('asks the server about the slot under the finger and shows it free', async () => {
+    const { checkMove, onDragChange } = await drawDrag();
+    // From Pitch 1 at 18:00, one column right and two rows down: Pitch 2 at 19:00.
+    await drag('b-app', 148, 88, false);
+    expect(onDragChange).toHaveBeenCalledWith(true);
+    expect(checkMove).toHaveBeenLastCalledWith(appBooking(), { day: '2026-11-16', start: '19:00', pitchIds: ['p2'] });
+    expect(screen.getByTestId('drag-status')).toHaveTextContent('Free to move here');
+    expect(screen.getByTestId('drag-ghost-p2')).toBeTruthy();
+    expect(screen.getByTestId('drag-ghost-p2')).toHaveTextContent('19:00');
+  });
+
+  it('a refused slot shows the server’s reason, on the refused colour', async () => {
+    await drawDrag(jest.fn(async () => TAKEN as never));
+    await drag('b-app', 0, 88, false);
+    expect(screen.getByTestId('drag-status')).toHaveTextContent('That time is already booked');
+    expect(StyleSheet.flatten(screen.getByTestId('drag-ghost-p1').props.style).backgroundColor).toBe(paletteFor('light').dangerLight);
+  });
+
+  it('dropping opens the Move sheet with that slot, and the drag ends', async () => {
+    const { onMoveDrop, onDragChange } = await drawDrag();
+    await drag('b-app', 148, 88);
+    expect(onMoveDrop).toHaveBeenCalledWith(appBooking(), { day: '2026-11-16', start: '19:00', pitchIds: ['p2'] });
+    expect(onDragChange).toHaveBeenLastCalledWith(false);
+    expect(screen.queryByTestId('drag-status')).toBeNull();
+  });
+
+  it('dropping where it already is opens nothing and asks nothing', async () => {
+    const { onMoveDrop, checkMove } = await drawDrag();
+    await drag('b-app', 10, 10);
+    expect(onMoveDrop).not.toHaveBeenCalled();
+    expect(checkMove).not.toHaveBeenCalled();
+  });
+
+  it('a walk-in drags the same way', async () => {
+    const { onMoveDrop } = await drawDrag();
+    // Walk-in on Pitch 2 at 20:00, one column left: Pitch 1 at 20:00.
+    await drag('b-walk', -148, 0);
+    expect(onMoveDrop).toHaveBeenCalledWith(walkIn(), { day: '2026-11-16', start: '20:00', pitchIds: ['p1'] });
+  });
+
+  it('a past day’s bookings don’t drag', async () => {
+    const onMoveDrop = jest.fn();
+    await render(
+      <DayCalendar
+        board={dayBoard({ day: '2026-11-16' })}
+        clock={{ today: '2026-11-17', now: '12:00' }}
+        onOpenBooking={jest.fn()}
+        onAddAt={jest.fn()}
+        onFlagAt={jest.fn()}
+        onBlockAt={jest.fn()}
+        onMoveDrop={onMoveDrop}
+        checkMove={jest.fn()}
+      />,
+    );
+    expect(() => getByGestureTestId('drag-b-app')).toThrow();
+  });
+
+  it('without onMoveDrop nothing drags, and a tap still opens the booking', async () => {
+    const { onOpenBooking } = await draw();
+    expect(() => getByGestureTestId('drag-b-app')).toThrow();
+    fireEvent.press(screen.getByTestId('booking-b-app'));
+    expect(onOpenBooking).toHaveBeenCalledWith(appBooking());
+  });
+
+  it('in Greek', async () => {
+    await i18n.changeLanguage('el');
+    await drawDrag(jest.fn(async () => ({ status: 'refused', reason: 'Πολύ μακριά για αυτή την κράτηση', check: null }) as never));
+    await drag('b-app', 0, 88, false);
+    expect(screen.getByTestId('drag-status')).toHaveTextContent('Πολύ μακριά για αυτή την κράτηση');
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
   });
 });

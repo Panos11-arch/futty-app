@@ -29,9 +29,15 @@
 //
 // N3b: a Reviews card (the venue's public reviews, with Reply, Edit and
 // Delete) above Venue setup, so it never moves the day board while it loads.
+//
+// Spec 13, "Moving bookings, refunds until kickoff and phone numbers",
+// section 3 (13 December): a booking dragged on the calendar, or Move on its
+// sheet, opens the Move sheet (booking_move_check, booking_move); after a
+// move the day is read again. The page holds its scroll while a booking is
+// dragged.
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, Switch, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -54,6 +60,7 @@ import { CashHandBackSection } from '@/components/venue/cash-hand-back-section';
 import { DayCalendar } from '@/components/venue/day-calendar';
 import { DayMarks } from '@/components/venue/day-marks';
 import { MarkSheet, type MarkMode } from '@/components/venue/mark-sheet';
+import { MoveSheet } from '@/components/venue/move-sheet';
 import { NeedPlayersSection } from '@/components/venue/need-players-section';
 import { OfferRedeemSection } from '@/components/venue/offer-redeem-section';
 import { OrdersRow } from '@/components/venue/orders-row';
@@ -68,11 +75,19 @@ import { FactPill, FactRow, IconCircle, NightHero, VenueCircle } from '@/compone
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import type { CancellationQuote } from '@/lib/booking-actions';
+import { checkMove, moveBooking as moveBookingTo } from '@/lib/booking-move';
 import { useAuth } from '@/lib/auth';
 import { useTranslation } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
 import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/lib/use-profile';
+import {
+  createMoveChecker,
+  fetchBookerPhone,
+  fetchCounterPhone,
+  fetchMoveCombinations,
+  type MoveTarget,
+} from '@/lib/venue-move';
 import { isVenueStaff } from '@/lib/venue-staff';
 import { useWeatherNudges } from '@/lib/use-weather';
 import type { WeatherNudge } from '@/lib/weather';
@@ -244,6 +259,27 @@ export default function VenueDashboardScreen() {
   const [clash, setClash] = useState<{ key: number; input: BlockInput; clashes: BlockClashes } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Spec 13 (13 December): the Move sheet, from a drop (that slot) or from
+  // Move on a booking (null: its own slot). A new key starts it afresh.
+  const [moving, setMoving] = useState<{ booking: BoardBooking; initial: MoveTarget | null; key: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [movedKey, setMovedKey] = useState(0);
+  // One checker per booking while this day's board is shown: each slot is
+  // asked once; a new board (after any change) asks again.
+  const checkers = useRef(new Map<string, ReturnType<typeof createMoveChecker>>());
+  useEffect(() => {
+    checkers.current.clear();
+  }, [board]);
+  function checkerFor(booking: BoardBooking) {
+    let checker = checkers.current.get(booking.id);
+    if (!checker) {
+      checker = createMoveChecker(booking.id, checkMove);
+      checkers.current.set(booking.id, checker);
+    }
+    return checker;
+  }
+  const me = profile.status === 'ready' ? { id: profile.profile.id, name: profile.profile.full_name } : null;
 
   useEffect(() => {
     if (!user) return;
@@ -471,7 +507,7 @@ export default function VenueDashboardScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} scrollEnabled={!dragging}>
         {!venues ? <SkeletonBlock width="100%" height={space.xxl * 2} /> : null}
         {venues && venues.length === 0 ? (
           <EmptyState
@@ -593,6 +629,9 @@ export default function VenueDashboardScreen() {
                   onAddAt={(pitch, start) => setWalkIn({ pitch, start })}
                   onFlagAt={(pitch, start) => setMark({ mode: 'flag', key: Date.now(), slot: { pitch, start } })}
                   onBlockAt={setBlockOpened}
+                  onMoveDrop={(booking, target) => setMoving({ booking, initial: target, key: Date.now() })}
+                  checkMove={(booking, target) => checkerFor(booking).ask(target)}
+                  onDragChange={setDragging}
                 />
                 {unassignedBookings(ready).length > 0 ? (
                   <View style={styles.section}>
@@ -721,7 +760,42 @@ export default function VenueDashboardScreen() {
         playerRequest={requests.find((r) => r.booking_id === (opened ?? sheet?.booking)?.id) ?? null}
         initialOffering={offeringFromRequest}
         onGoodwillRefunded={() => setCashKey((k) => k + 1)}
+        move={
+          ready
+            ? {
+                onMove: (booking) => setMoving({ booking, initial: null, key: Date.now() }),
+                pitches: ready.pitches,
+                me,
+                reloadKey: movedKey,
+              }
+            : undefined
+        }
       />
+      {venue && ready && moving ? (
+        <MoveSheet
+          key={moving.key}
+          visible
+          onClose={() => setMoving(null)}
+          booking={moving.booking}
+          day={day}
+          today={today}
+          now={clock.now}
+          pitches={ready.pitches}
+          initial={moving.initial}
+          check={checkMove}
+          move={moveBookingTo}
+          loadPhone={() =>
+            moving.booking.kind === 'counter' ? fetchCounterPhone(moving.booking.id) : fetchBookerPhone(venue.id, moving.booking.id)
+          }
+          loadCombinations={() => fetchMoveCombinations(venue.id, moving.booking.format)}
+          onMoved={() => {
+            setMoving(null);
+            setMovedKey((k) => k + 1);
+            reloadBoard();
+            AccessibilityInfo.announceForAccessibility(t('venueToday.move.moved'));
+          }}
+        />
+      ) : null}
       {venue && walkIn ? (
         <WalkInSheet
           key={`${walkIn.pitch.id}-${walkIn.start}`}

@@ -479,6 +479,8 @@ const NOT_ON_SCREEN = new Set([
   'spokenEuros takes integer cents',
   'formatEuros takes integer cents',
   'formatEurosPlain takes integer cents',
+  // Moving bookings (13 December): the day calendar's drag gesture testID, not a word.
+  'drag- x',
 ]);
 /** A code, as the English list reads it: CY, GB-ENG, UTC (N4b-1a: the phone
  *  field's countries are codes; their names are in the words files). */

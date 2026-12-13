@@ -10,12 +10,24 @@
 // bookings are rounded pill blocks on the info light colour, blocked slots
 // the danger light colour, flagged ones the warning light colour; a pitch's
 // name wraps in its header instead of being cut.
+// Spec 13, "Moving bookings, refunds until kickoff and phone numbers",
+// section 3 (13 December): long-press a booking that hasn't started (app,
+// walk-in or phone) and drag it to another half hour or pitch. The slot
+// under the finger is asked of the server (booking_move_check) and drawn as
+// free or refused, with the reason across the pitch names (over them, so
+// nothing below moves); dropping opens the Move sheet. A combination keeps
+// its pitches and changes only its time (my call; the Move sheet changes the
+// combination). Screen readers use Move on the booking instead.
+import { useRef, useState, type ReactElement } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
 import { EmptyState, Text } from '@/components/ui';
+import { tapHaptic } from '@/components/ui/button';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { dropTarget, type CheckAnswer, type MoveTarget } from '@/lib/venue-move';
 import {
   bookingSummary,
   bookingTitle,
@@ -62,19 +74,100 @@ export type DayCalendarProps = {
   onFlagAt: (pitch: BoardPitch, start: string) => void;
   /** A blocked slot: offer to remove that block. */
   onBlockAt: (block: BoardBlock) => void;
+  /** Spec 13 (13 December): a booking dropped on another slot. Without it
+   *  (or checkMove) nothing drags. */
+  onMoveDrop?: (booking: BoardBooking, target: MoveTarget) => void;
+  /** The server's answer for the slot under the finger; null when a newer
+   *  question has been asked. */
+  checkMove?: (booking: BoardBooking, target: MoveTarget) => Promise<CheckAnswer | null>;
+  /** A drag started (true) or ended: the dashboard holds its scroll meanwhile. */
+  onDragChange?: (dragging: boolean) => void;
 };
 
-export function DayCalendar({ board, clock, ...handlers }: DayCalendarProps) {
+/** How long a booking is held before it lifts. */
+const LONG_PRESS_MS = 400;
+
+type DragState = {
+  booking: BoardBooking;
+  originColumn: number;
+  originRow: number;
+  /** Rows the booking covers on the grid. */
+  span: number;
+  column: number;
+  row: number;
+  /** Null where it already is. */
+  target: MoveTarget | null;
+  /** Null while the server is asked. */
+  answer: CheckAnswer | null;
+};
+
+type Drag = {
+  start: (booking: BoardBooking, column: number, row: number, span: number) => void;
+  move: (dx: number, dy: number) => void;
+  end: (dropped: boolean) => void;
+};
+
+function clamp(n: number, min: number, max: number): number {
+  return Math.min(Math.max(n, min), max);
+}
+
+/** Kicked off already (Cyprus time): it can't move. */
+function hasStarted(booking: BoardBooking, day: string, clock: CalendarClock): boolean {
+  return day < clock.today || (day === clock.today && hhmm(booking.start_time) <= clock.now);
+}
+
+export function DayCalendar({ board, clock, onMoveDrop, checkMove, onDragChange, ...handlers }: DayCalendarProps) {
   const styles = useStyles();
   const { t } = useTranslation();
   const { fontScale } = useWindowDimensions();
   const { textScale, maxFontSizeMultiplier } = useTheme();
   const sizes = calendarSizes(fontScale, textScale, maxFontSizeMultiplier);
+  const [drag, setDrag] = useState<DragState | null>(null);
+  // The gesture's callbacks read the latest drag, not the one they were made with.
+  const dragRef = useRef<DragState | null>(null);
+  const put = (next: DragState | null) => {
+    dragRef.current = next;
+    setDrag(next);
+  };
+
+  const dragging: Drag | null =
+    onMoveDrop && checkMove
+      ? {
+          start(booking, column, row, span) {
+            put({ booking, originColumn: column, originRow: row, span, column, row, target: null, answer: null });
+            onDragChange?.(true);
+            tapHaptic();
+          },
+          move(dx, dy) {
+            const was = dragRef.current;
+            if (!was) return;
+            const column = clamp(was.originColumn + Math.round(dx / sizes.column), 0, board.pitches.length - 1);
+            const row = clamp(was.originRow + Math.round(dy / sizes.row), 0, SLOT_STARTS.length - 1);
+            if (column === was.column && row === was.row) return;
+            const target = dropTarget(board, was.booking, column, row);
+            put({ ...was, column, row, target, answer: null });
+            tapHaptic();
+            if (!target) return;
+            void checkMove(was.booking, target).then((answer) => {
+              const now = dragRef.current;
+              if (answer && now && now.target === target) put({ ...now, answer });
+            });
+          },
+          end(dropped) {
+            const was = dragRef.current;
+            if (!was) return;
+            put(null);
+            onDragChange?.(false);
+            if (dropped && was.target) onMoveDrop(was.booking, was.target);
+          },
+        }
+      : null;
+
   if (board.pitches.length === 0) {
     return <EmptyState icon="sportscourt.fill" message={t('venueToday.calendar.noPitches')} />;
   }
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEnabled={drag === null}>
       <View style={styles.grid}>
         <View style={{ width: sizes.gutter }}>
           <View style={[styles.header, { height: sizes.row * HEADER_ROWS }]} />
@@ -88,15 +181,110 @@ export function DayCalendar({ board, clock, ...handlers }: DayCalendarProps) {
             </View>
           ))}
         </View>
-        {board.pitches.map((pitch) => (
-          <PitchColumn key={pitch.id} board={board} clock={clock} pitch={pitch} sizes={sizes} {...handlers} />
+        {board.pitches.map((pitch, column) => (
+          <PitchColumn
+            key={pitch.id}
+            board={board}
+            clock={clock}
+            pitch={pitch}
+            column={column}
+            sizes={sizes}
+            drag={dragging}
+            {...handlers}
+          />
         ))}
+        {drag ? <DragOverlay drag={drag} board={board} sizes={sizes} /> : null}
       </View>
     </ScrollView>
   );
 }
 
-type Handlers = Omit<DayCalendarProps, 'board' | 'clock'>;
+/** While dragging: the slot under the finger, free (green), refused (red) or
+ *  being checked (grey), with its time; and over the pitch names, what the
+ *  server said. Nothing here takes a touch or changes the layout. */
+function DragOverlay({ drag, board, sizes }: { drag: DragState; board: DayBoard; sizes: Sizes }) {
+  const styles = useStyles();
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const pitchIds = drag.target?.pitchIds ?? [board.pitches[drag.column]?.id].filter((id): id is string => !!id);
+  const background = !drag.target || !drag.answer ? colors.fill : drag.answer.status === 'ok' ? colors.brandSoft : colors.dangerLight;
+  let status: string | null = null;
+  if (drag.target && !drag.answer) status = t('venueToday.move.checking');
+  else if (drag.answer?.status === 'ok') status = t('venueToday.move.free');
+  else if (drag.answer) status = drag.answer.reason;
+  const tone = drag.answer?.status === 'refused' ? 'danger' : drag.answer ? 'success' : 'inkMuted';
+  return (
+    <>
+      {pitchIds.map((id) => {
+        const column = board.pitches.findIndex((p) => p.id === id);
+        if (column < 0) return null;
+        return (
+          <View
+            key={id}
+            testID={`drag-ghost-${id}`}
+            pointerEvents="none"
+            style={[
+              styles.ghost,
+              {
+                backgroundColor: background,
+                left: sizes.gutter + column * sizes.column + space.xs,
+                width: sizes.column - space.xs * 2,
+                top: sizes.row * HEADER_ROWS + drag.row * sizes.row + space.xs / 2,
+                height: Math.max(1, drag.span) * sizes.row - space.xs,
+              },
+            ]}>
+            <Text variant="callout" tabular>
+              {SLOT_STARTS[drag.row]}
+            </Text>
+          </View>
+        );
+      })}
+      {status ? (
+        <View
+          testID="drag-status"
+          pointerEvents="none"
+          accessibilityLiveRegion="polite"
+          style={[styles.status, { left: sizes.gutter, minHeight: sizes.row * HEADER_ROWS, width: board.pitches.length * sizes.column }]}>
+          <Text variant="callout" tone={tone}>
+            {status}
+          </Text>
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+/** A booking that can be lifted: long-press, then drag. */
+function DragHandle({
+  booking,
+  enabled,
+  drag,
+  column,
+  row,
+  span,
+  children,
+}: {
+  booking: BoardBooking;
+  enabled: boolean;
+  drag: Drag | null;
+  column: number;
+  row: number;
+  span: number;
+  children: ReactElement;
+}) {
+  if (!enabled || !drag) return children;
+  const gesture = Gesture.Pan()
+    .runOnJS(true)
+    .withTestId(`drag-${booking.id}`)
+    .activateAfterLongPress(LONG_PRESS_MS)
+    .onStart(() => drag.start(booking, column, row, span))
+    .onUpdate((e) => drag.move(e.translationX, e.translationY))
+    .onEnd(() => drag.end(true))
+    .onFinalize(() => drag.end(false));
+  return <GestureDetector gesture={gesture}>{children}</GestureDetector>;
+}
+
+type Handlers = Omit<DayCalendarProps, 'board' | 'clock' | 'onMoveDrop' | 'checkMove' | 'onDragChange'>;
 
 /** "Walk-in · 18:00–19:00": a booking's first line on the calendar. */
 function bookingLine(booking: BoardBooking): string {
@@ -107,10 +295,12 @@ function PitchColumn({
   board,
   clock,
   pitch,
+  column,
   sizes,
+  drag,
   onOpenBooking,
   ...cellHandlers
-}: { board: DayBoard; clock: CalendarClock; pitch: BoardPitch; sizes: Sizes } & Handlers) {
+}: { board: DayBoard; clock: CalendarClock; pitch: BoardPitch; column: number; sizes: Sizes; drag: Drag | null } & Handlers) {
   const styles = useStyles();
   const { t } = useTranslation();
   const { bookings, cells } = pitchColumn(board, pitch.id);
@@ -136,44 +326,52 @@ function PitchColumn({
           />
         ))}
         {bookings.map(({ booking, row, span, flagged, earlier }) => (
-          <Pressable
+          <DragHandle
             key={booking.id}
-            testID={`booking-${booking.id}`}
-            accessibilityRole="button"
-            accessibilityLabel={[
-              kindLabel(booking),
-              bookingTitle(booking),
-              t('venueToday.calendar.timeRangeLabel', { start: hhmm(booking.start_time), end: hhmm(booking.end_time) }),
-              bookingSummary(booking),
-              flagged ? t('venueToday.calendar.conditionsLabel') : '',
-            ]
-              .filter(Boolean)
-              .join(', ')}
-            onPress={() => onOpenBooking(booking)}
-            style={({ pressed }) => [
-              styles.booking,
-              { top: row * sizes.row + space.xs / 2, height: span * sizes.row - space.xs },
-              pressed && styles.pressed,
-            ]}>
-            <Text variant="caption" tone="inkMuted" numberOfLines={1}>
-              {earlier
-                ? t('venueToday.calendar.earlierStart', { line: bookingLine(booking) })
-                : bookingLine(booking)}
-            </Text>
-            <Text variant="callout" numberOfLines={1}>
-              {bookingTitle(booking)}
-            </Text>
-            {bookingSummary(booking) ? (
-              <Text variant="caption" tone="inkMuted" tabular numberOfLines={span > 1 ? 2 : 1}>
-                {bookingSummary(booking)}
+            booking={booking}
+            enabled={!hasStarted(booking, board.day, clock)}
+            drag={drag}
+            column={column}
+            row={row}
+            span={span}>
+            <Pressable
+              testID={`booking-${booking.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={[
+                kindLabel(booking),
+                bookingTitle(booking),
+                t('venueToday.calendar.timeRangeLabel', { start: hhmm(booking.start_time), end: hhmm(booking.end_time) }),
+                bookingSummary(booking),
+                flagged ? t('venueToday.calendar.conditionsLabel') : '',
+              ]
+                .filter(Boolean)
+                .join(', ')}
+              onPress={() => onOpenBooking(booking)}
+              style={({ pressed }) => [
+                styles.booking,
+                { top: row * sizes.row + space.xs / 2, height: span * sizes.row - space.xs },
+                pressed && styles.pressed,
+              ]}>
+              <Text variant="caption" tone="inkMuted" numberOfLines={1}>
+                {earlier
+                  ? t('venueToday.calendar.earlierStart', { line: bookingLine(booking) })
+                  : bookingLine(booking)}
               </Text>
-            ) : null}
-            {flagged ? (
-              <Text variant="caption" tone="warning" numberOfLines={1}>
-                {t('venueToday.marks.conditions')}
+              <Text variant="callout" numberOfLines={1}>
+                {bookingTitle(booking)}
               </Text>
-            ) : null}
-          </Pressable>
+              {bookingSummary(booking) ? (
+                <Text variant="caption" tone="inkMuted" tabular numberOfLines={span > 1 ? 2 : 1}>
+                  {bookingSummary(booking)}
+                </Text>
+              ) : null}
+              {flagged ? (
+                <Text variant="caption" tone="warning" numberOfLines={1}>
+                  {t('venueToday.marks.conditions')}
+                </Text>
+              ) : null}
+            </Pressable>
+          </DragHandle>
         ))}
       </View>
     </View>
@@ -302,4 +500,18 @@ const useStyles = makeStyles(({ colors }) => ({
     overflow: 'hidden',
   },
   pressed: { opacity: 0.8 },
+  // Dragging: the slot under the finger, and what the server said, over the pitch names.
+  ghost: {
+    position: 'absolute',
+    borderRadius: radius.card,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+  },
+  status: {
+    position: 'absolute',
+    top: 0,
+    justifyContent: 'center',
+    paddingHorizontal: space.sm,
+    backgroundColor: colors.surface,
+  },
 }));

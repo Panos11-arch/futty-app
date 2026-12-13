@@ -90,6 +90,63 @@ describe('VenueCancellationView', () => {
     expect(onRetry).toHaveBeenCalled();
   });
 
+  // Spec 13, "Moving bookings, refunds until kickoff and phone numbers",
+  // section 2: the server's fourth choice, 0 hours, is "Until kickoff".
+  describe('until kickoff (0 hours)', () => {
+    const WITH_ZERO: VenueCancellationTerms = { ...TERMS, refund_cutoff_choices: [0, 6, 12, 24] };
+
+    it('is offered from the server’s list, named, not "0 hours"', async () => {
+      await render(<VenueCancellationView {...props({ state: { data: WITH_ZERO } })} />);
+      const chip = screen.getByTestId('venue-cancellation-0');
+      expect(within(chip).getByText('Until kickoff')).toBeTruthy();
+      expect(screen.queryByText('0 hours')).toBeNull();
+      expect(chip.props.accessibilityState?.selected).toBe(false);
+    });
+
+    it('not offered when the server doesn’t list it', async () => {
+      await render(<VenueCancellationView {...props()} />);
+      expect(screen.queryByTestId('venue-cancellation-0')).toBeNull();
+      expect(screen.queryByText('Until kickoff')).toBeNull();
+    });
+
+    it('chosen: selected, and the example shows €0.50 per person until kickoff, no cutoff time', async () => {
+      await render(<VenueCancellationView {...props({ state: { data: WITH_ZERO } })} />);
+      await fireEvent.press(screen.getByTestId('venue-cancellation-0'));
+      expect(screen.getByTestId('venue-cancellation-0').props.accessibilityState?.selected).toBe(true);
+      const example = screen.getByTestId('venue-cancellation-example');
+      expect(within(example).getByText('€0.50 per person until kickoff')).toBeTruthy();
+      expect(within(example).queryByText(/No refund after/)).toBeNull();
+    });
+
+    it('Save sends 0, then says so in words', async () => {
+      const onSave = jest.fn(async () => null);
+      await render(<VenueCancellationView {...props({ state: { data: WITH_ZERO }, onSave })} />);
+      await fireEvent.press(screen.getByTestId('venue-cancellation-0'));
+      await fireEvent.press(save());
+      expect(onSave).toHaveBeenCalledWith(0);
+      expect(
+        within(screen.getByTestId('venue-cancellation-saved')).getByText('Saved. New bookings refund until kickoff.'),
+      ).toBeTruthy();
+    });
+
+    it('a venue already on it starts with it chosen', async () => {
+      await render(<VenueCancellationView {...props({ state: { data: { ...WITH_ZERO, refund_cutoff_hours: 0 } } })} />);
+      expect(screen.getByTestId('venue-cancellation-0').props.accessibilityState?.selected).toBe(true);
+      expect(isDisabled()).toBe(true);
+    });
+
+    it('in Greek', async () => {
+      await i18n.changeLanguage('el');
+      const onSave = jest.fn(async () => null);
+      await render(<VenueCancellationView {...props({ state: { data: WITH_ZERO }, onSave })} />);
+      expect(within(screen.getByTestId('venue-cancellation-0')).getByText('Μέχρι την έναρξη')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('venue-cancellation-0'));
+      expect(screen.getByText('Χρέωση 0,50 € ανά άτομο έως την έναρξη')).toBeTruthy();
+      await fireEvent.press(save());
+      expect(screen.getByText('Αποθηκεύτηκε. Νέες κρατήσεις: επιστροφές έως την έναρξη.')).toBeTruthy();
+    });
+  });
+
   it('in Greek', async () => {
     await i18n.changeLanguage('el');
     await render(<VenueCancellationView {...props()} />);

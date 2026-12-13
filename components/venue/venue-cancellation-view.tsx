@@ -1,7 +1,8 @@
 // The venue's cancellation policy (P1b; spec 13 "Venue cancellation policy",
 // decided by Panos, 7 December; the "Futty new features" canvas, row 1):
-// when refunds stop, 6, 12 or 24 hours before kickoff (the server's choices
-// and default), "What players see" for an example game, and Save
+// when refunds stop, 6, 12 or 24 hours before kickoff, or until kickoff (0
+// hours; spec 13 "Moving bookings, refunds until kickoff and phone numbers",
+// section 2) (the server's choices and default), "What players see" for an example game, and Save
 // (set_venue_refund_cutoff). A change applies only to bookings made after it.
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -11,9 +12,8 @@ import { Banner, Button, EmptyState, SectionHeader, SegmentedControl, SkeletonBl
 import { space } from '@/constants/futty-theme';
 import { cancelTimeline, exampleMoments, momentLabel } from '@/lib/cancel-moments';
 import { useTranslation } from '@/lib/i18n';
-import { tCount } from '@/lib/i18n/format';
 import { makeStyles } from '@/lib/theme';
-import type { Loaded, VenueCancellationTerms } from '@/lib/venue-cancellation';
+import { cutoffLabel, cutoffSavedLine, type Loaded, type VenueCancellationTerms } from '@/lib/venue-cancellation';
 
 export type VenueCancellationViewProps = {
   state: { status: 'loading' } | Loaded<VenueCancellationTerms>;
@@ -72,7 +72,7 @@ function Ready({ terms, onSave, now }: { terms: VenueCancellationTerms; onSave: 
         <SectionHeader title={t('cancel.venue.choose')} />
         <SegmentedControl
           accessibilityLabel={t('cancel.venue.choose')}
-          options={choices.map((h) => ({ value: String(h), label: tCount('cancel.hours', h), testID: `venue-cancellation-${h}` }))}
+          options={choices.map((h) => ({ value: String(h), label: cutoffLabel(h), testID: `venue-cancellation-${h}` }))}
           value={String(chosen)}
           onChange={(value) => {
             setChosen(Number(value));
@@ -94,7 +94,7 @@ function Ready({ terms, onSave, now }: { terms: VenueCancellationTerms; onSave: 
 
       {result?.ok ? (
         <View testID="venue-cancellation-saved">
-          <Banner tone="info" message={t('cancel.venue.saved', { hours: tCount('cancel.hours', result.hours) })} />
+          <Banner tone="info" message={cutoffSavedLine(result.hours)} />
         </View>
       ) : null}
       {result && !result.ok ? (
