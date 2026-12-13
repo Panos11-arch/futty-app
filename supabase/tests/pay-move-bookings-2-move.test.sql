@@ -479,7 +479,8 @@ do $$
 declare
   v_fn text;
 begin
-  foreach v_fn in array array['public.booking_move_refusal_at(public.venue_bookings, date, time, uuid[], timestamptz)',
+  foreach v_fn in array array[-- 13 December, format changes: p_format and p_paying.
+                              'public.booking_move_refusal_at(public.venue_bookings, date, time, uuid[], text, timestamptz, uuid)',
                               'public.booking_move_full_refund(public.venue_bookings, public.booking_payment_shares, public.booking_sides)']
   loop
     assert not has_function_privilege('authenticated', v_fn, 'execute'), v_fn || ' is internal';
@@ -487,7 +488,7 @@ begin
     assert (select prosecdef and proconfig @> array['search_path=""'] from pg_proc where oid = v_fn::regprocedure),
       v_fn || ': security definer, empty search_path';
   end loop;
-  foreach v_fn in array array['public.booking_move_check(uuid, date, time, uuid[])', 'public.booking_move(uuid, date, time, uuid[])',
+  foreach v_fn in array array['public.booking_move_check(uuid, date, time, uuid[], text)', 'public.booking_move(uuid, date, time, uuid[], text)',
                               'public.booking_move_notice(uuid)']
   loop
     assert has_function_privilege('authenticated', v_fn, 'execute'), v_fn || ' is for signed-in users';

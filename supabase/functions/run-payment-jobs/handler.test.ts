@@ -61,6 +61,9 @@ function setup({ shares = [] as unknown[], guarantees = [] as unknown[], expirin
   db.respond('credit_purchases_to_expire', []);
   db.respond('venue_order_refunds_due', []);
   db.respond('venue_orders_to_expire', []);
+  db.respond('move_format_expired_due', []);
+  db.respond('move_format_charges_due', []);
+  db.respond('move_format_refunds_due', []);
   db.respond('money_release_done', null);
   db.respond('queue_money_release', 'r1');
   const stripe = createStripeFake();
@@ -810,6 +813,38 @@ Deno.test('P3a: the expiry list failing is only logged', async () => {
   db.fail('venue_orders_to_expire', 'db down');
   const summary = await runPaymentJobs(deps);
   strictEqual(summary.ordersExpired, 0);
+});
+
+// Spec 13 moving bookings (13 December): a bigger format's difference is
+// charged off-session, one unpaid by its deadline expires first, a smaller
+// format's difference goes back.
+Deno.test('moving bookings: expiries, then charges, then refunds; each failing is only logged', async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('move_format_expired_due', [{ move_id: 'm0', booking_id: 'b0', intent_id: null }]);
+  db.respond('move_format_expired', true);
+  db.respond('move_format_charges_due', [{
+    move_id: 'm1', booking_id: 'b1', share_id: 's1', profile_id: 'p1', amount_cents: 4180, fee_cents: 180,
+    stripe_customer_id: 'cus_1', stripe_payment_method_id: 'pm_1', previous_intent_id: null, attempts: 0,
+  }]);
+  db.respond('move_format_charge_sent', true);
+  db.respond('move_format_refunds_due', [{ move_id: 'm2', booking_id: 'b2', share_id: 's2', stripe_intent_id: 'pi_g', amount_cents: 4000 }]);
+  db.respond('move_format_refund_done', true);
+  stripe.respond('paymentIntents.create', { id: 'pi_m1', status: 'succeeded', amount: 4180 });
+  stripe.respond('refunds.create', { id: 're_m2', status: 'succeeded', amount: 4000 });
+  const summary = await runPaymentJobs(deps);
+  deepStrictEqual(
+    [summary.moveFormatExpired, summary.moveFormatSent, summary.moveFormatBooker, summary.moveFormatRefunded],
+    [1, 1, 0, 1],
+  );
+  const order = db.calls.map((c) => c.fn).filter((fn) => fn.startsWith('move_format_') && fn.endsWith('_due'));
+  deepStrictEqual(order, ['move_format_expired_due', 'move_format_charges_due', 'move_format_refunds_due']);
+
+  const failing = setup();
+  for (const fn of ['move_format_expired_due', 'move_format_charges_due', 'move_format_refunds_due']) {
+    failing.db.fail(fn, 'db down');
+  }
+  const after = await runPaymentJobs(failing.deps);
+  deepStrictEqual([after.moveFormatExpired, after.moveFormatSent, after.moveFormatRefunded], [0, 0, 0]);
 });
 
 // P4a (spec 13 "La Rouleta quick tournaments"): the warning and the

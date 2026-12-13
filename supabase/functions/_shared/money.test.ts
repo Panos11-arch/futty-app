@@ -58,6 +58,10 @@ Deno.test('idempotency keys are built from our ids and stable on retry', () => {
   strictEqual(idempotencyKeys.refund('pi_1', 680), 'refund-pi_1-680');
   strictEqual(idempotencyKeys.cancelRefund('l1'), 'cancel-refund-l1', 'P1a: one refund per cancellation line');
   strictEqual(idempotencyKeys.switchRefund('s1'), 'switch-refund-s1', 'P1a: one switch refund per share');
+  // Spec 13, moving bookings (13 December): keyed on the booking and move ids.
+  strictEqual(idempotencyKeys.moveFormatCharge('b1', 'm1'), 'move-format-charge-b1-m1');
+  strictEqual(idempotencyKeys.moveFormatAppCharge('b1', 'm1'), 'move-format-charge-b1-m1-app');
+  strictEqual(idempotencyKeys.moveFormatRefund('b1', 'm1'), 'move-format-refund-b1-m1');
   strictEqual(idempotencyKeys.lateShareRefund('r1'), 'late-share-refund-r1', 'P1d: one refund per late refund');
   strictEqual(idempotencyKeys.guaranteeHold('g1', 'pm_1', 1), 'guarantee-g1-pm_1-attempt-1');
   strictEqual(idempotencyKeys.guaranteeCard('g1', 'pm_1'), 'guarantee-card-g1-after-pm_1');

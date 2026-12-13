@@ -35,6 +35,7 @@ import Stripe from 'npm:stripe@^22';
 import { dbFromSupabase } from '../_shared/db.ts';
 import { handleCreditPurchaseEvent } from './credit-purchases.ts';
 import { handleVenueOrderEvent } from './venue-orders.ts';
+import { handleMoveFormatEvent } from './move-format.ts';
 import { handlePaymentModeEvent } from './modes.ts';
 import { handlePayoutEvent } from './payouts.ts';
 import { holdExpiredRow } from './hold-expired.ts';
@@ -203,6 +204,9 @@ async function processEvent(event: Stripe.Event, supabaseAdmin: SupabaseClient) 
   if (await handleCreditPurchaseEvent(event, { stripe, db: dbFromSupabase(supabaseAdmin) })) return;
   // P3a: orders from a venue's menu (paid here, once). See venue-orders.ts.
   if (await handleVenueOrderEvent(event, { stripe, db: dbFromSupabase(supabaseAdmin) })) return;
+  // Spec 13 moving bookings: a bigger format's difference (moved here, once).
+  // See move-format.ts.
+  if (await handleMoveFormatEvent(event, { stripe, db: dbFromSupabase(supabaseAdmin) })) return;
   if (await handlePaymentModeEvent(event, { stripe, db: dbFromSupabase(supabaseAdmin) })) return;
 
   if (event.type === 'payment_intent.canceled') {
