@@ -755,7 +755,12 @@ describe('Venue dashboard: moving a booking', () => {
 
   it('the booker’s number is read for this booking when the sheet opens', async () => {
     await openMoveFromBooking();
-    expect(rpcCalls('venue_booking_phones')).toEqual([{ p_venue_id: 'v1', p_booking_id: 'b-app' }]);
+    // Read once by the booking's sheet (Call and WhatsApp, #525) and again by
+    // the Move sheet: each sheet reads the numbers when it opens, none keeps them.
+    expect(rpcCalls('venue_booking_phones')).toEqual([
+      { p_venue_id: 'v1', p_booking_id: 'b-app' },
+      { p_venue_id: 'v1', p_booking_id: 'b-app' },
+    ]);
     expect(await screen.findByTestId('move-call-booker')).toBeTruthy();
   });
 

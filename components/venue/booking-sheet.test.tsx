@@ -773,6 +773,7 @@ describe('BookingSheet: Move and the moves', () => {
     const [visible, setVisible] = useState(true);
     return (
       <BookingSheet
+        venueId="v1"
         visible={visible}
         onClose={() => setVisible(false)}
         booking={booking}
