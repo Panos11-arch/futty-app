@@ -2,6 +2,7 @@
 -- payments-bookings.md, "Venue cancellation policy (decided by Panos, 7
 -- December)"):
 --   1. set_venue_refund_cutoff: staff of that venue only, 6, 12 or 24 hours
+--      (13 December: or 0, until kickoff: pay-move-bookings-1-until-kickoff)
 --      (app_rules.refund_cutoff_choices); 8 hours is refused; a venue starts
 --      on 12 (app_rules.refund_cutoff_default_hours);
 --   2. a booking keeps the cutoff it was made with when the venue changes
@@ -30,7 +31,7 @@ begin
   perform tests.set_price(v_venue, '5-a-side', 6000);
   assert (select refund_cutoff_hours from public.venues where id = v_venue) = 12, 'a venue starts on 12 hours';
   assert (select (refund_cutoff_choices, refund_cutoff_default_hours, cancel_fee_cents) from public.app_rules)
-         = ('{6,12,24}'::integer[], 12, 50), 'the rules: 6, 12 or 24, default 12, €0.50';
+         = ('{0,6,12,24}'::integer[], 12, 50), 'the rules: until kickoff, 6, 12 or 24, default 12, €0.50';
 
   assert tests.error_as(v_owner, format('select public.set_venue_refund_cutoff(%L, 8)', v_venue)) = 'invalid_refund_cutoff',
     '8 hours is refused';

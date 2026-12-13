@@ -27,12 +27,13 @@ begin
     '9-a-side and 11-a-side leagues closed until a founder opens them (Panos, 7 December)';
   assert r.premium_competition_from is not null, 'Premium to play: when it went live';
   -- P1a (7 December): €0.50 kept, the venue's cutoff (6, 12 or 24, 12 by
-  -- default), no cancellation gives credit. refund_cutoff_hours stays 6 for
-  -- bookings made before it and the timings that aren't refunds.
-  assert (r.cancel_fee_cents, r.refund_cutoff_choices, r.refund_cutoff_default_hours) = (50, '{6,12,24}'::integer[], 12),
+  -- default; 13 December: or until kickoff, 0), no cancellation gives
+  -- credit. refund_cutoff_hours stays 6 for bookings made before it and the
+  -- timings that aren't refunds.
+  assert (r.cancel_fee_cents, r.refund_cutoff_choices, r.refund_cutoff_default_hours) = (50, '{0,6,12,24}'::integer[], 12),
     'the cancellation policy (Panos, 7 December)';
   assert public.cancellation_terms() = jsonb_build_object('fee_cents', 50, 'free_minutes', 60, 'refund_cutoff_hours', 12,
-                                                          'refund_cutoff_choices', jsonb_build_array(6, 12, 24),
+                                                          'refund_cutoff_choices', jsonb_build_array(0, 6, 12, 24),
                                                           'no_credit_refunds', true),
     format('cancellation_terms reads the rules, got %s', public.cancellation_terms());
   assert (public.rule_duration_words(interval '6 hours'), public.rule_duration_words(interval '1 hour'),

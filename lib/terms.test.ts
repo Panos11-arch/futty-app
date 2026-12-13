@@ -40,7 +40,7 @@ describe('Terms of Use', () => {
     expect(terms).toContain('Premium players pay no service fee on their own spot.');
     // P1a (decided 7 December): the venue's cutoff, €0.50, no credit.
     expect(terms).toContain(
-      'Each venue chooses when refunds stop: 6, 12 or 24 hours before kickoff (12 hours unless it chooses otherwise).',
+      'Each venue chooses when refunds stop: at kickoff, or 6, 12 or 24 hours before kickoff (12 hours unless it chooses otherwise).',
     );
     expect(terms).toContain('Within 1 hour of paying, and before the venue’s cutoff, you can cancel and get everything back.');
     expect(terms).toContain(

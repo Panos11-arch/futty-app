@@ -23,6 +23,14 @@ export function hoursTextEl(n: number): string {
 }
 
 /** [6, 12, 24] -> "6, 12 ή 24 ώρες". */
+/** [0, 6, 12, 24] -> «στην έναρξη ή 6, 12 ή 24 ώρες πριν από την έναρξη». */
+export function refundStopsTextEl(hours: number[]): string {
+  const before = hours.filter((h) => h > 0);
+  const list = before.length ? `${hoursListTextEl(before)} πριν από την έναρξη` : '';
+  if (!hours.includes(0)) return list;
+  return list ? `στην έναρξη ή ${list}` : 'στην έναρξη';
+}
+
 export function hoursListTextEl(hours: number[]): string {
   if (hours.length === 1) return hoursTextEl(hours[0]);
   return `${hours.slice(0, -1).join(', ')} ή ${hours[hours.length - 1]} ώρες`;
@@ -72,7 +80,7 @@ function serviceFeeEl(r: AppRules): string {
 
 export function termsSectionsEl(r: AppRules): TermsSection[] {
   // P1a (decided 7 December): each venue's cutoff, from the choices in the rules.
-  const choices = hoursListTextEl(r.refund_cutoff_choices);
+  const choices = refundStopsTextEl(r.refund_cutoff_choices);
   const usual = hoursTextEl(r.refund_cutoff_default_hours);
   const fee = eurosText(r.cancel_fee_cents);
   const collection = hoursTextEl(r.collection_delay_hours);
@@ -111,7 +119,7 @@ export function termsSectionsEl(r: AppRules): TermsSection[] {
     {
       heading: 'Ακυρώσεις',
       bullets: [
-        `Κάθε γήπεδο επιλέγει πότε σταματούν οι επιστροφές: ${choices} πριν από την έναρξη (${usual}, αν δεν επιλέξει κάτι άλλο). Η σελίδα του γηπέδου και η πληρωμή δείχνουν την ώρα του· εδώ λέγεται προθεσμία του γηπέδου.`,
+        `Κάθε γήπεδο επιλέγει πότε σταματούν οι επιστροφές: ${choices} (${usual}, αν δεν επιλέξει κάτι άλλο). Η σελίδα του γηπέδου και η πληρωμή δείχνουν την ώρα του· εδώ λέγεται προθεσμία του γηπέδου.`,
         `Μέσα σε ${minutesTextEl(r.free_cancel_minutes)} από την πληρωμή, και πριν από την προθεσμία του γηπέδου, μπορείτε να ακυρώσετε και να πάρετε πίσω όλα τα χρήματα. Αν πληρώσετε μετά την προθεσμία του γηπέδου, δεν υπάρχει δωρεάν ακύρωση.`,
         `Αφού ${passedEl(r.free_cancel_minutes)} ${minutesTextEl(r.free_cancel_minutes)} από την πληρωμή και μέχρι την προθεσμία του γηπέδου, κρατούνται ${fee} και το υπόλοιπο σας επιστρέφεται με τον τρόπο που πληρώσατε: ό,τι πληρώσατε με κάρτα επιστρέφει στην κάρτα σας, και ό,τι πληρώσατε με πίστωση επιστρέφει ως πίστωση, με την ίδια ημερομηνία λήξης. Μια ακύρωση που γίνεται ακριβώς την ώρα της προθεσμίας θεωρείται εμπρόθεσμη.`,
         `Αν πληρώσατε το μερίδιό σας για το γήπεδο με μετρητά στο γήπεδο, τα ${fee} κρατούνται πρώτα από τη χρέωση υπηρεσίας που πληρώσατε με κάρτα και μετά από τα μετρητά σας, και το γήπεδο σας επιστρέφει τα υπόλοιπα μετρητά.`,

@@ -205,6 +205,12 @@ describe('Booking v2 checkout words (spec 15 Words rules)', () => {
     );
   });
 
+  it('13 December: a venue on "until kickoff" says the fee per person until kickoff, not a cutoff time', () => {
+    expect(checkoutCancellationLine({ fee_cents: 50, free_minutes: 60, refund_cutoff_hours: 0, no_credit_refunds: true })).toBe(
+      'Free to cancel for 1 hour after paying, then €0.50 per person until kickoff.',
+    );
+  });
+
   it('a pitch taken just now names it, as spec 13 says', () => {
     expect(describeBookingErrorMessage('pitch_not_free', 'Pitch 2')).toBe('Pitch 2 is no longer free. Pick another.');
     expect(describeBookingErrorMessage('pitch_not_free')).toBe('That pitch is no longer free. Pick another.');

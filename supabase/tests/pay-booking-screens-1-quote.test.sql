@@ -43,7 +43,7 @@ begin
   assert (q ->> 'cash_allowed')::boolean and not (q ->> 'in_debt')::boolean, 'cash allowed when not in debt';
   -- P1a: the venue's cutoff (12 by default), €0.50, no credit.
   assert q -> 'cancellation' = jsonb_build_object('fee_cents', 50, 'free_minutes', 60, 'refund_cutoff_hours', 12,
-                                           'refund_cutoff_choices', jsonb_build_array(6, 12, 24), 'no_credit_refunds', true),
+                                           'refund_cutoff_choices', jsonb_build_array(0, 6, 12, 24), 'no_credit_refunds', true),
     format('the cancellation terms come with the quote, got %s', q -> 'cancellation');
   assert not (q ->> 'non_refundable')::boolean, 'three days ahead is refundable';
 

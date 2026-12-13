@@ -14,6 +14,15 @@ export type TermsSection = { heading: string; paragraphs?: string[]; bullets?: s
 export const TERMS_UPDATED = 'December 2026';
 
 /** [6, 12, 24] -> "6, 12 or 24 hours". */
+/** When refunds can stop, before kickoff: [0, 6, 12, 24] -> "at kickoff, or
+ *  6, 12 or 24 hours before kickoff". 0 is "until kickoff" (13 December). */
+export function refundStopsText(hours: number[]): string {
+  const before = hours.filter((h) => h > 0);
+  const list = before.length ? `${hoursListText(before)} before kickoff` : '';
+  if (!hours.includes(0)) return list;
+  return list ? `at kickoff, or ${list}` : 'at kickoff';
+}
+
 export function hoursListText(hours: number[]): string {
   if (hours.length === 1) return hoursText(hours[0]);
   return `${hours.slice(0, -1).join(', ')} or ${hours[hours.length - 1]} hours`;
@@ -41,7 +50,7 @@ function serviceFee(r: AppRules): string {
 
 export function termsSections(r: AppRules): TermsSection[] {
   // P1a (decided 7 December): each venue's cutoff, from the choices in the rules.
-  const choices = hoursListText(r.refund_cutoff_choices);
+  const choices = refundStopsText(r.refund_cutoff_choices);
   const usual = hoursText(r.refund_cutoff_default_hours);
   const fee = eurosText(r.cancel_fee_cents);
   const collection = hoursText(r.collection_delay_hours);
@@ -80,7 +89,7 @@ export function termsSections(r: AppRules): TermsSection[] {
     {
       heading: 'Cancelling',
       bullets: [
-        `Each venue chooses when refunds stop: ${choices} before kickoff (${usual} unless it chooses otherwise). The venue’s page and checkout show its time; here it is called the venue’s cutoff.`,
+        `Each venue chooses when refunds stop: ${choices} (${usual} unless it chooses otherwise). The venue’s page and checkout show its time; here it is called the venue’s cutoff.`,
         `Within ${minutesText(r.free_cancel_minutes)} of paying, and before the venue’s cutoff, you can cancel and get everything back. If you pay after the venue’s cutoff, there is no free time.`,
         `After that, until the venue’s cutoff, ${fee} is kept and the rest goes back the way you paid: to your card, and any credit you used back to that credit, with its expiry date unchanged. Exactly at the cutoff still counts as before.`,
         `If you paid your part of the pitch in cash at the venue, the ${fee} is kept from the service fee you paid by card first, then from your cash, and the venue hands back the rest of your cash.`,

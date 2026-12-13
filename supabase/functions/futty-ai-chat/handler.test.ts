@@ -57,7 +57,8 @@ const QUESTIONS: { question: string; facts: (r: AppRules) => string[] }[] = [
     question: 'Can I get my money back if I cancel 3 hours before?',
     // P1a: each venue's own cutoff (7 December).
     facts: (r) => [
-      `Each venue chooses when refunds stop: ${r.refund_cutoff_choices.slice(0, -1).join(', ')} or ${hours(r.refund_cutoff_choices.at(-1)!)} before kickoff`,
+      // 13 December: 0 is "at kickoff".
+      `Each venue chooses when refunds stop: ${r.refund_cutoff_choices.includes(0) ? 'at kickoff, or ' : ''}${r.refund_cutoff_choices.filter((h) => h > 0).slice(0, -1).join(', ')} or ${hours(r.refund_cutoff_choices.at(-1)!)} before kickoff`,
       "After the venue's cutoff: nothing back.",
     ],
   },
@@ -253,7 +254,7 @@ Deno.test("spec 13's numbers as they are today, written out", () => {
     'Standard accounts book up to 7 days ahead; Personal Premium books up to 14 days ahead.',
     'within 15 minutes of booking',
     // P1a (7 December): the venue's cutoff, €0.50, no credit.
-    'Each venue chooses when refunds stop: 6, 12 or 24 hours before kickoff (12 hours unless it chooses otherwise).',
+    'Each venue chooses when refunds stop: at kickoff, or 6, 12 or 24 hours before kickoff (12 hours unless it chooses otherwise).',
     "Within 1 hour of paying, before the venue's cutoff: everything back",
     '€0.50 is kept and the rest goes back the way it was paid: to the card',
     "After the venue's cutoff: nothing back.",
