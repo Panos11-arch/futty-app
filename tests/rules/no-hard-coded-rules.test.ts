@@ -104,7 +104,7 @@ const ALLOWED: { file: string; text: string; why: string }[] = [
   {
     file: 'app/account/privacy-policy.tsx',
     text: 'booking: for upcoming bookings and those played in the last 90 days',
-    why: "How long venue staff see a player's mobile (spec 13, phone numbers section 1, 13 December; fixed in public.venue_booking_phones, 20261213120000_pay_player_phones.sql), not an app_rules rule. A change to it needs that function, this line and the site's privacy pages changed too.",
+    why: "How long venue staff see a player's mobile (spec 13, phone numbers section 1, 13 December; fixed in public.venue_booking_phones, 20261213180000_pay_player_phones.sql), not an app_rules rule. A change to it needs that function, this line and the site's privacy pages changed too.",
   },
   {
     file: 'lib/terms.ts',
