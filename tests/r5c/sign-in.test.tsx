@@ -22,6 +22,15 @@ import { controlSize, radius } from '@/constants/futty-theme';
 import { A11Y_CASES, expectFollows, showWith } from './a11y';
 import { CASES, expectNotCut, palette, show } from '../r4c/scale';
 
+// The phone field's country list (closed here) needs no safe area.
+jest.mock('@/components/popup-modal', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    PopupModal: ({ visible, children }: { visible: boolean; children: React.ReactNode }) =>
+      visible ? <View>{children}</View> : null,
+  };
+});
+
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
   jest.requireActual('../r4c/scale').windowDimensionsMock(),
 );

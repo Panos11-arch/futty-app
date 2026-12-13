@@ -12,17 +12,20 @@ import {
   PasswordStrengthMeter,
 } from '@/components/auth-form';
 import { DateOfBirthField } from '@/components/date-of-birth-field';
+import { PhoneField } from '@/components/phone-field';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { useTheme } from '@/lib/theme';
+import { phoneEntryError } from '@/lib/account-phone';
 import { isDateOfBirthAllowed, tooYoungMessage } from '@/lib/age';
 import { clearHandedOffEmail, handedOffEmail, useAuth } from '@/lib/auth';
 import { describeAuthError, EmailTakenError, resendNeedsEmailMessage } from '@/lib/auth-errors';
 import { signInWithApple, signInWithGoogle, useAppleSignInAvailable } from '@/lib/auth-providers';
 import { emailError, passwordError, usernameError, useTouched } from '@/lib/auth-fields';
+import { DEFAULT_COUNTRY, joinPhone, type Country } from '@/lib/countries';
 import { useTranslation } from '@/lib/i18n';
 import { getPasswordLengthError } from '@/lib/password';
 import { preferences } from '@/lib/preferences';
@@ -49,10 +52,13 @@ export default function SignInScreen() {
   const [username, setUsername] = useState('');
   const [fullName, setFullName] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
+  // Spec 13, phone numbers: the mobile is required at sign-up.
+  const [phoneCountry, setPhoneCountry] = useState<Country>(DEFAULT_COUNTRY);
+  const [phoneNational, setPhoneNational] = useState('');
   const [rememberEmail, setRememberEmail] = useState(rememberedEmail !== null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { touch, shown, reset } = useTouched<'email' | 'username' | 'password'>();
+  const { touch, shown, reset } = useTouched<'email' | 'username' | 'password' | 'phone'>();
   const appleAvailable = useAppleSignInAvailable();
 
   useEffect(() => {
@@ -61,11 +67,12 @@ export default function SignInScreen() {
 
   const isSignUp = mode === 'sign-up';
   const passwordLengthError = isSignUp ? getPasswordLengthError(password) : null;
+  const phoneError = isSignUp ? phoneEntryError(phoneCountry, phoneNational) : null;
   const canSubmit =
     email.trim().length > 0 &&
     password.length > 0 &&
     !passwordLengthError &&
-    (!isSignUp || (username.trim().length > 0 && dateOfBirth.length > 0));
+    (!isSignUp || (username.trim().length > 0 && dateOfBirth.length > 0 && !phoneError));
 
   function switchMode() {
     setMode(isSignUp ? 'sign-in' : 'sign-up');
@@ -140,6 +147,7 @@ export default function SignInScreen() {
           username: trimmedUsername,
           fullName,
           dateOfBirth,
+          phone: joinPhone(phoneCountry, phoneNational),
         });
 
         if (needsEmailConfirmation) {
@@ -237,6 +245,25 @@ export default function SignInScreen() {
             onChange={setDateOfBirth}
             disabled={busy}
           />
+          <View style={styles.phone}>
+            <Text variant="callout" tone="inkMuted">
+              {t('auth.common.mobile')}
+            </Text>
+            <PhoneField
+              country={phoneCountry}
+              national={phoneNational}
+              onChangeCountry={setPhoneCountry}
+              onChangeNational={(value) => {
+                setPhoneNational(value);
+                touch('phone')();
+              }}
+            />
+            {shown('phone', phoneError) ? (
+              <Text variant="callout" tone="danger" accessibilityLiveRegion="polite" testID="sign-in-phone-error">
+                {phoneError}
+              </Text>
+            ) : null}
+          </View>
         </>
       ) : null}
 
@@ -348,6 +375,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   toggleLabel: { flex: 1 },
+  phone: { gap: space.xs },
   or: { textAlign: 'center' },
   appleButton: { width: '100%', height: controlSize.pill.md },
   links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },

@@ -29,7 +29,16 @@
   "privacySettings": {
     "title": "Privacy",
     "showPhone": "Show phone on profile",
+    "venuesSeePhone": "Venues you book with see your mobile, to contact you about the booking",
     "saveFailed": "Couldn’t save. Try again."
+  },
+  "accountPhone": {
+    "title": "Your mobile",
+    "ask": "Add your mobile so the venue can reach you",
+    "label": "Mobile",
+    "save": "Save",
+    "missing": "Enter your mobile.",
+    "taken": "Another Futty account already uses this mobile"
   },
   "security": {
     "title": "Security",
@@ -246,7 +255,7 @@
       "whatsappQ": "How do WhatsApp reminders work?",
       "whatsappA": "Add your number, with the country code, in Settings > Notifications to get game reminders on WhatsApp as well as, or instead of, push. Reply STOP on WhatsApp at any time to stop them.",
       "phoneQ": "Who sees my phone number?",
-      "phoneA": "Nobody, unless you turn on Show phone on profile in Settings > Privacy. Then other players see it on your Community profile. It's off by default.",
+      "phoneA": "Venues you book with see your mobile, to contact you about the booking. They may use it only for your bookings, never for marketing. Other players see it only if you turn on Show phone on profile in Settings > Privacy (off by default), on your Community profile.",
       "resetQ": "Why doesn’t my reset link open the app?",
       "resetA": "Open the link on the phone that has Futty installed. Links expire, so request a new one if it's old."
     }
@@ -1243,6 +1252,7 @@
       "username": "Username",
       "fullName": "Full name (optional)",
       "dateOfBirth": "Date of birth",
+      "mobile": "Mobile",
       "signIn": "Sign in",
       "signOut": "Sign out",
       "createAccount": "Create account",

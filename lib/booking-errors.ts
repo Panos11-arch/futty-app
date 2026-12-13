@@ -23,6 +23,10 @@ export function daysWords(n: number): string {
  *  pitch's name). */
 export function describeBookingErrorMessage(message: string, detail?: string | null) {
   switch (message) {
+    // Spec 13 "Moving bookings, refunds until kickoff and phone numbers":
+    // no booking or join without a mobile.
+    case 'phone_required':
+      return t('accountPhone.ask');
     // Booking v2 (spec 13 "Choosing a pitch", "How each side pays").
     case 'pitch_not_free':
       return detail ? t('booking.errors.pitch_not_free', { pitch: detail }) : t('booking.errors.pitch_not_free_unnamed');

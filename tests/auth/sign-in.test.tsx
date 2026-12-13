@@ -11,6 +11,15 @@ import { EmailTakenError } from '@/lib/auth-errors';
 
 import { expectWordsRules } from '../words';
 
+// The phone field's country list (closed here) needs no safe area.
+jest.mock('@/components/popup-modal', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    PopupModal: ({ visible, children }: { visible: boolean; children: React.ReactNode }) =>
+      visible ? <View>{children}</View> : null,
+  };
+});
+
 // The picker: a tap picks 5 May 2000, as the native spinner would.
 jest.mock('@react-native-community/datetimepicker', () => {
   const { Pressable } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -39,6 +48,11 @@ const button = (name: string) => screen.getByRole('button', { name });
 async function pickDateOfBirth() {
   await fireEvent.press(screen.getByTestId('sign-in-dob'));
   await fireEvent.press(screen.getByTestId('sign-in-dob-picker'));
+}
+
+/** Spec 13, phone numbers: the mobile is required at sign-up (Cyprus, 8 digits). */
+async function typeMobile(national = '99123456') {
+  await fireEvent.changeText(screen.getByTestId('phone-field-number'), national);
 }
 
 beforeEach(() => {
@@ -170,6 +184,7 @@ describe('Sign up', () => {
     await fireEvent.changeText(screen.getByLabelText('Username'), 'new_player');
     await fireEvent.changeText(screen.getByLabelText('Password'), 'long enough');
     await pickDateOfBirth();
+    await typeMobile();
     await fireEvent.press(button('Sign up'));
     await fireEvent.press(button('Sign up'));
     await act(async () => request.resolve({ needsEmailConfirmation: true }));
@@ -180,6 +195,7 @@ describe('Sign up', () => {
       username: 'new_player',
       fullName: '',
       dateOfBirth: '2000-05-05',
+      phone: '+357 99123456',
     });
     expect(router.push).toHaveBeenCalledWith({ pathname: '/confirm-email', params: { email: 'new@futty.cy' } });
   });
@@ -191,9 +207,34 @@ describe('Sign up', () => {
     await fireEvent.changeText(screen.getByLabelText('Email'), 'new@futty.cy');
     await fireEvent.changeText(screen.getByLabelText('Username'), 'new_player');
     await fireEvent.changeText(screen.getByLabelText('Password'), 'long enough');
+    await typeMobile();
     expect(button('Sign up').props.accessibilityState).toMatchObject({ disabled: true });
     await pickDateOfBirth();
     expect(button('Sign up').props.accessibilityState).toMatchObject({ disabled: false });
+  });
+
+  // Spec 13 "Moving bookings, refunds until kickoff and phone numbers", section 1.
+  it('asks for the mobile: Sign up stays off without it, and the length is checked', async () => {
+    await openSignUp();
+    expect(screen.getByText('Mobile')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'new@futty.cy');
+    await fireEvent.changeText(screen.getByLabelText('Username'), 'new_player');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'long enough');
+    await pickDateOfBirth();
+    expect(button('Sign up').props.accessibilityState).toMatchObject({ disabled: true });
+    await typeMobile('9912');
+    expect(screen.getByText('Cyprus numbers should be 8 digits.')).toBeTruthy();
+    expect(button('Sign up').props.accessibilityState).toMatchObject({ disabled: true });
+    await typeMobile('');
+    expect(screen.getByText('Enter your mobile.')).toBeTruthy();
+    await typeMobile('99123456');
+    expect(screen.queryByTestId('sign-in-phone-error')).toBeNull();
+    expect(button('Sign up').props.accessibilityState).toMatchObject({ disabled: false });
+  });
+
+  it('sign in asks for no mobile', async () => {
+    await render(<SignInScreen />);
+    expect(screen.queryByTestId('phone-field-number')).toBeNull();
   });
 
   it('under 14: the one-line refusal and no account', async () => {
@@ -203,6 +244,7 @@ describe('Sign up', () => {
     await fireEvent.changeText(screen.getByLabelText('Username'), 'young_player');
     await fireEvent.changeText(screen.getByLabelText('Password'), 'long enough');
     await pickDateOfBirth();
+    await typeMobile();
     await fireEvent.press(button('Sign up'));
     expect(mockDobAllowed).toHaveBeenCalledWith('2000-05-05');
     expect(await screen.findByText('You must be 14 or older to use Futty.')).toBeTruthy();
@@ -225,6 +267,7 @@ describe('Sign up with an email that already has an account', () => {
     await fireEvent.changeText(screen.getByLabelText('Username'), 'new_player');
     await fireEvent.changeText(screen.getByLabelText('Password'), 'long enough');
     await pickDateOfBirth();
+    await typeMobile();
     await fireEvent.press(button('Sign up'));
 
     expect(await screen.findByText('This email already has an account. Sign in instead.')).toBeTruthy();
@@ -410,7 +453,9 @@ describe('Words', () => {
     await fireEvent.press(button('Create account'));
     expect(screen.getByText('Create account')).toBeTruthy();
     expect(screen.queryByText('Pick a username and sign up with your email.')).toBeNull();
-    expectWordsRules();
+    // The mobile's country code button (components/phone-field.tsx) is named
+    // in full for screen readers; it shows "CY +357".
+    expectWordsRules({ buttons: ['Country code, Cyprus +357'] });
     await fireEvent.press(button('Sign in instead'));
     expect(button('Sign in')).toBeTruthy();
     expect(screen.queryByLabelText('Username')).toBeNull();

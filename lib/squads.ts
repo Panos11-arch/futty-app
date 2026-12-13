@@ -1,3 +1,4 @@
+import { ensurePhone, noticePhoneRequired, phoneRefusal } from '@/lib/account-phone';
 import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { tierLabel } from '@/lib/xp-tier';
@@ -180,12 +181,21 @@ export async function createSquadPost(params: {
   return result;
 }
 
+/** Joining a game, or offering a team as its opponent: a player without a
+ *  mobile adds it first (spec 13, phone numbers; the server refuses with
+ *  phone_required). */
 export async function joinSquadPost(postId: string) {
-  return supabase.rpc('join_squad_post', { p_post_id: postId });
+  if (!(await ensurePhone())) return phoneRefusal();
+  const result = await supabase.rpc('join_squad_post', { p_post_id: postId });
+  noticePhoneRequired(result.error?.message);
+  return result;
 }
 
 export async function offerOpposition(postId: string, teamId: string) {
-  return supabase.rpc('offer_opposition', { p_post_id: postId, p_team_id: teamId });
+  if (!(await ensurePhone())) return phoneRefusal();
+  const result = await supabase.rpc('offer_opposition', { p_post_id: postId, p_team_id: teamId });
+  noticePhoneRequired(result.error?.message);
+  return result;
 }
 
 export async function cancelSquadPost(postId: string) {

@@ -306,6 +306,20 @@ describe('BookingDetailView: actions', () => {
     expect(p.onShare).toHaveBeenCalledTimes(1);
   });
 
+  // Spec 13 "Moving bookings, refunds until kickoff and phone numbers",
+  // section 1: Call on the player's booking screen, from venues.phone.
+  it('Call rings the venue when it has a phone', async () => {
+    const onCallVenue = jest.fn();
+    await render(<BookingDetailView {...props({ ...playerDetail(), venueCallUrl: 'tel:+35725123456' }, { onCallVenue })} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Call' }));
+    expect(onCallVenue).toHaveBeenCalledTimes(1);
+  });
+
+  it('no Call when the venue has no phone', async () => {
+    await render(<BookingDetailView {...props({ ...playerDetail(), venueCallUrl: null }, { onCallVenue: jest.fn() })} />);
+    expect(screen.queryByTestId('booking-detail-call')).toBeNull();
+  });
+
   it('R1: they are circles in one quick-action row, with no Find opponent circle', async () => {
     await render(
       <BookingDetailView

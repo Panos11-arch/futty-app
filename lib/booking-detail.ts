@@ -37,7 +37,7 @@ import { formatDate, tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
 import { hoursWords, ruleText } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
-import type { CancellationTerms } from '@/lib/venue-page';
+import { phoneUrl, type CancellationTerms } from '@/lib/venue-page';
 
 /** A booking's detail, with the cancellation numbers the countdown uses,
  *  and whether its venue is taking new players (P7): the server's
@@ -48,6 +48,9 @@ import type { CancellationTerms } from '@/lib/venue-page';
 export type BookingDetailData = BookingDetail & {
   cancellation: CancellationTerms;
   venueTakingPlayers: boolean | null;
+  /** The venue's Call (spec 13, phone numbers): venues.phone as a tel: link,
+   *  null when it has none or it couldn't be read. Absent in older data. */
+  venueCallUrl?: string | null;
   /** P1b: the caller's three cancellation moments (booking_cancellation_moments)
    *  when the "Cancelling" card applies (momentsApply). Null or absent
    *  otherwise, or when the server couldn't say. */
@@ -76,16 +79,18 @@ export async function fetchBookingDetail(bookingId: string): Promise<BookingDeta
   const data = detail.data as BookingDetail;
   const wantsMoments = momentsApply(data);
   const [venue, moments, preview, moveNotice] = await Promise.all([
-    supabase.from('venues').select('is_live').eq('id', data.venue.id).maybeSingle(),
+    supabase.from('venues').select('is_live, phone').eq('id', data.venue.id).maybeSingle(),
     wantsMoments ? getCancellationMoments(bookingId) : null,
     wantsMoments && cancelOptions(data).mySpot ? getCancellationQuote(bookingId, 'my_spot') : null,
     fetchMoveNotice(bookingId),
   ]);
   const live = (venue.data as { is_live?: unknown } | null)?.is_live;
+  const phone = (venue.data as { phone?: unknown } | null)?.phone;
   return {
     ...data,
     cancellation: bookingTerms(terms.data as CancellationTerms, data.booking),
     venueTakingPlayers: typeof live === 'boolean' ? live : null,
+    venueCallUrl: typeof phone === 'string' ? phoneUrl(phone) : null,
     // Extras: without them the screen shows what it showed before.
     moments: moments && !moments.error && moments.data ? (moments.data as CancellationMoments) : null,
     cancelPreview: preview && !preview.error && preview.data ? (preview.data as CancellationQuote) : null,

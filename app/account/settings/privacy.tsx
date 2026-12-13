@@ -69,6 +69,11 @@ export default function PrivacySettingsScreen() {
             {error}
           </Text>
         ) : null}
+        {/* Spec 13, phone numbers: a line, no switch. "Show phone on
+            profile" above is about other players, not venues. */}
+        <Text testID="privacy-venues-see-phone" variant="callout" tone="inkMuted">
+          {t('privacySettings.venuesSeePhone')}
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );

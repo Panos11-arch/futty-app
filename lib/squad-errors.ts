@@ -5,6 +5,9 @@ import { t } from '@/lib/i18n';
 /** Maps the plain-text exceptions raised by supabase/legacy/squads.sql. */
 export function describeSquadError(error: PostgrestError) {
   switch (error.message) {
+    // Spec 13, phone numbers: no joining without a mobile.
+    case 'phone_required':
+      return t('accountPhone.ask');
     case 'not_authenticated':
       return t('bookSearch.squadErrors.not_authenticated');
     case 'team_required':

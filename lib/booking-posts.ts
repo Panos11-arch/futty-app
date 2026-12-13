@@ -1,6 +1,7 @@
 // Booking v2 posts in "Find a game" (B4; spec 13 "Publish game" and
 // "Invites, after payment"). Every amount here is the server's
 // (booking_post_quotes, opposition_post_detail); the app never works one out.
+import { ensurePhone, noticePhoneRequired, PHONE_REQUIRED } from '@/lib/account-phone';
 import { describeBookingErrorMessage } from '@/lib/booking-errors';
 import type { AcceptedOpposition, OppositionInvite } from '@/lib/booking-opposition';
 import { slotLabel } from '@/lib/booking-search';
@@ -148,11 +149,14 @@ export async function acceptOppositionPost(
   losersPay = false,
 ): Promise<{ accepted: AcceptedOpposition } | { error: string }> {
   // B1d: a Losers pay game is accepted knowingly ("Accept Losers pay").
+  // Spec 13, phone numbers: a player without a mobile adds it first.
+  if (!(await ensurePhone())) return { error: words(PHONE_REQUIRED) };
   const { data, error } = await supabase.rpc('accept_opposition_post', {
     p_post_id: postId,
     p_mode: mode,
     ...(losersPay ? { p_losers_pay: true } : {}),
   });
+  noticePhoneRequired(error?.message);
   if (error || !data) return { error: words(error?.message) };
   return { accepted: data as AcceptedOpposition };
 }
