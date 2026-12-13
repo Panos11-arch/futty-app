@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Modal } from 'react-native';
+import { Linking, Modal } from 'react-native';
 
 import { BookingSheet, type BookingSheetActions } from '@/components/venue/booking-sheet';
 import { loadWithFile } from '@/components/ui/test-utils';
@@ -52,6 +52,7 @@ function actions(overrides: Partial<BookingSheetActions> = {}): BookingSheetActi
 async function open(roster: Roster, a = actions(), booking = appBooking()) {
   await render(
     <BookingSheet
+      venueId="v1"
       visible
       onClose={jest.fn()}
       booking={booking}
@@ -257,6 +258,7 @@ describe('BookingSheet: loading and errors', () => {
     const onRetry = jest.fn();
     await render(
       <BookingSheet
+        venueId="v1"
         visible
         onClose={jest.fn()}
         booking={appBooking()}
@@ -352,6 +354,7 @@ describe('BookingSheet: player requested (N2)', () => {
     const a = actions();
     await render(
       <BookingSheet
+        venueId="v1"
         visible
         onClose={jest.fn()}
         booking={appBooking()}
@@ -505,6 +508,7 @@ describe('BookingSheet: open a customer (S22 b)', () => {
     const [visible, setVisible] = useState(true);
     return (
       <BookingSheet
+        venueId="v1"
         visible={visible}
         onClose={() => setVisible(false)}
         booking={appBooking()}
@@ -598,5 +602,142 @@ describe('BookingSheet: goodwill refund', () => {
     await open(counterRoster(), actions(), walkIn());
     expect(mockRpc).not.toHaveBeenCalled();
     expect(screen.queryByText('Refund a player')).toBeNull();
+  });
+});
+
+// Spec 13 "Moving bookings, refunds until kickoff and phone numbers", section
+// 1 (spec 05 section 18): Call for every player venue_booking_phones returns,
+// WhatsApp only when that booking's is_minor is false; the booker first; a
+// booker without a share gets them on the Booked by line (Dimitris, 13
+// December). Numbers are read when the sheet opens and never kept.
+describe('BookingSheet: Call and WhatsApp', () => {
+  type PhoneRow = { booking_id: string; profile_id: string; name: string; phone: string; is_minor: boolean; is_booker: boolean };
+  const phoneRow = (o: Partial<PhoneRow>): PhoneRow => ({
+    booking_id: 'b-app',
+    profile_id: 'u1',
+    name: 'Nikos Georgiou',
+    phone: '+357 99 123456',
+    is_minor: false,
+    is_booker: true,
+    ...o,
+  });
+  let phones: PhoneRow[] | 'fail' = [];
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+
+  beforeEach(() => {
+    phones = [];
+    openURL.mockClear();
+    mockRpc.mockReset().mockImplementation(async (fn: unknown) => {
+      if (fn !== 'venue_booking_phones') return { data: [], error: null };
+      return phones === 'fail' ? { data: null, error: { message: 'boom' } } : { data: phones, error: null };
+    });
+  });
+  afterAll(() => {
+    openURL.mockRestore();
+    mockRpc.mockReset().mockImplementation(async () => ({ data: [], error: null }));
+  });
+
+  it('reads the numbers for this booking at this venue, ids only', async () => {
+    await open(appRoster());
+    expect(mockRpc).toHaveBeenCalledWith('venue_booking_phones', { p_venue_id: 'v1', p_booking_id: 'b-app' });
+  });
+
+  it('Call opens tel: and WhatsApp opens wa.me for an adult', async () => {
+    phones = [phoneRow({})];
+    await open(appRoster());
+    const call = await screen.findByTestId('player-s1-call');
+    expect(call.props.accessibilityLabel).toBe('Call Nikos Georgiou');
+    await act(() => fireEvent.press(call));
+    expect(openURL).toHaveBeenCalledWith('tel:+35799123456');
+    const whatsApp = screen.getByTestId('player-s1-whatsapp');
+    expect(whatsApp.props.accessibilityLabel).toBe('WhatsApp Nikos Georgiou');
+    await act(() => fireEvent.press(whatsApp));
+    expect(openURL).toHaveBeenCalledWith('https://wa.me/35799123456');
+  });
+
+  it('an under-18 gets Call and no WhatsApp', async () => {
+    phones = [phoneRow({ profile_id: 'u2', name: 'Eleni', phone: '99111222', is_minor: true, is_booker: false })];
+    await open(appRoster());
+    expect(await screen.findByTestId('player-s2-call')).toBeTruthy();
+    expect(screen.queryByTestId('player-s2-whatsapp')).toBeNull();
+  });
+
+  it('a number with no country code gets Call only (my call)', async () => {
+    phones = [phoneRow({ profile_id: 'u3', name: 'Marios', phone: '7700900123', is_booker: false })];
+    await open(appRoster());
+    expect(await screen.findByTestId('player-s3-call')).toBeTruthy();
+    expect(screen.queryByTestId('player-s3-whatsapp')).toBeNull();
+  });
+
+  it('no buttons for a player the server did not return', async () => {
+    phones = [phoneRow({})];
+    await open(appRoster());
+    await screen.findByTestId('player-s1-call');
+    for (const id of ['s2', 's3', 's4']) {
+      expect(screen.queryByTestId(`player-${id}-call`)).toBeNull();
+      expect(screen.queryByTestId(`player-${id}-whatsapp`)).toBeNull();
+    }
+  });
+
+  it('puts the booker first, the rest in the server’s order', async () => {
+    const [nikos, eleni, marios, petros] = appRoster().players;
+    await open(appRoster({ players: [eleni, marios, nikos, petros] }));
+    const order = screen.getAllByTestId(/^player-s\d$/).map((n) => n.props.testID);
+    expect(order).toEqual(['player-s1', 'player-s2', 'player-s3', 'player-s4']);
+  });
+
+  it('a booker without a share gets the buttons on the Booked by line', async () => {
+    const [, eleni] = appRoster().players;
+    phones = [phoneRow({ profile_id: 'u9', name: 'Andreas' }), phoneRow({ profile_id: 'u2', name: 'Eleni', is_booker: false })];
+    await open(appRoster({ booker_name: 'Andreas', players: [eleni] }));
+    const call = await screen.findByTestId('booker-call');
+    expect(call.props.accessibilityLabel).toBe('Call Andreas');
+    await act(() => fireEvent.press(screen.getByTestId('booker-whatsapp')));
+    expect(openURL).toHaveBeenCalledWith('https://wa.me/35799123456');
+    expect(screen.getByTestId('player-s2-call')).toBeTruthy();
+  });
+
+  it('a booker with a share has the buttons on their row, not twice', async () => {
+    phones = [phoneRow({})];
+    await open(appRoster());
+    await screen.findByTestId('player-s1-call');
+    expect(screen.queryByTestId('booker-call')).toBeNull();
+  });
+
+  it('a booker under 18 without a share: Call only', async () => {
+    const [, eleni] = appRoster().players;
+    phones = [phoneRow({ profile_id: 'u9', name: 'Andreas', is_minor: true })];
+    await open(appRoster({ booker_name: 'Andreas', players: [eleni] }));
+    expect(await screen.findByTestId('booker-call')).toBeTruthy();
+    expect(screen.queryByTestId('booker-whatsapp')).toBeNull();
+  });
+
+  it('a failed read says so in one line; Try again reads again; the sheet still works', async () => {
+    phones = 'fail';
+    const a = await open(appRoster());
+    expect(await screen.findByText('Couldn’t load phone numbers. Try again.')).toBeTruthy();
+    expect(screen.queryByTestId('player-s1-call')).toBeNull();
+    await act(() => fireEvent.press(screen.getByText('Mark €6.00 paid')));
+    await act(() => fireEvent.press(screen.getByText('Confirm €6.00 received')));
+    expect(a.tickCash).toHaveBeenCalledWith('s2');
+    phones = [phoneRow({})];
+    await act(() => fireEvent.press(within(screen.getByTestId('booking-sheet-phones-failed')).getByText('Try again')));
+    expect(await screen.findByTestId('player-s1-call')).toBeTruthy();
+    expect(screen.queryByText('Couldn’t load phone numbers. Try again.')).toBeNull();
+  });
+
+  it('reads nothing for a cancelled booking, a walk-in or training', async () => {
+    await open(appRoster({ status: 'cancelled' }));
+    await open(counterRoster(), actions(), walkIn());
+    expect(mockRpc).not.toHaveBeenCalledWith('venue_booking_phones', expect.anything());
+  });
+
+  it('keeps no number: opening the sheet again reads the server again', async () => {
+    phones = [phoneRow({})];
+    await open(appRoster());
+    await screen.findByTestId('player-s1-call');
+    await open(appRoster());
+    await screen.findByTestId('player-s1-call');
+    expect(mockRpc.mock.calls.filter(([fn]) => fn === 'venue_booking_phones')).toHaveLength(2);
   });
 });
