@@ -13,6 +13,9 @@ export const NOTIFICATION_TYPES = [
   'booking_invite',
   'booking_invite_declined',
   'booking_late_refund_filled',
+  // Spec 13 moving bookings (13 December): the booker pays a format change's
+  // difference; Panos's step 6 adds it to notification_types.
+  'booking_move_pay_difference',
   // Spec 13, moving bookings (13 December): the venue moved the booking.
   'booking_moved',
   'booking_pitch_moved',

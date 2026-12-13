@@ -254,3 +254,39 @@ describe('the inbox words', () => {
     expect((await both(search({ variant: 'squad_post' }))).el).toBe('K, Σάββατο 5 Δεκεμβρίου στις 20:00: 5x5.');
   });
 });
+
+// Spec 13 "Moving bookings" (13 December): the inbox and the push agree, and a
+// row missing a value it needs shows its stored English, in either language.
+describe('the move notifications', () => {
+  const storedText = { title: 'Stored title', body: 'Stored body' };
+  const moved = { words: 'values', bookingId: 'b1', venue: 'Kato', game_padday: '2026-12-06', time: '09:00', pitches: 'Pitch 1 + 2' };
+  const pay = { words: 'values', bookingId: 'b1', venue: 'Kato', game_padday: '2026-12-13', time: '19:00', amount_cents: 4180, pay_by_time: '16:05' };
+
+  it.each([
+    ['en', 'Your booking was moved: Sun 06 Dec, 09:00, Pitch 1 + 2'],
+    ['el', 'Η κράτησή σου μετακινήθηκε: Κυρ 6 Δεκ, 09:00, Pitch 1 + 2'],
+  ])('a single-digit day in %s is as the push writes it', async (language, body) => {
+    await i18n.changeLanguage(language);
+    const n = { type: 'booking_moved', ...storedText, data: moved };
+    expect(notificationText(n).body).toBe(body);
+    expect(server.notificationText(n, language).body).toBe(body);
+  });
+
+  const { game_padday: _day, ...withoutDay } = moved;
+  const { pay_by_time: _time, ...withoutTime } = pay;
+  it.each([
+    ['booking_moved', 'with game_fullday only (PR 521 as first written)', { ...withoutDay, game_fullday: '2026-12-13' }],
+    ['booking_moved', 'with no time', { ...moved, time: null }],
+    ['booking_moved', 'with no pitches', { ...moved, pitches: undefined }],
+    ['booking_move_pay_difference', 'with no deadline', withoutTime],
+    ['booking_move_pay_difference', 'with an amount that is not cents', { ...pay, amount_cents: '41.80' }],
+    ['booking_move_pay_difference', 'with no amount', { ...pay, amount_cents: null }],
+  ])('%s %s shows the stored English', async (type, _case, data) => {
+    for (const language of ['en', 'el']) {
+      await i18n.changeLanguage(language);
+      const n = { type, ...storedText, data };
+      expect(notificationText(n)).toEqual(storedText);
+      expect(server.notificationText(n, language)).toEqual(storedText);
+    }
+  });
+});

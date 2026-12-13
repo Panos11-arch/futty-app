@@ -184,6 +184,8 @@ export const NOTIFICATION_DISC_KIND: Record<NotificationType, DiscKind> = {
   // P1d: a filled late-cancelled spot, and a venue's goodwill refund.
   booking_goodwill_refund: F,
   booking_late_refund_filled: F,
+  // Spec 13 moving bookings: the booker pays a format change's difference.
+  booking_move_pay_difference: F,
   booking_moved: F,
   booking_pitch_moved: F,
   booking_slot: F,
@@ -339,6 +341,8 @@ export const NOTIFICATION_ICON: Record<NotificationType, NotificationIcon> = {
   la_rouleta_cancelled: look('xmark', 'neutral'),
   la_rouleta_spot_released: look('person.fill', 'warning'),
   match_payment_due: look('creditcard.fill', 'warning'),
+  // Spec 13 moving bookings: pay within 15 minutes, as a payment due.
+  booking_move_pay_difference: look('creditcard.fill', 'warning'),
   top_up_charged: look('creditcard.fill', 'danger'),
   gipedo_settled: look('creditcard.fill', 'positive'),
   tournament_entry_refunded: look('creditcard.fill', 'positive'),

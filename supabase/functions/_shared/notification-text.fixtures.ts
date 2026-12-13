@@ -1642,6 +1642,8 @@ export const FIXTURES: Fixture[] = [
   ...n4c1e(),
   // ---- N4c-1e2: no_opponent and booking_switched ----
   ...n4c1e2(),
+  // ---- Spec 13 moving bookings: booking_moved and booking_move_pay_difference ----
+  ...moveFixtures(),
 ];
 
 // N4c-1e2: no_opponent (yet, any_more; each play clause) and booking_switched
@@ -2132,5 +2134,51 @@ function n4c1d(): Fixture[] {
       { bookingId: 'b1', variant: 'reopened', team: 'Pano FC', ...label },
       { title: 'Your opponent pulled out', body: `Pano FC pulled out of your Gipedo Pano game at ${EN}. Your hold stays and your post is open again.` },
       { title: 'Γήπεδο πάνω: η αντίπαλη ομάδα αποχώρησε', body: `Η ομάδα Pano FC αποχώρησε από ${GP}. Η δέσμευση στην κάρτα σου παραμένει και η ανάρτησή σου είναι ξανά ανοιχτή.` }),
+  ];
+}
+
+// Spec 13 "Moving bookings", sections 3 and 4 (13 December): a venue moved the
+// booking (PR 521, dates from PR 522), and the booker must pay a format change's
+// difference (Panos's step 6). The stored English is each writer's sentence:
+// booking_moved's day is to_char 'Dy DD Mon', the same as game_padday.
+function moveFixtures(): Fixture[] {
+  const eur = (s: string) => `${s}${NBSP}€`;
+  return [
+    {
+      name: 'booking_moved',
+      type: 'booking_moved',
+      title: 'Your booking was moved',
+      body: 'Your booking was moved: Sun 13 Dec, 19:00, Pitch 2',
+      data: {
+        words: 'values', bookingId: 'b1', venueId: 'v1', moveId: 'm1', venue: 'Kato Arena',
+        game_padday: '2026-12-13', time: '19:00', pitches: 'Pitch 2',
+        was_padday: '2026-12-13', was_time: '18:00', was_pitches: 'Pitch 1',
+      },
+      en: { title: 'Your booking was moved', body: 'Your booking was moved: Sun 13 Dec, 19:00, Pitch 2' },
+      el: { title: 'Η κράτησή σου μετακινήθηκε', body: 'Η κράτησή σου μετακινήθηκε: Κυρ 13 Δεκ, 19:00, Pitch 2' },
+    },
+    {
+      // A single-digit day: padded in English, as the stored 'Dy DD Mon'; never in Greek.
+      name: 'booking_moved, single-digit day',
+      type: 'booking_moved',
+      title: 'Your booking was moved',
+      body: 'Your booking was moved: Sun 06 Dec, 09:00, Pitch 1 + 2',
+      data: {
+        words: 'values', bookingId: 'b1', venueId: 'v1', moveId: 'm1', venue: 'Kato Arena',
+        game_padday: '2026-12-06', time: '09:00', pitches: 'Pitch 1 + 2',
+        was_padday: '2026-12-05', was_time: '18:00', was_pitches: 'Pitch 1',
+      },
+      en: { title: 'Your booking was moved', body: 'Your booking was moved: Sun 06 Dec, 09:00, Pitch 1 + 2' },
+      el: { title: 'Η κράτησή σου μετακινήθηκε', body: 'Η κράτησή σου μετακινήθηκε: Κυρ 6 Δεκ, 09:00, Pitch 1 + 2' },
+    },
+    {
+      name: 'booking_move_pay_difference',
+      type: 'booking_move_pay_difference',
+      title: 'Pay the difference',
+      body: 'Pay the difference for your new booking: €41.80 by 16:05',
+      data: { words: 'values', bookingId: 'b1', venue: 'Kato Arena', game_padday: '2026-12-13', time: '19:00', amount_cents: 4180, pay_by_time: '16:05' },
+      en: { title: 'Pay the difference', body: 'Pay the difference for your new booking: €41.80 by 16:05' },
+      el: { title: 'Πλήρωσε τη διαφορά', body: `Πλήρωσε τη διαφορά για τη νέα κράτηση: ${eur('41,80')} έως 16:05` },
+    },
   ];
 }

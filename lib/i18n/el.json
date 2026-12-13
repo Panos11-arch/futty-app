@@ -161,6 +161,7 @@
       "booking_cancelled_by_venue": "Το γήπεδο ακυρώνει κράτηση",
       "booking_moved": "Η κράτησή σου μετακινήθηκε",
       "booking_pitch_moved": "Ο αγώνας σου αλλάζει γήπεδο",
+      "booking_move_pay_difference": "Πλήρωσε τη διαφορά",
       "venue_condition_warning": "Προειδοποιήσεις για την κατάσταση του γηπέδου",
       "gipedo_result_needed": "Χρειάζεται αποτέλεσμα για πληρωμή",
       "guarantee_charged": "Χρεώθηκαν χρήματα από τη δέσμευσή σου",
@@ -2754,6 +2755,14 @@
     "venue_closed_new_bookings": {
       "title": "Το γήπεδο {venue} σταμάτησε τις νέες κρατήσεις",
       "body": "Ο αγώνας σου, {game_longdate} στις {time}, γίνεται κανονικά."
+    },
+    "booking_moved": {
+      "title": "Η κράτησή σου μετακινήθηκε",
+      "body": "Η κράτησή σου μετακινήθηκε: {game_padday}, {time}, {pitches}"
+    },
+    "booking_move_pay_difference": {
+      "title": "Πλήρωσε τη διαφορά",
+      "body": "Πλήρωσε τη διαφορά για τη νέα κράτηση: {amount} έως {pay_by_time}"
     },
     "booking_pitch_moved": {
       "title": "Ο αγώνας σου μεταφέρθηκε: {pitches}",

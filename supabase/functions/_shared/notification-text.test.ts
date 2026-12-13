@@ -302,7 +302,11 @@ Deno.test('no fixture carries the same date in two styles: at most one date valu
     // saved_search_match and (N4c-1f) venue_daily_summary kept the day their
     // data always had; the words use notice_longdate.
     const kept = new Set(['saved_search_match', 'venue_daily_summary']);
-    const dates = Object.keys(f.data).filter((k) => DATE_KINDS.test(k) && !(k === 'day' && kept.has(f.type)));
+    // booking_moved (PR 521, PR 522) also stores the day it moved from, was_padday,
+    // for the booking's history; its words show only the new day.
+    const dates = Object.keys(f.data).filter(
+      (k) => DATE_KINDS.test(k) && !(k === 'day' && kept.has(f.type)) && !(k === 'was_padday' && f.type === 'booking_moved'),
+    );
     strictEqual(dates.length <= 1, true, `${f.name}: ${dates.join(', ')}`);
   }
 });
@@ -391,4 +395,33 @@ Deno.test('a format type reads only the value name its writer stores', () => {
   // saved_search_match stores format: a stray format_code is not its format.
   const s = { type: 'saved_search_match', title: 'x', body: 'y', data: { ...FORMAT_CASES[8].data, format: 'f', format_code: '5-a-side' } };
   strictEqual(notificationText(s, 'el').body, FORMAT_CASES[8].el('f'));
+});
+
+// Spec 13 "Moving bookings" (13 December): the two move notifications.
+Deno.test('booking_moved: a single-digit day is padded in English as to_char DD writes it, never in Greek', () => {
+  const n = {
+    type: 'booking_moved', title: 'Your booking was moved', body: 'stored',
+    data: { words: 'values', bookingId: 'b1', venue: 'Kato', game_padday: '2026-12-06', time: '09:00', pitches: 'Pitch 1 + 2' },
+  };
+  strictEqual(notificationText(n, 'en').body, 'Your booking was moved: Sun 06 Dec, 09:00, Pitch 1 + 2');
+  strictEqual(notificationText(n, 'el').body, 'Η κράτησή σου μετακινήθηκε: Κυρ 6 Δεκ, 09:00, Pitch 1 + 2');
+});
+
+Deno.test('the move notifications show the stored English when a value they need is missing', () => {
+  const stored = { title: 'Stored title', body: 'Stored body' };
+  const moved = { words: 'values', bookingId: 'b1', venue: 'Kato', game_padday: '2026-12-13', time: '19:00', pitches: 'Pitch 2' };
+  // PR 521 as first written: game_fullday, not game_padday.
+  const { game_padday: _day, ...fullday } = moved;
+  for (const data of [{ ...fullday, game_fullday: '2026-12-13' }, { ...moved, time: null }, { ...moved, pitches: undefined }]) {
+    for (const language of ['en', 'el']) {
+      deepStrictEqual(notificationText({ type: 'booking_moved', ...stored, data }, language), stored);
+    }
+  }
+  const pay = { words: 'values', bookingId: 'b1', venue: 'Kato', game_padday: '2026-12-13', time: '19:00', amount_cents: 4180, pay_by_time: '16:05' };
+  const { pay_by_time: _time, ...noTime } = pay;
+  for (const data of [noTime, { ...pay, amount_cents: '41.80' }, { ...pay, amount_cents: null }]) {
+    for (const language of ['en', 'el']) {
+      deepStrictEqual(notificationText({ type: 'booking_move_pay_difference', ...stored, data }, language), stored);
+    }
+  }
 });

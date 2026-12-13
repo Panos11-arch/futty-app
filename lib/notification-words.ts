@@ -74,6 +74,22 @@ export const FORMAT_VALUE: Record<string, string> = {
   venue_booking_cancelled: 'format', // N4c-1f
 };
 
+/** Spec 13 moving bookings (13 December): the values a type's words can't do
+ *  without. A row missing one (null too) shows its stored text, so a writer
+ *  that stores other value names never shows half a sentence. A name ending in
+ *  _cents must be integer cents. The same in supabase/functions/_shared/notification-text.ts. */
+export const REQUIRED_VALUES: Record<string, string[]> = {
+  booking_moved: ['game_padday', 'time', 'pitches'],
+  booking_move_pay_difference: ['amount_cents', 'pay_by_time'],
+};
+
+/** Whether data has every value its type's words need. */
+function hasRequiredValues(type: string, data: Record<string, unknown>): boolean {
+  return (REQUIRED_VALUES[type] ?? []).every((name) =>
+    name.endsWith('_cents') ? Number.isInteger(data[name]) : data[name] !== null && data[name] !== undefined,
+  );
+}
+
 /** The game formats with words, as gameFormatLabel has them. */
 const FORMAT_SIZES = new Set(['5', '6', '7', '9', '11']);
 const FORMAT = /^(\d+)(?:-a-side)?$/;
@@ -219,7 +235,7 @@ function built(n: Stored): NotificationText | null {
   const base = typeof data.variant === 'string' ? [n.type, data.variant] : [n.type];
   const title = pushKey(...base, 'title');
   const body = pushKey(...base, 'body');
-  if (!i18n.exists(title)) return null;
+  if (!i18n.exists(title) || !hasRequiredValues(n.type, data)) return null;
   const hasBody = i18n.exists(body) || i18n.exists(pushKey(...base, 'body_other'));
   const params: Record<string, unknown> = values(data, FORMAT_VALUE[n.type]);
   const countName = PLURAL_COUNT[n.type];
