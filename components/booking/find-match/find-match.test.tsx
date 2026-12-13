@@ -190,6 +190,46 @@ describe('MatchFilterSheet', () => {
   });
 });
 
+// Re-check (12 December, w02): Dates and times showed «Mo, Tu…» and, in
+// Greek, «Δε, Τρ…» without accents.
+describe('MatchFilterSheet: the calendar header (re-check)', () => {
+  const { neverCut, withTheme } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  afterEach(() => i18n.changeLanguage('en'));
+
+  async function toDays(appearance: 'light' | 'dark', textScale: number) {
+    const p = {
+      visible: true,
+      onClose: jest.fn(),
+      initial: { ...emptyFilters(), format: '5-a-side' },
+      today: TODAY,
+      windowDays: 7,
+      towns: ['Limassol'],
+      venues: [],
+      onApply: jest.fn(),
+    };
+    await render(withTheme(<MatchFilterSheet {...p} />, { appearance, textScale }));
+    await fireEvent.press(screen.getByTestId('find-match-filter-next-format'));
+    await fireEvent.press(screen.getByTestId('find-match-filter-next-places'));
+    return screen.getAllByTestId(/^find-match-weekday-/, { includeHiddenElements: true }).slice(0, 7);
+  }
+
+  it.each([
+    ['light', 1],
+    ['dark', 1],
+    ['light', 2],
+    ['dark', 2],
+  ] as const)('%s, %sx text: Greek Δευ…Κυρ, English Mon…Sun, never cut', async (appearance, textScale) => {
+    let heads = await toDays(appearance, textScale);
+    expect(heads.map((h) => h.props.children)).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
+    expect(heads[0].props.testID).toBe('find-match-weekday-Mo');
+    await i18n.changeLanguage('el');
+    heads = await toDays(appearance, textScale);
+    expect(heads.map((h) => h.props.children)).toEqual(['Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ', 'Κυρ']);
+    expect(heads.every(neverCut)).toBe(true);
+    expect(screen.queryByText(/…/, { includeHiddenElements: true })).toBeNull();
+  });
+});
+
 describe('MatchFilterSheet places (bug hunt 22)', () => {
   async function toPlaces(towns: string[], venues: { id: string; name: string; city: string }[]) {
     const p = {

@@ -8,6 +8,24 @@ describe('dayCell', () => {
     expect(dayCell('2026-11-26')).toEqual({ weekday: 'Thu', date: '26', label: 'Thu 26 Nov' });
     expect(dayCell('2026-12-01')).toEqual({ weekday: 'Tue', date: '1', label: 'Tue 1 Dec' });
   });
+
+  // Re-check (12 December, w01/w02): both day pickers show this short
+  // weekday whole; Greek keeps its accents.
+  const week = ['2024-01-01', '2024-01-02', '2024-01-03', '2024-01-04', '2024-01-05', '2024-01-06', '2024-01-07'];
+
+  it('English: Mon to Sun', () => {
+    expect(week.map((d) => dayCell(d).weekday)).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
+  });
+
+  it('Greek: Δευ to Κυρ, with their accents', async () => {
+    const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+    await i18n.changeLanguage('el');
+    try {
+      expect(week.map((d) => dayCell(d).weekday)).toEqual(['Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ', 'Κυρ']);
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
 });
 
 describe('bookTimes', () => {

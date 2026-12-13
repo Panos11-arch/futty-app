@@ -129,12 +129,12 @@ afterEach(async () => {
 });
 
 describe('every key a library builds from a list exists in both languages', () => {
-  it('skill levels, tiers, positions wanted, formats and the calendar letters', () => {
+  // The calendar's weekdays come from Intl since the re-check (12 December).
+  it('skill levels, tiers, positions wanted and formats', () => {
     const keys = [
       ...SKILL_LEVELS.map((level) => `bookSearch.skillLevels.${level}`),
       ...POSITIONS_NEEDED.map((position) => `push.codes.position.${position}`),
       ...['5', '6', '7', '9', '11'].map((size) => `ui.formats.${size}`),
-      ...['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((day) => `bookSearch.days.weekdays.${day}`),
     ];
     expect(keys.filter((key) => !(key in EN) || !(key in EL))).toEqual([]);
   });

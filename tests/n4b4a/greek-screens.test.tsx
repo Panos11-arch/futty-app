@@ -241,8 +241,8 @@ describe.each(CASES)('the Book sheets in Greek, %s, %s', (scheme, _label, slider
     await show(<ChooseDaysSheet visible onClose={jest.fn()} today={TODAY} windowDays={7} selected={[TODAY]} onApply={jest.fn()} />, scheme, slider, phoneScale);
     expectGreek('Διάλεξε ημέρες', 'Δες αποτελέσματα');
     // The week's letters are hidden from VoiceOver (each day reads its date).
-    expect(screen.getByTestId('book-weekday-Mo', { includeHiddenElements: true }).props.children).toBe('Δε');
-    expect(screen.getByTestId('book-weekday-Su', { includeHiddenElements: true }).props.children).toBe('Κυ');
+    expect(screen.getByTestId('book-weekday-Mo', { includeHiddenElements: true }).props.children).toBe('Δευ');
+    expect(screen.getByTestId('book-weekday-Su', { includeHiddenElements: true }).props.children).toBe('Κυρ');
     expect(englishLeft()).toEqual([]);
     await show(<TimeSheet visible onClose={jest.fn()} value={{ preset: 'specific', from: '18:00', to: '21:00' }} onApply={jest.fn()} />, scheme, slider, phoneScale);
     expectGreek('Τι ώρα;', 'Συγκεκριμένες ώρες', 'Πρωί', 'Απόγευμα', 'Βράδυ', 'Από', 'Έως');

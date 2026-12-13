@@ -442,8 +442,8 @@ const NOT_ON_SCREEN = new Set([
   'Advanced',
   'Elite',
   'Striker',
-  // N4b-4a: the day calendar's column ids (its testIDs); the letters shown
-  // are bookSearch.days.weekdays.
+  // N4b-4a: the day calendar's column ids (its testIDs); the weekdays shown
+  // come from Intl (re-check, 12 December).
   'Mo',
   'Tu',
   'We',

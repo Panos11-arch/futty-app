@@ -11,6 +11,7 @@ import { DISABLED_OPACITY, ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { radius, space } from '@/constants/futty-theme';
 import { slotChipLabel, type BookResult, type BookSlot } from '@/lib/booking-search';
+import { cityLabel } from '@/lib/find-match';
 import { formatEuros } from '@/lib/money/format';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
@@ -35,7 +36,8 @@ export function VenueResultCard({ result, severalDays, timesDisabled, onOpen, on
   const { t } = useTranslation();
   const { colors } = useTheme();
   const id = result.venue_id;
-  const place = [distance, result.area, result.town].filter(Boolean).join(' · ');
+  // The town in the language shown (re-check, r18); the server keeps its own name.
+  const place = [distance, result.area, result.town && cityLabel(result.town)].filter(Boolean).join(' · ');
   const price = result.from_player_cents === null ? null : t('bookSearch.fromPerPlayer', { price: formatEuros(result.from_player_cents) });
 
   return (

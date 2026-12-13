@@ -1,7 +1,8 @@
 // "Choose your days" (Playtomic 13): a month calendar; today through the
 // booking window can be picked, up to 3 days. The calendar alone
 // (DaysCalendar) is also Find a match's "Dates and times" step (S6).
-// R5a: each week is 7 circles, Mo to Su; a picked day is filled.
+// R5a: each week is 7 circles, Monday to Sunday; a picked day is filled.
+// Re-check (12 December): the header is the short weekday («Mon», «Δευ»).
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -12,9 +13,19 @@ import { calendarMonths, toggleDay } from '@/lib/booking-search';
 import { makeStyles } from '@/lib/theme';
 import { formatDate } from '@/lib/i18n/format';
 import { useTranslation } from '@/lib/i18n';
+import { dayCell } from '@/lib/venue-book';
 
-// Each column's id (its testID) and its letters, Monday first.
-const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] as const;
+// Each column's id (only its testID), Monday first, with a day of a week
+// that starts on a Monday (1 January 2024) to read its short weekday from.
+const WEEKDAYS = [
+  ['Mo', '2024-01-01'],
+  ['Tu', '2024-01-02'],
+  ['We', '2024-01-03'],
+  ['Th', '2024-01-04'],
+  ['Fr', '2024-01-05'],
+  ['Sa', '2024-01-06'],
+  ['Su', '2024-01-07'],
+] as const;
 
 export type ChooseDaysSheetProps = {
   visible: boolean;
@@ -78,7 +89,8 @@ export type DaysCalendarProps = {
 /** The month calendar, for any sheet. */
 export function DaysCalendar({ today, windowDays, selected, onToggle, testIDPrefix = 'book' }: DaysCalendarProps) {
   const styles = useStyles();
-  const { t } = useTranslation();
+  // The language, so the header reads again when it changes.
+  useTranslation();
   const months = useMemo(() => calendarMonths(today, windowDays), [today, windowDays]);
   return (
     <ScrollView style={styles.scroll}>
@@ -86,10 +98,10 @@ export function DaysCalendar({ today, windowDays, selected, onToggle, testIDPref
         <View key={month.key} style={styles.month}>
           <Text variant="headline">{month.title}</Text>
           <View style={styles.week} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            {WEEKDAYS.map((w) => (
+            {WEEKDAYS.map(([w, day]) => (
               <View key={w} style={styles.cell}>
                 <Text testID={`${testIDPrefix}-weekday-${w}`} variant="caption" tone="inkMuted">
-                  {t(`bookSearch.days.weekdays.${w}`)}
+                  {dayCell(day).weekday}
                 </Text>
               </View>
             ))}

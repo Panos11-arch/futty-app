@@ -8,7 +8,7 @@ import { ScrollView, View } from 'react-native';
 import { ChoiceCard } from '@/components/booking/checkout-choice';
 import { payLabel } from '@/components/booking/checkout-parts';
 import { TeamNameLink } from '@/components/match/name-links';
-import { FactPill, FactRow } from '@/components/booking/booking-pills';
+import { FactPill, FactRow, formatFact } from '@/components/booking/booking-pills';
 import { Banner, Button, EmptyState, SkeletonBlock, SkeletonText, StickyActionBar, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
@@ -16,7 +16,6 @@ import type { OppositionInvite } from '@/lib/booking-opposition';
 import { slotLabel, type LoadState } from '@/lib/booking-search';
 import { guaranteeLine, wayLine, type WayToPay } from '@/lib/booking-v2';
 import { t as translate, useTranslation } from '@/lib/i18n';
-import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { hoursWords, ruleText } from '@/lib/rules';
 import { formatEuros } from '@/lib/money/format';
 
@@ -91,14 +90,13 @@ function InviteReady({ invite, onPay, paying, error, accepted }: Omit<Opposition
           <Text variant="body" tone="inkMuted" tabular>
             {slotLabel(invite.booking_day, invite.start_time, invite.end_time)}
           </Text>
-          {/* R5a: one fact per grey pill. */}
+          {/* R5a: one fact per grey pill. Re-check N7: the pitch, then the
+              booking detail's format pill («5x5», «5x5 · 6x6» for 6 a side
+              on a 5-a-side pitch), each keyed by what it is, not its words. */}
           <View testID="opposition-invite-facts">
             <FactRow>
-              {[invite.pitch_label, gameFormatLabel(invite.format), t('booking.opposition.sideSize', { size: invite.side_players })]
-                .filter((f): f is string => Boolean(f))
-                .map((fact) => (
-                  <FactPill key={fact} label={fact} />
-                ))}
+              {invite.pitch_label ? <FactPill key="pitch" testID="opposition-fact-pitch" label={invite.pitch_label} /> : null}
+              <FactPill key="format" testID="opposition-fact-format" label={formatFact(invite.format, invite.side_players)} />
             </FactRow>
           </View>
           {/* S22 (b): side A's team opens its page; with no id it stays text. */}

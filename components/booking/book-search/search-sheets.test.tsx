@@ -58,11 +58,15 @@ describe('ChooseDaysSheet', () => {
     expect(props.onApply).toHaveBeenCalledWith(['2026-11-24', '2026-11-26', '2026-11-27']);
   });
 
-  // R5a: the day picker is 7 circles a week, Mo to Su; a picked day is filled.
-  it('R5a: the week reads Mo to Su; each day is a circle, filled when picked', async () => {
+  // R5a: the day picker is 7 circles a week, Monday first; a picked day is
+  // filled. Re-check (12 December, w02): the short weekday, «Mon» not «Mo».
+  it('R5a: the week reads Mon to Sun; each day is a circle, filled when picked', async () => {
     await renderDays();
     const heads = screen.getAllByTestId(/^book-weekday-/, { includeHiddenElements: true });
-    expect(heads.slice(0, 7).map((h) => h.props.children)).toEqual(['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']);
+    expect(heads.slice(0, 7).map((h) => h.props.children)).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
+    expect(heads.slice(0, 7).map((h) => h.props.testID)).toEqual(
+      ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((w) => `book-weekday-${w}`),
+    );
     const flat = (id: string) => Object.assign({}, ...[screen.getByTestId(id).props.style].flat(Infinity).filter(Boolean));
     const picked = flat('book-day-2026-11-24');
     expect(picked.width).toBe(picked.height);
@@ -77,6 +81,33 @@ describe('ChooseDaysSheet', () => {
     await fireEvent.press(screen.getByTestId('book-day-2026-11-24'));
     await fireEvent.press(screen.getByTestId('book-days-see-results'));
     expect(props.onApply).not.toHaveBeenCalled();
+  });
+});
+
+// Re-check (12 December, w02): the Greek header read «Δε Τρ Τε Πε Πα Σα Κυ»,
+// without accents. It reads the short weekdays, whole, at any text size.
+describe('ChooseDaysSheet in Greek (re-check)', () => {
+  const { neverCut, withTheme } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it.each([
+    ['light', 1],
+    ['dark', 1],
+    ['light', 2],
+    ['dark', 2],
+  ] as const)('%s, %sx text: Δευ Τρί Τετ Πέμ Παρ Σάβ Κυρ, never cut', async (appearance, textScale) => {
+    await i18n.changeLanguage('el');
+    const props = { visible: true, onClose: jest.fn(), today: '2026-11-24', windowDays: 7, selected: ['2026-11-24'], onApply: jest.fn() };
+    await render(withTheme(<ChooseDaysSheet {...props} />, { appearance, textScale }));
+    const heads = screen.getAllByTestId(/^book-weekday-/, { includeHiddenElements: true }).slice(0, 7);
+    expect(heads.map((h) => h.props.children)).toEqual(['Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ', 'Κυρ']);
+    expect(heads.every(neverCut)).toBe(true);
+    expect(screen.getAllByTestId('book-weekday-Mo', { includeHiddenElements: true })[0].props.children).toBe('Δευ');
+    expect(screen.queryByText(/…/, { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId('book-day-2026-11-24').props.accessibilityState).toMatchObject({ selected: true });
   });
 });
 
