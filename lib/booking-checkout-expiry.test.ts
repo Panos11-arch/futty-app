@@ -115,7 +115,7 @@ describe("the sheet's button (re-check N12)", () => {
     const s = sheet();
     await payShare('s1', card, s, { bookingId: 'b1' });
     // The app's money format puts a no-break space before €.
-    expect(s.init.mock.calls[0][0].primaryButtonLabel).toMatch(/^Πλήρωσε 64,50\s€$/u);
+    expect(s.init.mock.calls[0][0].primaryButtonLabel).toMatch(/^Πληρωμή 64,50\s€$/u);
     await i18n.changeLanguage('en');
     expect(sheetPayLabel(6450)).toEqual({ primaryButtonLabel: 'Pay €64.50' });
   });

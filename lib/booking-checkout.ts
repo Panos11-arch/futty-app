@@ -33,7 +33,7 @@ export type PayOptions = Required<SharePaymentOptions>;
 export type PayOutcome = { status: 'paid' } | { status: 'cancelled' } | { status: 'error'; message: string; expired?: true };
 
 /** Re-check N12: the sheet's button in the app's money format ("Pay
- *  €64.50" / «Πλήρωσε 64,50 €»), for the amount the server returned. Left to
+ *  €64.50" / «Πληρωμή 64,50 €»), for the amount the server returned. Left to
  *  Stripe when there's nothing to charge (saving a card). */
 export function sheetPayLabel(amountCents: number | null | undefined): { primaryButtonLabel?: string } {
   return Number.isInteger(amountCents) && (amountCents as number) > 0
