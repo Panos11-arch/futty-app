@@ -278,6 +278,8 @@ begin
     'account_restricted', 'account_warned', 'booking_cancelled', 'booking_cancelled_by_venue',
     -- P1d: a filled late-cancelled spot, a goodwill refund (money).
     'booking_goodwill_refund', 'booking_late_refund_filled',
+    -- Spec 13, moving bookings (13 December): a booking moved by the venue.
+    'booking_moved',
     'booking_pitch_moved', 'booking_spot_lapsed', 'booking_spot_released', 'booking_switched', 'cancellation_fee_failed',
     'cash_unpaid_prompt', 'content_hidden', 'content_removed',
     -- C1: bought credit refunded, on hold, released or removed.
