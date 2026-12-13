@@ -7,8 +7,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import { ListRow } from '@/components/ui';
 import { useTranslation } from '@/lib/i18n';
-import { tCount } from '@/lib/i18n/format';
-import { fetchVenueCancellationTerms } from '@/lib/venue-cancellation';
+import { cutoffRowSubtitle, fetchVenueCancellationTerms } from '@/lib/venue-cancellation';
 
 export function CancellationPolicyRow({ venueId, onOpen }: { venueId: string; onOpen: () => void }) {
   const { t } = useTranslation();
@@ -27,7 +26,7 @@ export function CancellationPolicyRow({ venueId, onOpen }: { venueId: string; on
       variant="pill"
       testID="cancellation-policy-row"
       title={t('cancel.venue.row')}
-      subtitle={hours !== null ? t('cancel.venue.rowSubtitle', { hours: tCount('cancel.hours', hours) }) : undefined}
+      subtitle={hours !== null ? cutoffRowSubtitle(hours) : undefined}
       leading={{ icon: 'clock.fill' }}
       chevron
       onPress={onOpen}
