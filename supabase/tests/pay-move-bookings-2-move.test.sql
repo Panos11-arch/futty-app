@@ -176,9 +176,12 @@ begin
   assert tests.notified(v.owner, 'booking_moved') = 0, 'not the staff who moved it';
   n := tests.last_notification(v_payer.profile_id, 'booking_moved');
   assert n.data @> jsonb_build_object('bookingId', v_booking.id, 'words', 'values', 'time', '19:00', 'pitches', 'Pitch 2',
-                                      'game_fullday', to_char(v_sunday, 'YYYY-MM-DD'), 'was_time', '18:00',
-                                      'was_fullday', to_char(v_sunday, 'YYYY-MM-DD')),
+                                      'game_padday', to_char(v_sunday, 'YYYY-MM-DD'), 'was_time', '18:00',
+                                      'was_padday', to_char(v_sunday, 'YYYY-MM-DD')),
     format('the values the words are built from, got %s', n.data);
+  assert not (n.data ? 'game_fullday') and not (n.data ? 'was_fullday'), 'only the Dy DD Mon date keys';
+  assert n.body = format('Your booking was moved: %s, 19:00, Pitch 2', to_char(v_sunday, 'Dy DD Mon')),
+    format('the stored English pads the day like the words, got %s', n.body);
 
   -- The player's screen: moved by the venue (was 18:00), and he may cancel for a full refund.
   perform tests.act_as(v_payer.profile_id);
