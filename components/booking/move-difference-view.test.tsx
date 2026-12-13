@@ -39,7 +39,7 @@ describe('MoveDifferenceView', () => {
     await render(<MoveDifferenceView {...props({ onPay })} />);
     expect(screen.getByText('Pay the difference')).toBeTruthy();
     expect(screen.getByText('Pay by 16:05 · 15:00 left')).toBeTruthy();
-    expect(screen.getByText('Your booking changes to its new format once this is paid.')).toBeTruthy();
+    expect(screen.getByText('Your booking changes format once this is paid.')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Pay €41.80' }));
     expect(onPay).toHaveBeenCalledTimes(1);
   });
@@ -50,7 +50,7 @@ describe('MoveDifferenceView', () => {
     expect(screen.queryByRole('button', { name: /Pay €/ })).toBeNull();
     await screen.unmount();
     await render(<MoveDifferenceView {...props({ difference: { ...props().difference, status: 'expired', expired: true } })} />);
-    expect(screen.getByText("The difference wasn't paid in time, so your booking stays as it was.")).toBeTruthy();
+    expect(screen.getByText("Not paid in time, so your booking hasn't changed.")).toBeTruthy();
   });
 
   it('the card is being charged: the deadline, the charging line, no Pay', async () => {

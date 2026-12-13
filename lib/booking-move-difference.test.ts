@@ -43,11 +43,11 @@ describe('canPayDifference', () => {
 
 describe('lines', () => {
   it('in English and Greek', async () => {
-    expect(differenceLine()).toBe('Your booking changes to its new format once this is paid.');
+    expect(differenceLine()).toBe('Your booking changes format once this is paid.');
     expect(chargingLine()).toBe('Your card is being charged. Check again in a minute.');
-    expect(differenceExpiredLine()).toBe("The difference wasn't paid in time, so your booking stays as it was.");
+    expect(differenceExpiredLine()).toBe("Not paid in time, so your booking hasn't changed.");
     await i18n.changeLanguage('el');
-    expect(differenceExpiredLine()).toBe('Η διαφορά δεν πληρώθηκε εγκαίρως, οπότε η κράτηση μένει όπως ήταν.');
+    expect(differenceExpiredLine()).toBe('Δεν πληρώθηκε εγκαίρως, οπότε η κράτηση δεν άλλαξε.');
   });
 });
 
@@ -75,7 +75,7 @@ describe('payMoveDifference', () => {
   it("F: its time ran out: the expiry line, marked expired; paid already: paid; the server's other refusals", async () => {
     invoke.mockResolvedValue({ data: null, error: refusal('payment_expired') });
     await expect(payMoveDifference('b1', sheet())).resolves.toEqual({
-      status: 'error', message: "The difference wasn't paid in time, so your booking stays as it was.", code: 'payment_expired', expired: true,
+      status: 'error', message: "Not paid in time, so your booking hasn't changed.", code: 'payment_expired', expired: true,
     });
     invoke.mockResolvedValue({ data: null, error: refusal('already_paid') });
     await expect(payMoveDifference('b1', sheet())).resolves.toEqual({ status: 'paid', code: 'already_paid' });

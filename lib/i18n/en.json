@@ -421,9 +421,9 @@
     "sheetPay": "Pay {amount}",
     "moveDifference": {
       "title": "Pay the difference",
-      "body": "Your booking changes to its new format once this is paid.",
+      "body": "Your booking changes format once this is paid.",
       "charging": "Your card is being charged. Check again in a minute.",
-      "expired": "The difference wasn't paid in time, so your booking stays as it was.",
+      "expired": "Not paid in time, so your booking hasn't changed.",
       "nothingToPay": "There's nothing to pay for this booking."
     }
   },
