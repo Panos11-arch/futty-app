@@ -29,6 +29,7 @@ import { makeStyles } from '@/lib/theme';
 import type { VenuePageState } from '@/lib/use-venue-page';
 import { continueLine } from '@/lib/venue-book';
 import { phoneUrl, websiteUrl, type VenuePageData, type VenueTab } from '@/lib/venue-page';
+import { cityLabel } from '@/lib/find-match';
 import { formatDecimal, tCount } from '@/lib/i18n/format';
 import { useTranslation } from '@/lib/i18n';
 import { formatLabel } from '@/lib/venue-today';
@@ -57,10 +58,10 @@ const TABS: { value: VenueTab; labelKey: string; testID: string }[] = [
   { value: 'facilities', labelKey: 'venuePage.tabs.facilities', testID: 'venue-tab-facilities' },
 ];
 
-/** The hero's facts: the city, then each format the venue's pitches offer, once. */
+/** The hero's facts: the city (in the language shown), then each format the venue's pitches offer, once. */
 export function venueFacts(data: Pick<VenuePageData, 'venue' | 'pitches'>): string[] {
   const formats = [...new Set(data.pitches.flatMap((p) => p.formats))];
-  return [data.venue.city, ...formats.map(formatLabel)].filter((f): f is string => Boolean(f));
+  return [data.venue.city && cityLabel(data.venue.city), ...formats.map(formatLabel)].filter((f): f is string => Boolean(f));
 }
 
 /** N3: the venue's rating as two facts, from the server once it has enough. */

@@ -106,8 +106,8 @@ const NOT_WORDS = new Set([
   'venues| x | x',
   // N4b-4a: the stored values of a post's skill level and position wanted
   // (shown through bookSearch.skillLevels and push.codes.position), and the
-  // day calendar's column ids (its testIDs; the letters shown are
-  // bookSearch.days.weekdays).
+  // day calendar's column ids (its testIDs; the weekdays shown come from
+  // Intl, re-check 12 December).
   'Beginner',
   'Casual',
   'Intermediate',

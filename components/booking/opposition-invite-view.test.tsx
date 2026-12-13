@@ -54,7 +54,9 @@ describe('OppositionInviteView (B3: side B accepts)', () => {
     expect(screen.getByText('Thu 26 Nov · 20:00–21:00')).toBeTruthy();
     // R5a: one fact per grey pill.
     const facts = within(screen.getByTestId('opposition-invite-facts'));
-    for (const fact of ['Pitch 2', '5-a-side', '5 v 5']) expect(facts.getByText(fact)).toBeTruthy();
+    // Re-check N7: the format once; «5 v 5» only when it differs from it.
+    for (const fact of ['Pitch 2', '5-a-side']) expect(facts.getByText(fact)).toBeTruthy();
+    expect(facts.queryByText('5 v 5')).toBeNull();
     expect(screen.getByText("Your team's half: €20.00")).toBeTruthy();
     expect(screen.queryByTestId('opposition-side-a-team')).toBeNull();
   });
@@ -127,6 +129,59 @@ describe('OppositionInviteView (B3: side B accepts)', () => {
 
 // B1d (spec 13 "Losers pay"): side B sees Losers pay and its hold before
 // accepting; the button reads "Accept Losers pay" and there's no other.
+// Re-check (12 December, N7, c02): the Greek offer screen showed
+// «5×5 · 5×5» (the format and the side size read the same) and React warned
+// of two children keyed «5x5». The facts are the pitch, then the format pill
+// the booking detail uses, each keyed by what it is.
+describe('OppositionInviteView: the facts (re-check N7)', () => {
+  const { withTheme } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+  let error: jest.SpyInstance;
+  beforeEach(() => {
+    error = jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(async () => {
+    error.mockRestore();
+    await i18n.changeLanguage('en');
+  });
+  const pills = () => screen.getAllByTestId(/^opposition-fact-/);
+  const duplicateKey = () => error.mock.calls.some((call: unknown[]) => call.some((part) => String(part).includes('same key')));
+
+  it.each([
+    ['light', 1],
+    ['dark', 1],
+    ['light', 2],
+    ['dark', 2],
+  ] as const)('%s, %sx text: Greek, one «5x5» pill after the pitch; no duplicate key', async (appearance, textScale) => {
+    await i18n.changeLanguage('el');
+    await render(withTheme(<OppositionInviteView {...props()} />, { appearance, textScale }));
+    expect(pills().map((p) => p.props.accessibilityLabel)).toEqual(['Pitch 2', '5x5']);
+    const facts = within(screen.getByTestId('opposition-invite-facts'));
+    expect(facts.getAllByText('5x5')).toHaveLength(1);
+    expect(screen.queryByText(/…/)).toBeNull();
+    expect(duplicateKey()).toBe(false);
+  });
+
+  it('English: the pitch and «5-a-side» only', async () => {
+    await render(<OppositionInviteView {...props()} />);
+    expect(pills().map((p) => p.props.accessibilityLabel)).toEqual(['Pitch 2', '5-a-side']);
+    expect(duplicateKey()).toBe(false);
+  });
+
+  it('6 a side on a 5-a-side pitch: «5x5 · 6x6» in Greek, «5-a-side · 6 v 6» in English', async () => {
+    await render(<OppositionInviteView {...props(invite({ side_players: 6 }))} />);
+    expect(pills().map((p) => p.props.accessibilityLabel)).toEqual(['Pitch 2', '5-a-side · 6 v 6']);
+    await i18n.changeLanguage('el');
+    await render(<OppositionInviteView {...props(invite({ side_players: 6 }))} />);
+    expect(pills().map((p) => p.props.accessibilityLabel)).toEqual(['Pitch 2', '5x5 · 6x6']);
+  });
+
+  it('no pitch label: the format pill alone', async () => {
+    await render(<OppositionInviteView {...props(invite({ pitch_label: null }))} />);
+    expect(pills().map((p) => p.props.accessibilityLabel)).toEqual(['5-a-side']);
+  });
+});
+
 describe('OppositionInviteView: Losers pay', () => {
   const losers = () =>
     invite({ losers_pay: true, losers_pay_all_cents: 4550, losers_each_pays_cents: 960, losers_spot_cents: 960 });

@@ -48,6 +48,7 @@ import {
   type SearchOptions,
 } from '@/lib/booking-search';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { cityLabel } from '@/lib/find-match';
 import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { useTranslation } from '@/lib/i18n';
 import type { ComingSoonVenue } from '@/lib/use-venues';
@@ -233,7 +234,8 @@ function BookSearchReady({
 
   const close = () => setOpen(null);
   const where = nearMe ? t('bookSearch.aroundMe') : placeLabel(query.place);
-  const placeLine = (r: BookResult) => [distances[r.venue_id], r.area, r.town].filter(Boolean).join(' · ');
+  // The town in the language shown (re-check, r18); the server keeps its own name.
+  const placeLine = (r: BookResult) => [distances[r.venue_id], r.area, r.town && cityLabel(r.town)].filter(Boolean).join(' · ');
 
   async function toggleFavourite(venueId: string, on: boolean) {
     setFavouriteError(null);

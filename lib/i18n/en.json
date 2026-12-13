@@ -6524,16 +6524,7 @@
       "next": "Next"
     },
     "days": {
-      "title": "Choose your days",
-      "weekdays": {
-        "Mo": "Mo",
-        "Tu": "Tu",
-        "We": "We",
-        "Th": "Th",
-        "Fr": "Fr",
-        "Sa": "Sa",
-        "Su": "Su"
-      }
+      "title": "Choose your days"
     },
     "time": {
       "title": "At what time?",
@@ -7024,7 +7015,6 @@
       "holdTaken": "Your {amount} hold is taken as the whole pitch's payment. Nothing more to pay.",
       "holdPays": "Your hold pays for the whole pitch. Nothing more to pay.",
       "noPlayer": "No player called {name}.",
-      "sideSize": "{size} v {size}",
       "against": "Against {team}",
       "teamHalf": "Your team's half: {amount}",
       "found": "Opposition found. Another captain accepted first.",

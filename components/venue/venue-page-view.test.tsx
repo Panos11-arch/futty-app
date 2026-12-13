@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 
 import { loadWithFile } from '@/components/ui/test-utils';
-import { VenuePageView, type VenuePageViewProps } from '@/components/venue/venue-page-view';
+import { VenuePageView, venueFacts, type VenuePageViewProps } from '@/components/venue/venue-page-view';
 import type { BookSelection } from '@/lib/venue-book';
 import type { VenueHighlights } from '@/lib/venue-highlights';
 import type { VenuePageState } from '@/lib/use-venue-page';
@@ -359,8 +359,8 @@ describe('VenuePageView: Book', () => {
 
     // Today and the next 6 days (a standard account's window, from the server).
     expect(screen.getAllByTestId(/^venue-day-/)).toHaveLength(7);
-    // R5b: Mo to Su over the date's circle; the day is read in full.
-    expect(within(screen.getByTestId('venue-day-2026-11-26')).getByText('Th')).toBeTruthy();
+    // R5b: the short weekday over the date's circle; the day is read in full.
+    expect(within(screen.getByTestId('venue-day-2026-11-26')).getByText('Thu')).toBeTruthy();
     expect(screen.getByTestId('venue-day-2026-11-26').props.accessibilityLabel).toBe('Thu 26 Nov');
     expect(within(screen.getByTestId('venue-day-2026-11-26')).getByText('26')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('venue-day-2026-11-28'));
@@ -776,5 +776,54 @@ describe('VenuePageView: Futty Night feature colours (9D)', () => {
       expect(flatStyle(circle).backgroundColor).toBe(palette.featureEventsSoft);
       expect(within(circle).getByTestId('icon-soccerball', hidden)).toBeTruthy();
     });
+  });
+});
+
+// Re-check (12 December): w01, the Book tab's days showed two letters
+// («Σά», «Πέ»); b04, the hero said «Nicosia» on a Greek phone.
+describe('VenuePageView: re-check, weekdays and the city in Greek', () => {
+  const { flatStyle, neverCut, withTheme } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  const { lightPalette, darkPalette } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+  const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it.each([
+    ['light', 1, lightPalette],
+    ['dark', 1, darkPalette],
+    ['light', 2, lightPalette],
+    ['dark', 2, darkPalette],
+  ] as const)('%s, %sx text: Greek days read Πέμ, Σάβ, whole and never cut', async (appearance, textScale, palette) => {
+    await i18n.changeLanguage('el');
+    await render(withTheme(<VenuePageView {...props(ready(full), { tab: 'book' })} />, { appearance, textScale }));
+    // 2026-11-26 is a Thursday, 2026-11-28 a Saturday.
+    const thursday = within(screen.getByTestId('venue-day-2026-11-26')).getByText('Πέμ');
+    expect(neverCut(thursday)).toBe(true);
+    expect(within(screen.getByTestId('venue-day-2026-11-28')).getByText('Σάβ')).toBeTruthy();
+    expect(screen.queryByText('Σά')).toBeNull();
+    expect(screen.queryByText('Πέ')).toBeNull();
+    expect(screen.queryByText(/…/)).toBeNull();
+    expect(screen.getByTestId('venue-day-2026-11-26').props.accessibilityState).toMatchObject({ selected: true });
+    expect(flatStyle(screen.getByTestId('venue-daycircle-2026-11-26')).backgroundColor).toBe(palette.selectedFill);
+  });
+
+  it('English days read Thu, Sat', async () => {
+    await render(<VenuePageView {...props(ready(full), { tab: 'book' })} />);
+    expect(within(screen.getByTestId('venue-day-2026-11-28')).getByText('Sat')).toBeTruthy();
+    expect(screen.queryByText('Sa')).toBeNull();
+  });
+
+  it("the hero's city in the language shown; a city the app has no words for stays as sent", async () => {
+    const nicosia = { ...full, venue: { ...full.venue, city: 'Nicosia' } };
+    expect(venueFacts(nicosia)[0]).toBe('Nicosia');
+    expect(venueFacts(full)[0]).toBe('Nicosia (Strovolos)');
+    await i18n.changeLanguage('el');
+    expect(venueFacts(nicosia)[0]).toBe('Λευκωσία');
+    expect(venueFacts(full)[0]).toBe('Nicosia (Strovolos)');
+    await render(<VenuePageView {...props(ready(nicosia))} />);
+    expect(within(screen.getByTestId('venue-hero-facts')).getByText('Λευκωσία')).toBeTruthy();
+    expect(screen.queryByText('Nicosia')).toBeNull();
   });
 });

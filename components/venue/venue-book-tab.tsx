@@ -4,7 +4,7 @@
 // Booking v2's pitch list for the chosen time with the server's prices. The
 // page's sticky bar opens the payment sheet. Every free time, pitch and price
 // comes from the server; this view only shows them. R5b (Futty Redesign 2):
-// the days as circles under their two-letter weekday, the chosen one filled;
+// the days as circles under their short weekday, the chosen one filled;
 // the times as pills, a taken one greyed, struck through and not tappable.
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -154,7 +154,7 @@ export function VenueBookTab({ book, allowsSixOnFive }: { book: VenueBookProps; 
                 onPress={() => set({ day, start: null })}
                 style={styles.day}>
                 <Text variant="caption" tone="inkMuted">
-                  {cell.weekday.slice(0, 2)}
+                  {cell.weekday}
                 </Text>
                 <View testID={`venue-daycircle-${day}`} style={[styles.dayCircle, selected && styles.daySelected]}>
                   <Text variant="headline" tabular style={selected ? styles.onSelected : undefined}>

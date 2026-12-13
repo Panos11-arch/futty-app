@@ -147,6 +147,25 @@ describe('View map', () => {
     expect(p.onOpenVenue).toHaveBeenCalledWith('v1');
   });
 
+  // Re-check (12 December, r18): the town in the language shown; the venue
+  // opened is still the server's result.
+  it('Greek: the mini card reads «Kamares · Λευκωσία»', async () => {
+    const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+    await i18n.changeLanguage('el');
+    try {
+      const p = props({ view: 'map', results: { status: 'ready', data: [{ ...kamares, town: 'Nicosia' }, nuevo] } });
+      await render(<BookSearchView {...p} />);
+      await fireEvent.press(screen.getByTestId('book-map-pin-v1'));
+      const card = screen.getByTestId('book-map-card');
+      expect(within(card).getByText('Kamares · Λευκωσία')).toBeTruthy();
+      expect(within(card).queryByText(/Nicosia/)).toBeNull();
+      await fireEvent.press(within(card).getByTestId('book-map-card-open'));
+      expect(p.onOpenVenue).toHaveBeenCalledWith('v1');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+
   it('another pin swaps the card; a venue with no price shows none', async () => {
     await render(<BookSearchView {...props({ view: 'map' })} />);
     await fireEvent.press(screen.getByTestId('book-map-pin-v1'));

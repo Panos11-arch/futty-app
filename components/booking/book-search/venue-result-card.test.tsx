@@ -120,3 +120,33 @@ describe('VenueResultCard', () => {
     expect(props.onOpen).toHaveBeenCalled();
   });
 });
+
+// Re-check (12 December, r18): the place line said «Nicosia» on a Greek
+// phone. The town shows in the language shown; the result itself (what goes
+// back to the server) keeps the server's name.
+describe('VenueResultCard: the town in Greek (re-check)', () => {
+  const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+  const nicosia: BookResult = { ...result, town: 'Nicosia', area: 'Strovolos' };
+
+  it('Greek «Strovolos · Λευκωσία»; English unchanged; a time sends the server its own town', async () => {
+    await renderCard({ result: nicosia });
+    expect(screen.getByText('Strovolos · Nicosia')).toBeTruthy();
+    await i18n.changeLanguage('el');
+    const props = await renderCard({ result: nicosia });
+    expect(screen.getByText('Strovolos · Λευκωσία')).toBeTruthy();
+    expect(screen.queryByText(/Nicosia/)).toBeNull();
+    expect(screen.getByTestId('free-venue-v1-info').props.accessibilityLabel).toContain('Strovolos · Λευκωσία');
+    await fireEvent.press(screen.getByRole('button', { name: '18:00' }));
+    expect(props.onTime).toHaveBeenCalledWith(nicosia.slots[0]);
+    expect(nicosia.town).toBe('Nicosia');
+  });
+
+  it('a town the app has no words for stays as sent', async () => {
+    await i18n.changeLanguage('el');
+    await renderCard({ result: { ...result, town: 'Paralimni', area: null } });
+    expect(screen.getByText('Paralimni')).toBeTruthy();
+  });
+});
