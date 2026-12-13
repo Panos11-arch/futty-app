@@ -72,6 +72,11 @@
 //      send, or a trigger made due) is sent to the card, keyed by the order,
 //      and recorded; an order not paid within 30 minutes expires, its
 //      payment cancelled at Stripe first.
+//  15. Spec 13 moving bookings (_shared/move-format.ts): a move to a bigger
+//      format charges its difference off-session on the booker's card (the
+//      webhook moves the booking), and one unpaid by its deadline expires,
+//      its payment cancelled at Stripe first; a move to a smaller format
+//      refunds the pitch price difference.
 // Which ones are due is decided in the database, in Cyprus time. One item
 // failing never stops the others.
 import type Stripe from 'npm:stripe@^22';
@@ -83,6 +88,7 @@ import { expireCreditPurchases } from '../_shared/credit-purchases.ts';
 import { runTournamentEntryJobs } from '../_shared/tournament-entry.ts';
 import { expireVenueOrders, runOrderRefunds } from '../_shared/venue-orders.ts';
 import { runGipedoJobs } from '../_shared/gipedo.ts';
+import { expireMoveFormatCharges, runMoveFormatCharges, runMoveFormatRefunds } from '../_shared/move-format.ts';
 import {
   captureRouletaShare,
   type DueRouletaCapture,
@@ -128,6 +134,8 @@ export async function runPaymentJobs(deps: Deps) {
     rouletaWarned: 0, rouletaDeadlines: 0, rouletaHeld: 0, rouletaHoldFailed: 0, rouletaHoldRetry: 0,
     rouletaCaptured: 0, rouletaCaptureFailed: 0,
     orderRefunds: 0, orderRefundsFailed: 0, ordersExpired: 0, ordersExpiryFailed: 0,
+    moveFormatSent: 0, moveFormatBooker: 0, moveFormatRetry: 0, moveFormatExpired: 0, moveFormatExpiryFailed: 0,
+    moveFormatRefunded: 0, moveFormatRefundFailed: 0,
   };
 
   for (const share of await rpc<DueShare[]>(deps.db, 'shares_due_for_capture')) {
@@ -331,6 +339,30 @@ export async function runPaymentJobs(deps: Deps) {
     summary.ordersExpiryFailed = orders.failed;
   } catch (err) {
     console.error('run-payment-jobs: expiring orders failed:', err);
+  }
+  // Spec 13 moving bookings: expiries first, so a deadline that passed is
+  // never charged again.
+  try {
+    const expired = await expireMoveFormatCharges(deps);
+    summary.moveFormatExpired = expired.expired;
+    summary.moveFormatExpiryFailed = expired.failed;
+  } catch (err) {
+    console.error('run-payment-jobs: expiring format changes failed:', err);
+  }
+  try {
+    const charges = await runMoveFormatCharges(deps);
+    summary.moveFormatSent = charges.sent;
+    summary.moveFormatBooker = charges.booker;
+    summary.moveFormatRetry = charges.retry;
+  } catch (err) {
+    console.error('run-payment-jobs: format change charges failed:', err);
+  }
+  try {
+    const refunds = await runMoveFormatRefunds(deps);
+    summary.moveFormatRefunded = refunds.refunded;
+    summary.moveFormatRefundFailed = refunds.failed;
+  } catch (err) {
+    console.error('run-payment-jobs: format change refunds failed:', err);
   }
 
   return summary;

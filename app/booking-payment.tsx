@@ -3,6 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { CheckoutView } from '@/components/booking/checkout-view';
+import { MoveDifferenceView } from '@/components/booking/move-difference-view';
 import { PayShareView } from '@/components/booking/pay-share-view';
 import { WeatherStrip } from '@/components/venue/weather-strip';
 import { payShare, type PaymentSheet, type PayOptions } from '@/lib/booking-checkout';
@@ -14,6 +15,7 @@ import { useRules } from '@/lib/use-rules';
 import { useSlotCheckout } from '@/lib/use-slot-checkout';
 import { useGameWeather } from '@/lib/use-weather';
 import { fetchSharePayment, type SharePaymentState } from '@/lib/booking-pay-window';
+import { payMoveDifference } from '@/lib/booking-move-difference';
 import { haptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
 
@@ -155,6 +157,39 @@ function PayMyShare({ bookingId, sheet }: { bookingId: string; sheet: PaymentShe
       setError(outcome.expired ? null : outcome.message);
       data.reload();
     } else data.refresh();
+  }
+
+  // Spec 13 moving bookings: the booker pays the difference for a move to a
+  // bigger format (3-D Secure, or the card said no), before its deadline.
+  // The booking moves when the webhook says it's paid.
+  async function payDifference() {
+    setPaying(true);
+    setError(null);
+    const outcome = await payMoveDifference(bookingId, sheet);
+    setPaying(false);
+    if (outcome.status === 'paid') paid(bookingId);
+    else if (outcome.status === 'error') {
+      failed();
+      setError(outcome.expired ? null : outcome.message);
+      data.reload();
+    }
+  }
+
+  const difference = isBooker ? (payment?.move_difference ?? null) : null;
+  if (difference && loaded && payment?.status !== 'pending') {
+    return (
+      <>
+        <Stack.Screen options={{ title: t('payWindow.moveDifference.title') }} />
+        <MoveDifferenceView
+          difference={difference}
+          venueName={loaded.detail.venue.name}
+          booking={loaded.detail.booking}
+          onPay={payDifference}
+          paying={paying}
+          error={error}
+        />
+      </>
+    );
   }
 
   return (

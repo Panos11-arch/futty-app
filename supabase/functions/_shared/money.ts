@@ -80,6 +80,16 @@ export const idempotencyKeys = {
   /** P1a: the card part a cancellation gives back (all of it, or what's
    *  above the fee in window 2), one refund per cancellation line. */
   cancelRefund: (lineId: string) => `cancel-refund-${lineId}`,
+  /** Moving a booking to a bigger format (spec 13, moving bookings, section
+   *  4): the difference, off-session on the booker's card, one charge per
+   *  booking and move; a retry after no answer is the same request. */
+  moveFormatCharge: (bookingId: string, moveId: string) => `move-format-charge-${bookingId}-${moveId}`,
+  /** The same difference paid by the booker in the app (3-D Secure, or the
+   *  card said no): one payment per booking and move. */
+  moveFormatAppCharge: (bookingId: string, moveId: string) => `move-format-charge-${bookingId}-${moveId}-app`,
+  /** Moving a booking to a smaller format: the pitch price difference back
+   *  to the booker's card, one refund per booking and move. */
+  moveFormatRefund: (bookingId: string, moveId: string) => `move-format-refund-${bookingId}-${moveId}`,
   /** P1a: the difference a 5 v 5 -> 6 v 6 switch gives back to a card, one
    *  refund per share. */
   switchRefund: (shareId: string) => `switch-refund-${shareId}`,

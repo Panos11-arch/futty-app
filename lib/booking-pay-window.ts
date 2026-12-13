@@ -9,6 +9,7 @@ import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { t } from '@/lib/i18n';
 import { formatDate, tCount } from '@/lib/i18n/format';
 import { minutesWords, ruleText } from '@/lib/rules';
+import type { MoveDifferenceState } from '@/lib/booking-move-difference';
 import { supabase } from '@/lib/supabase';
 
 /** What my_share_payment returns: the caller's own share in a booking. */
@@ -19,6 +20,9 @@ export type SharePaymentState = {
   pay_by: string | null;
   /** Cancelled because its payment window ran out unpaid. */
   expired: boolean;
+  /** Spec 13 moving bookings: the booker's difference for a move to a
+   *  bigger format, while it waits or once it expired; null otherwise. */
+  move_difference?: MoveDifferenceState | null;
 };
 
 /** The caller's share as the server sees it now, or null (no share, or the

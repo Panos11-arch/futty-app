@@ -418,7 +418,14 @@
     "toFinish_one": "You have {count} payment to finish",
     "toFinish_other": "You have {count} payments to finish",
     "unpaidTitle": "Waiting for payment",
-    "sheetPay": "Pay {amount}"
+    "sheetPay": "Pay {amount}",
+    "moveDifference": {
+      "title": "Pay the difference",
+      "body": "Your booking changes to its new format once this is paid.",
+      "charging": "Your card is being charged. Check again in a minute.",
+      "expired": "The difference wasn't paid in time, so your booking stays as it was.",
+      "nothingToPay": "There's nothing to pay for this booking."
+    }
   },
   "stripeErrors": {
     "declined": "Your card was declined. Try another card.",
