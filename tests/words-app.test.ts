@@ -316,6 +316,13 @@ const KEPT: Record<string, string> = {
   // reads "x." with no space.
   'Cancel in the next x and you get your money back, minus x.': 'spec 13, cancellation (7 December policy)',
   'Free to cancel for x after paying, if it\'s more than x before kickoff.': 'spec 13, cancellation',
+  // Spec 13, "Moving bookings, refunds until kickoff and phone numbers" §2 (13 December): the same lines for "until kickoff".
+  'After that, x per person is kept until kickoff and the rest goes back to your card. Credit you paid with goes back to your credit.':
+    'spec 13, refunds until kickoff',
+  'Cancel for a full refund until x after paying or until kickoff, whichever comes first.': 'spec 13, refunds until kickoff',
+  'After that, until kickoff, x is kept for each player paid for and the rest goes back to your card (credit you paid with goes back to your credit). Paying the pitch in cash, at most x is kept and the venue hands back the rest.':
+    'spec 13, refunds until kickoff',
+  'Free to cancel for x after paying, then x per person until kickoff.': 'spec 13, refunds until kickoff',
   // Booking detail: cancelling, refunds, credit and unpaid charges.
   'Cancel in the next x and you get credit at x, minus x for each player.': 'spec 13, cancellation',
   'Cancel in the next x and your credit at x comes back, minus up to x.': 'spec 13, cancellation',
