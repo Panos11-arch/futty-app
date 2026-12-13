@@ -387,7 +387,7 @@ The trade-off: the venue's protection is now the debt block, not money already h
 
 **Replaces, for bookings made once it ships,** the fixed 6-hour cutoff, the €1 kept per player and every credit refund in "Cancellations and refunds" below. Bookings made before it keep the rules they were made with. Mockups: the "Futty new features" design canvas, row 1.
 
-- **Each venue picks when refunds stop:** 6, 12 or 24 hours before kickoff, in its dashboard. **Default 12 hours.** A change applies only to bookings made after it: each booking keeps the cutoff it was made with.
+- **Each venue picks when refunds stop:** 6, 12 or 24 hours before kickoff, in its dashboard (13 December: or until kickoff, see "Moving bookings, refunds until kickoff and phone numbers", section 2). **Default 12 hours.** A change applies only to bookings made after it: each booking keeps the cutoff it was made with.
 - **It applies to every booking at the venue:** private bookings, public matches, La Rouleta quick tournaments and Losers pay. Tournament entry (S10B) keeps its own rules.
 - **Only the refund timings follow the booking's cutoff (Panos, 7 December, P1a):** the refund windows; the non-refundable notice and immediate capture (and the end of the free hour); and side or Losers pay pull-out, early or late. Everything else stays on app_rules' 6 hours: the no-opponent "Pay the whole pitch and play / Cancel free" deadline and its reminder (half pitch and Losers pay), switching 5 v 5 ↔ 6 v 6, and the short-game notice. Those aren't refunds, and a 24-hour cutoff would close the no-opponent choice the moment it opens.
 - **A booking keeps the cancellation rules that applied when it was made** (its own cutoff, fee and policy, stamped when it is booked). Bookings made before this policy keep 6 hours, €1 and credit. The Terms say this sentence, with no date.
@@ -428,6 +428,73 @@ Pitch €60.00, 5 v 5, €0.45 fee, venue cutoff 12 hours. Every booking still b
 | 14 | Cash not ticked (only the €0.45 card fee), window 2 / free hour | €0.45 kept, nothing back, no venue payable / €0.45 back to the card. |
 | 15 | Losers pay player, window 2 | €0.50 taken from his hold (all Futty's), the rest of the hold released, no credit. |
 | 16 | A booking made before the policy | Unchanged: 6 hours, €1 kept, the rest as credit, the venue's cancel with the 48-hour choice. |
+
+## Moving bookings, refunds until kickoff and phone numbers (decided by Panos, 13 December)
+
+After a venue owner asked for more control over his customers. Where this section disagrees with an earlier part of spec 13, it wins for bookings made, or moved, after it ships. Google Doc copy: "Futty spec 13 addendum – Moving bookings, refunds until kickoff, phone numbers (13 Dec 2026)" (Futty App → 02 Product & Specs).
+
+Venues get four new tools so they can sort out a team's problem by phone without anyone paying twice: they see the phone numbers of the players who book with them, they can let players cancel for a refund right up to kickoff, they can drag a booking to another time or pitch, and, for a booking one person paid for, they can move it to a bigger or smaller format, with only the difference charged or refunded. Moving a booking never refunds and recharges it, so a team that moves from 18:00 to 19:00 is charged exactly once.
+
+### 1. Player phone numbers
+(Also in spec 05, section 18.)
+- **Phone is required.** New players enter it at sign-up (the existing country-code picker and length check; one account per number). An existing player without one is asked once, before their next booking or before joining one: «Πρόσθεσε το κινητό σου για να μπορεί το γήπεδο να επικοινωνήσει μαζί σου» / "Add your mobile so the venue can reach you". The server refuses to create or join a booking without a phone (`phone_required`). No SMS code.
+- **Who sees it:** the staff of a venue see the phone of every player on a booking at that venue: the booker and every player with a share, including invited players who joined. Never another venue's players, and never the email.
+- **How long:** adults (18 or over on the booking day): upcoming bookings and bookings played in the last 90 days. Under-18s: upcoming bookings only, until the booking ends.
+- **In the dashboard:** a Call button for every player; a WhatsApp button for adults only. Numbers are fetched when the screen opens and never stored on the staff's device.
+- **"Show phone on profile" stays** as it is: it decides whether other players see the number on Community, not venues.
+- **The player is told** under Settings > Privacy (a line, no switch): «Τα γήπεδα όπου κλείνεις βλέπουν το κινητό σου, για να επικοινωνούν μαζί σου για την κράτηση» / "Venues you book with see your mobile, to contact you about the booking". The FAQ, the privacy policy ("What venues see") and the venues' part of the Terms change with it: staff may use players' numbers only to contact them about bookings, never for marketing. The lawyer checks the wording. The App Store privacy label lists the phone number as linked to the user, used for app functionality and shared with venues.
+- **The venue's own phone** is required before a venue goes live. Players see Call on the venue page (as today) and on their booking screen.
+
+### 2. Refunds until kickoff (the "0 hours" choice)
+- **Venues pick when refunds stop from four choices:** until kickoff (0 hours), 6, 12 or 24 hours before kickoff. The default stays 12 hours. As today, a change applies only to bookings made after it.
+- **With "until kickoff"** the three windows of "Venue cancellation policy" become: **free** for 1 hour after paying (or until kickoff, if sooner); then **€0.50 kept per player and the rest back** until kickoff; nothing back once the game has started. The pitch price is therefore always refundable before kickoff. The €0.50 stays because it pays Stripe's fee.
+- **No "non-refundable" notice** and no immediate capture on such a booking: a payment is taken at the end of its free hour, as normal.
+- **Unchanged:** everything that "Venue cancellation policy" keeps on app_rules' 6 hours (the no-opponent choice on half pitches and Losers pay, switching 5 v 5 ↔ 6 v 6, the short-game notice), and every other refund rule.
+- **What players see:** «Χρέωση 0,50 € ανά άτομο έως την έναρξη» / "€0.50 per person until kickoff" in place of a cutoff time.
+
+### 3. Moving a booking (same format)
+- **Who:** the venue's staff, from the dashboard, after agreeing the new time with the booker by phone.
+- **How:** on the day calendar (one column per pitch), drag the booking to a free slot, on the same pitch or another one. For another day, or without dragging, a Move button opens a sheet with day, time and pitch. Before saving, a sheet shows the old and new time and pitch and a «Κάλεσε τον διοργανωτή» button.
+- **Where to:** a free slot of the **same format** at the same venue, on any pitch (or combination) that takes that format, inside opening hours, not blocked and not in the past. Every slot of a format costs the same, so **no money moves**.
+- **Which bookings:** whole-pitch and half-pitch bookings, private or public, until their kickoff. Not La Rouleta, league or tournament games, and not Losers pay. A venue's own walk-in and phone bookings move freely, with no notification.
+- **Everything follows the new time:** the refund windows (the booking keeps its own cutoff hours, counted from the new kickoff), the booker's guarantee hold (3 days before the new kickoff), collection (2 hours after the new end) and reminders. The booking keeps its id, payments, players, invites and chat.
+- **Holds:** a move is refused if a card hold already placed would run out (about 7 days) before its money is taken at the new time. The dashboard says «Πολύ μακριά για αυτή την κράτηση» / "Too far ahead for this booking".
+- **Notifications:** every player on the booking, and every invited player who hasn't answered, gets a push and an in-app notification (type `booking_moved`): «Η κράτησή σου μετακινήθηκε: Κυρ 13 Δεκ, 19:00, Γήπεδο 2» / "Your booking was moved: Sun 13 Dec, 19:00, Pitch 2". Their booking screen shows «Μετακινήθηκε από το γήπεδο (ήταν 18:00)» until kickoff.
+- **No accept step.** The booker agreed it by phone.
+- **A player who can't make the new time:** any player except the booker can cancel for a **full refund, service fee included**, until the new kickoff, whatever the booking's cutoff. It is treated as the venue cancelling for that player: their whole share goes back (card to card, credit to its credit, ticked cash handed back), and Stripe's fee on that payment is taken from the venue's next payout. The booker keeps the booking's normal rules, since he agreed the move.
+- **How often:** a booking can be moved any number of times within the same format.
+- **Ledger:** a move writes no money. It is recorded in the booking's history (who, when, from, to).
+
+### 4. Moving and changing format
+- **Which bookings:** only whole-pitch bookings where the booker paid for everyone, by card. Any other booking can only move within its format; to change format, the venue cancels it (everyone gets their whole share back, as today) and the team books again.
+- **Where to:** a free slot of another format that the target pitch or combination takes (e.g. 5 v 5 on one pitch → 7 v 7 on "Pitch 1 + 2"). 5 v 5 ↔ 6 v 6 on the same pitch stays the existing switch, not a move.
+- **Once per booking,** and it counts as the booking's one format switch (so a booking already switched can't change format again, and vice versa).
+- **Bigger format (e.g. 5 → 7):** the booker pays **the pitch price difference plus €0.45 for each extra player**. It is charged to the card they paid with, off-session, as top-ups are. The new spots open for the booker to invite players.
+- **If the bank asks for approval (3-D Secure) or the charge fails:** the booker gets a notification (type `booking_move_pay_difference`) and has **15 minutes** to pay the difference in the app. Until it is paid, the booking stays where it was and the target slot is held for it; the dashboard shows «Αναμονή πληρωμής». If it isn't paid in 15 minutes, nothing changes and the target slot is released. **The booking only moves once the difference is paid.**
+- **Smaller format (e.g. 7 → 5):** as the existing 7 v 7 → 5 v 5 switch for a booker who paid for everyone: **the pitch price difference goes back to the booker's card**; the service fee stays as paid; the empty spots just go. It is allowed only when the players who have joined fit the new format; otherwise the dashboard says «Πρώτα ο διοργανωτής πρέπει να αφαιρέσει παίκτες» / "The booker must remove players first".
+- **The venue's payout** is the new format's price, less €0.05 for each app player, as for any booking.
+- **Cancelling afterwards:** the booking's normal rules, counted on what was paid in total (in window 2, €0.50 kept per player paid for).
+- **Ledger:** the extra charge (reason `move_format_charge`) and the refund (reason `move_format_refund`), each with an idempotency key from the booking and move ids. The money state changes only from Stripe's verified webhooks.
+
+### 5. Server checks
+- Every move is made by one server function that checks the caller is staff of that venue, the booking is at that venue and movable, and the target is free; it locks the target so two moves or a booking can't take it at once.
+- Amounts for a format change are worked out on the server from the venue's prices; the dashboard only shows what the server returns, before and after saving.
+- The phone function returns numbers only to staff of that venue, only for the windows in section 1.
+- Every new function: security definer, search_path = '', internal ones granted to service_role only.
+
+### 6. Worked examples (each one is a test with these amounts)
+Illustrative prices, as in the 7 v 7 → 5 v 5 examples: 5-a-side €60.00 on Pitch 1, 7-a-side €100.00 on Pitch 1 + 2. Service fee €0.45 per player; venue €0.05 per app player.
+
+| Case | Result |
+|---|---|
+| A. "Until kickoff" venue; a player paid €6.45 two hours ago and cancels 20 minutes before kickoff | €5.95 back to the card, €0.50 kept |
+| B. "Until kickoff" venue; a player cancels 30 minutes after paying, 10 minutes before kickoff | Free hour: €6.45 back |
+| C. A 5 v 5 (12-hour cutoff) moved from Sun 18:00 to Sun 19:00, Pitch 2 | No money moves; refunds now stop at Sun 07:00 |
+| D. After C, a player who paid €6.45 (not the booker) can't make 19:00 and cancels at 18:30 | €6.45 back; Stripe's €0.35 taken from the venue's next payout |
+| E. Booker paid for everyone on a 5 v 5 (€60.00 + 10 × €0.45 = €64.50); the venue moves it to a 7 v 7 on Pitch 1 + 2 | Booker charged €41.80 (€40.00 + 4 × €0.45); total €106.30; venue gets €99.30 (€100.00 − 14 × €0.05) |
+| F. As E, but the bank asks for 3-D Secure and the booker doesn't pay within 15 minutes | Nothing changes; the booking stays a 5 v 5 at its old time; the 7 v 7 slot is released |
+| G. Booker paid for everyone on a 7 v 7 (€106.30); the venue moves it to a 5 v 5 | €40.00 back to the booker's card; the fee stays; venue gets €59.50 (€60.00 − 10 × €0.05) |
+| H. A 5 v 5 where each player pays: the venue tries to move it to a 7 v 7 | Refused: «Αυτή η κράτηση μπορεί να μετακινηθεί μόνο στην ίδια μορφή» |
 
 ## Cancellations and refunds
 

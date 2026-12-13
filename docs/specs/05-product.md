@@ -248,3 +248,12 @@ Recorded in S0; built in S12. These rules win over anything earlier in the specs
   - The menu always has a "Rate Futty" row that opens the store's rating page.
 - **Follow Futty.** At the bottom of the menu, a "Follow Futty" row with Instagram (https://www.instagram.com/app.futty, @app.futty) and Facebook (https://www.facebook.com/people/Futty-App/61596716099743/). The same links go on Help and about and the website's footer. They aren't on Home or the game screens.
 - **Sharing to Instagram Stories** already works: the match cards and the Team of the Week cards are 1080 x 1920 and open the phone's share sheet (Instagram › Stories). A one-tap "Share to Instagram Story" button would need Meta app registration and a new development build: after launch, if wanted.
+
+## 18. Player phone numbers for venues (decided by Panos, 13 December)
+The rules are in spec 13, "Moving bookings, refunds until kickoff and phone numbers", section 1 (spec 13 wins). In short:
+- Phone is required (at sign-up; existing players once before their next booking or join; the server refuses a booking without one, `phone_required`; no SMS code).
+- A venue's staff see the phone of every player on a booking at their venue: adults for upcoming bookings and the last 90 days; under-18s for upcoming bookings only. Never another venue's players, never the email.
+- In the dashboard: Call for every player, WhatsApp for adults only; numbers are never stored on the staff's device.
+- "Show phone on profile" stays: it is about other players on Community, not venues.
+- Settings > Privacy, the FAQ, the privacy policy and the venues' part of the Terms say so; the lawyer checks the wording.
+- The venue's own phone is required before it goes live, and players see Call on the venue page and their booking screen.
