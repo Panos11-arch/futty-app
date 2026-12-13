@@ -19,6 +19,16 @@ Deno.test('a venue whose refunds become credit says so', () => {
   ok(block.includes('After that, €0.50 per player is kept and the rest becomes credit at this venue, until 6 hours before kickoff.'));
 });
 
+// 13 December (spec 13, "Moving bookings, refunds until kickoff ...",
+// section 2): a venue on "until kickoff" (0 hours).
+Deno.test('a venue on "until kickoff": €0.50 per player until kickoff, no cutoff time', () => {
+  const block = venueRulesBlock('E2E Arena', { ...TERMS, refund_cutoff_hours: 0 });
+  ok(block.includes('- Cancel within 1 hour of paying and get everything back.'));
+  ok(block.includes('After that, €0.50 per player is kept and the rest goes back to your card, until kickoff.'));
+  ok(block.includes('- Once the game has started, there are no refunds.'));
+  ok(!block.includes('0 hours'));
+});
+
 // Re-check N5: she said the fee was €0.50 on a whole pitch paid for everyone (€5.00).
 Deno.test('the fee is said per player, with what a booker who paid for everyone pays', () => {
   const block = venueRulesBlock('E2E Arena', TERMS);

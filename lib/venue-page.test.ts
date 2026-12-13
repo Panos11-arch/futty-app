@@ -36,6 +36,14 @@ describe('cancellationLines', () => {
     expect(cancellationLines({ fee_cents: 100, free_minutes: 45, refund_cutoff_hours: 6 })[0]).toContain('within 45 minutes');
   });
 
+  it('13 December: a venue on "until kickoff" says so, in place of a cutoff time', () => {
+    expect(cancellationLines({ fee_cents: 50, free_minutes: 60, refund_cutoff_hours: 0, no_credit_refunds: true })).toEqual([
+      'Cancel within 1 hour of paying and get everything back.',
+      'After that, €0.50 per person is kept until kickoff and the rest goes back to your card. Credit you paid with goes back to your credit.',
+      'Once the game has started, there are no refunds.',
+    ]);
+  });
+
   it("P1a, the 7 December policy: the venue's cutoff, €0.50, the rest back to the card, never credit", () => {
     expect(cancellationLines({ fee_cents: 50, free_minutes: 60, refund_cutoff_hours: 12, no_credit_refunds: true })).toEqual([
       'Cancel within 1 hour of paying and get everything back, if you booked more than 12 hours before kickoff.',

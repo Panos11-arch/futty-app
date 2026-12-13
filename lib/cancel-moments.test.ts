@@ -118,6 +118,42 @@ describe('cancelTimeline', () => {
   });
 });
 
+// Spec 13, "Moving bookings, refunds until kickoff and phone numbers",
+// section 2: a venue on "until kickoff" (0 hours). The server says: free for
+// the hour after paying (or until kickoff), then €0.50 per person until
+// kickoff; the players see that line in place of a cutoff time.
+describe('cancelTimeline, until kickoff', () => {
+  const UNTIL: MomentsData = { ...MOMENTS, fee_until: KICKOFF, refund_cutoff_hours: 0 };
+
+  it('the fee line says until kickoff, and no "No refund after" line before kickoff', () => {
+    const rows = cancelTimeline(UNTIL, KICKOFF, at('2026-12-08T15:42:00Z'));
+    expect(rows.map((r) => r.title)).toEqual([
+      'Free cancel until 18:42',
+      '€0.50 per person until kickoff',
+      'Kickoff Tomorrow, 18:00',
+    ]);
+    expect(rows[1]).toMatchObject({ key: 'fee', details: ['€5.95 back to your card'] });
+  });
+
+  it('window 2 runs to kickoff, with the time left', () => {
+    const rows = cancelTimeline(UNTIL, KICKOFF, at('2026-12-09T15:40:00Z'));
+    expect(rows.map((r) => r.key)).toEqual(['fee', 'kickoff']);
+    expect(rows[0]).toMatchObject({ current: true, left: '20 minutes left' });
+  });
+
+  it('once the game has started: no refund', () => {
+    const rows = cancelTimeline(UNTIL, KICKOFF, at('2026-12-09T16:01:00Z'));
+    expect(rows.map((r) => r.key)).toEqual(['none', 'kickoff']);
+    expect(rows[0].current).toBe(true);
+  });
+
+  it('in Greek, the spec\'s words', async () => {
+    await i18n.changeLanguage('el');
+    const rows = cancelTimeline(UNTIL, KICKOFF, at('2026-12-08T15:42:00Z'));
+    expect(rows[1].title.replace(/\s/g, ' ')).toBe('Χρέωση 0,50 € ανά άτομο έως την έναρξη');
+  });
+});
+
 describe('momentLabel', () => {
   const now = at('2026-12-08T15:42:00Z');
   it('today: the time only, in Cyprus', () => {

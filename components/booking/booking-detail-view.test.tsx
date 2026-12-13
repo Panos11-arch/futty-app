@@ -174,6 +174,53 @@ describe('BookingDetailView: cancel', () => {
   });
 });
 
+// Spec 13, "Moving bookings, refunds until kickoff and phone numbers",
+// section 3: after the venue moved the booking, the player's screen says so
+// until kickoff, and a player who isn't the booker can cancel for a full
+// refund (the server's booking_move_notice decides who).
+describe('BookingDetailView: moved by the venue', () => {
+  const notice = {
+    moved_at: at(-60),
+    from_day: '2026-11-20',
+    from_start_time: '18:00:00',
+    from_end_time: '19:00:00',
+    from_pitches: 'Pitch 1',
+    to_day: '2026-11-20',
+    to_start_time: '19:00:00',
+    to_pitches: 'Pitch 2',
+    full_refund: true,
+    full_refund_scope: 'my_spot' as const,
+  };
+
+  it('a player sees «was 18:00» and cancels for a full refund in place of "Cancel my spot"', async () => {
+    const p = props({ ...playerDetail(), moveNotice: notice });
+    await render(<BookingDetailView {...p} />);
+    expect(within(screen.getByTestId('booking-detail-moved')).getByText('Moved by the venue (was 18:00)')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cancel my spot' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Can’t make the new time: cancel for a full refund' }));
+    expect(p.onQuote).toHaveBeenCalledWith('my_spot');
+  });
+
+  it('the booker sees the notice and keeps his usual cancel', async () => {
+    const p = props({ ...bookerDetail(), moveNotice: { ...notice, full_refund: false, full_refund_scope: null } });
+    await render(<BookingDetailView {...p} />);
+    expect(screen.getByTestId('booking-detail-moved')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Can’t make the new time: cancel for a full refund' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Cancel booking' })).toBeTruthy();
+  });
+
+  it('in Greek, the spec\'s words', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      await render(<BookingDetailView {...props({ ...playerDetail(), moveNotice: notice })} />);
+      expect(screen.getByText('Μετακινήθηκε από το γήπεδο (ήταν 18:00)')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Δεν μπορώ τη νέα ώρα: ακύρωση με πλήρη επιστροφή' })).toBeTruthy();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+});
+
 describe('BookingDetailView: roster', () => {
   it('the booker sees everyone’s amounts, unchanged (580 -> €5.80)', async () => {
     await render(<BookingDetailView {...props(bookerDetail())} />);

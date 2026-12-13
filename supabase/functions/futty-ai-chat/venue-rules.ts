@@ -26,6 +26,17 @@ export function venueRulesBlock(name: string, terms: CancellationTerms): string 
   // Re-check N5 (12 December): the fee is per player. A player paying their
   // own spot pays it once; a booker who paid for everyone pays it for every
   // player covered, so on a whole 5-a-side pitch it is ten times the fee.
+  // 13 December (spec 13, "Moving bookings, refunds until kickoff ...",
+  // section 2): 0 is "until kickoff", the same words as the app's
+  // cancel.untilKickoff lines.
+  if (terms.refund_cutoff_hours === 0) {
+    return `The player opened this chat from the venue page of ${name}. ${name}'s cancellation and refund rules, from the server, as its checkout shows them:
+- Cancel within ${free} of paying and get everything back.
+- After that, ${fee} per player is kept and the rest goes back to your card, until kickoff. Credit you paid with goes back to your credit.
+- Once the game has started, there are no refunds.
+The ${fee} cancellation fee is per player: paying for your own spot, it is ${fee}; a booker who paid for everyone pays ${fee} for each player covered. Never quote ${fee} as the fee for a whole booking paid for everyone.
+When the player asks about cancelling or refunds at ${name}, answer with these rules. A booking keeps the rules that applied when it was made.`;
+  }
   const kept = terms.no_credit_refunds === false
     ? `After that, ${fee} per player is kept and the rest becomes credit at this venue, until ${cutoff} before kickoff.`
     : `After that, ${fee} per player is kept and the rest goes back to your card, until ${cutoff} before kickoff. Credit you paid with goes back to your credit.`;

@@ -38,6 +38,7 @@ import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { CancellationQuote } from '@/lib/booking-actions';
 import { CancelTimeline } from '@/components/booking/cancel-timeline';
+import { moveNoticeLine } from '@/lib/booking-move';
 import { cancelTimeline } from '@/lib/cancel-moments';
 import { t as translate, useTranslation } from '@/lib/i18n';
 import {
@@ -435,6 +436,11 @@ function BookingDetailReady({
   // Once a La Rouleta is confirmed its captains can't cancel the whole team
   // (the server refuses: team_cancel_closed).
   const wholeTeamOpen = canCancel.wholeTeam && !rouleta?.teamCancelClosed;
+  // Spec 13, "Moving bookings ...", section 3: the venue moved the booking;
+  // a player who isn't the booker can cancel for a full refund, in place of
+  // the usual cancel for that scope (the server's booking_move_notice).
+  const moved = live ? (detail.moveNotice ?? null) : null;
+  const fullRefund = moved?.full_refund ? moved.full_refund_scope : null;
   const teamCancelLine = live && Boolean(rouleta?.teamCancelClosed && rouleta.isCaptain);
   const [day, time] = slotLabel(booking.booking_day, booking.start_time, booking.end_time).split(' · ');
 
@@ -505,6 +511,11 @@ function BookingDetailReady({
           </View>
         ) : null}
         {!cancelled && !meActive && !isBooker ? <Banner tone="info" message={t('booking.detail.noLongerIn')} /> : null}
+        {moved ? (
+          <View testID="booking-detail-moved">
+            <Banner tone="info" message={moveNoticeLine(moved)} />
+          </View>
+        ) : null}
         {!cancelled && notice ? (
           <View testID="booking-detail-notice">
             <Banner tone="info" message={notice} />
@@ -855,9 +866,18 @@ function BookingDetailReady({
 
         {timeline ? <CancelTimeline testID="booking-detail-cancelling" title={t('cancel.title')} rows={timeline} /> : null}
 
-        {live && !losersPay && (canCancel.mySpot || wholeTeamOpen || teamCancelLine) ? (
+        {live && !losersPay && (canCancel.mySpot || wholeTeamOpen || teamCancelLine || fullRefund) ? (
           <View testID="booking-detail-exits" style={styles.exits}>
-            {canCancel.mySpot ? (
+            {fullRefund ? (
+              <Button
+                testID="booking-detail-cancel-full-refund"
+                label={t('booking.detail.moved.cantMake')}
+                variant="destructive"
+                fullWidth
+                onPress={() => startCancel(fullRefund)}
+              />
+            ) : null}
+            {canCancel.mySpot && fullRefund !== 'my_spot' ? (
               <View style={styles.mySpot}>
                 <Button
                   testID="booking-detail-cancel-my-spot"
@@ -874,7 +894,7 @@ function BookingDetailReady({
                 ) : null}
               </View>
             ) : null}
-            {wholeTeamOpen ? (
+            {wholeTeamOpen && fullRefund !== 'whole_team' ? (
               <Button
                 testID="booking-detail-cancel-whole-team"
                 label={wholeLabel}

@@ -13,6 +13,8 @@ export const NOTIFICATION_TYPES = [
   'booking_invite',
   'booking_invite_declined',
   'booking_late_refund_filled',
+  // Spec 13, moving bookings (13 December): the venue moved the booking.
+  'booking_moved',
   'booking_pitch_moved',
   'booking_slot',
   'booking_spot_lapsed',

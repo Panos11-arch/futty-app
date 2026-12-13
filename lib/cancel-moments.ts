@@ -26,6 +26,10 @@ export type MomentsData = {
   fee_cents: number;
   card_back_cents: number;
   credit_back_cents: number;
+  /** The booking's (or the venue's) cutoff. 0 is "until kickoff" (spec 13,
+   *  "Moving bookings, refunds until kickoff and phone numbers", section 2):
+   *  the fee line then says so in place of a cutoff time. */
+  refund_cutoff_hours?: number;
 };
 
 export type TimelineRow = {
@@ -129,6 +133,7 @@ export function cancelTimeline(
   const inFree = freeEnds !== null && nowMs < freeEnds;
   const feeWindow = freeEnds === null || freeEnds < feeEnds;
   const inFee = !inFree && feeWindow && nowMs <= feeEnds;
+  const untilKickoff = m.refund_cutoff_hours === 0;
 
   const rows: TimelineRow[] = [];
   if (inFree && m.free_until) {
@@ -146,22 +151,28 @@ export function cancelTimeline(
   if (feeWindow && nowMs <= feeEnds) {
     rows.push({
       key: 'fee',
-      title: t(feePerPlayer ? 'cancel.feePerPlayerUntil' : 'cancel.feeUntil', {
-        fee: formatEuros(m.fee_cents),
-        time: momentLabel(m.fee_until, now),
-      }),
+      title: untilKickoff
+        ? t('cancel.untilKickoff.fee', { fee: formatEuros(m.fee_cents) })
+        : t(feePerPlayer ? 'cancel.feePerPlayerUntil' : 'cancel.feeUntil', {
+            fee: formatEuros(m.fee_cents),
+            time: momentLabel(m.fee_until, now),
+          }),
       details: backDetails(m, back),
       current: inFee,
       left: inFee ? leftLabel(feeEnds - nowMs) : null,
     });
   }
-  rows.push({
-    key: 'none',
-    title: t('cancel.noRefundAfter', { time: momentLabel(m.fee_until, now) }),
-    details: [],
-    current: !inFree && !inFee,
-    left: null,
-  });
+  // Until kickoff, "No refund after" would only repeat the kickoff: it shows
+  // once the game has started.
+  if (!untilKickoff || nowMs > feeEnds) {
+    rows.push({
+      key: 'none',
+      title: t('cancel.noRefundAfter', { time: momentLabel(m.fee_until, now) }),
+      details: [],
+      current: !inFree && !inFee,
+      left: null,
+    });
+  }
   rows.push({ key: 'kickoff', title: t('cancel.kickoff', { time: momentLabel(kickoffAt, now) }), details: [], current: false, left: null });
   return rows;
 }
@@ -197,6 +208,7 @@ export function exampleMoments(
       fee_cents: terms.fee_cents,
       card_back_cents: 0,
       credit_back_cents: 0,
+      refund_cutoff_hours: hours,
     },
   };
 }

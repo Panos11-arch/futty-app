@@ -78,6 +78,15 @@ export function checkoutCancellationLines(terms: CancellationTerms): [string, st
   const free = minutesWords(terms.free_minutes);
   const cutoff = hoursWords(terms.refund_cutoff_hours);
   const fee = formatEuros(terms.fee_cents);
+  // Spec 13, "Moving bookings, refunds until kickoff and phone numbers",
+  // section 2: "until kickoff" (0 hours) says so in place of a cutoff time.
+  if (terms.refund_cutoff_hours === 0) {
+    return [
+      t('cancel.untilKickoff.checkoutFree', { free }),
+      t('cancel.untilKickoff.checkoutCard', { fee }),
+      t('cancel.untilKickoff.late'),
+    ];
+  }
   return [
     t('payments.checkout.rulesFree', { free, cutoff }),
     terms.no_credit_refunds ? t('payments.checkout.rulesCard', { cutoff, fee }) : t('payments.checkout.rulesCredit', { cutoff, fee }),

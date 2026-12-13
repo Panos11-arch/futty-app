@@ -184,6 +184,7 @@ export const NOTIFICATION_DISC_KIND: Record<NotificationType, DiscKind> = {
   // P1d: a filled late-cancelled spot, and a venue's goodwill refund.
   booking_goodwill_refund: F,
   booking_late_refund_filled: F,
+  booking_moved: F,
   booking_pitch_moved: F,
   booking_slot: F,
   booking_spot_lapsed: F,
@@ -308,6 +309,7 @@ export const NOTIFICATION_ICON: Record<NotificationType, NotificationIcon> = {
   // Bookings.
   booking_cancelled: look('xmark', 'neutral'),
   booking_cancelled_by_venue: look('xmark', 'neutral'),
+  booking_moved: look('calendar', 'info'),
   booking_pitch_moved: look('mappin.and.ellipse', 'info'),
   booking_slot: look('calendar', 'positive'),
   booking_spot_lapsed: look('clock.fill', 'neutral'),

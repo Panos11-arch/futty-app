@@ -88,7 +88,13 @@ export function buildSystemPrompt(r: AppRules): string {
   // 6 hours: the timings that aren't refunds (no-opponent choice, switching,
   // short games). Refunds stop at each venue's own cutoff (P1a, 7 December).
   const cutoff = hours(r.refund_cutoff_hours);
-  const choices = `${r.refund_cutoff_choices.slice(0, -1).join(', ')} or ${hours(r.refund_cutoff_choices[r.refund_cutoff_choices.length - 1])}`;
+  // 13 December (spec 13, "Moving bookings, refunds until kickoff ..."): 0
+  // is "until kickoff".
+  const before = r.refund_cutoff_choices.filter((h) => h > 0);
+  const beforeText = before.length > 1
+    ? `${before.slice(0, -1).join(', ')} or ${hours(before[before.length - 1])} before kickoff`
+    : before.length ? `${hours(before[0])} before kickoff` : '';
+  const choices = r.refund_cutoff_choices.includes(0) ? (beforeText ? `at kickoff, or ${beforeText}` : 'at kickoff') : beforeText;
   const fee = euros(r.cancel_fee_cents);
   const premiumFee = r.fee_premium_cents === 0 ? 'no service fee on your own spot' : `a ${euros(r.fee_premium_cents)} service fee on your own spot`;
   // F1 (decided 4 December): one fee however you pay; two sentences only if the rules differ.
@@ -177,7 +183,7 @@ WHEN MONEY IS HELD AND TAKEN
 - A share paid after the venue's cutoff is taken straight away, and the player must first accept "This booking is non-refundable".
 
 CANCELLING
-- Each venue chooses when refunds stop: ${choices} before kickoff (${hours(r.refund_cutoff_default_hours)} unless it chooses otherwise). The venue page and checkout show it ("the venue's cutoff"), and the booking screen shows each player's three moments: free until, the fee until, then nothing back.
+- Each venue chooses when refunds stop: ${choices} (${hours(r.refund_cutoff_default_hours)} unless it chooses otherwise). The venue page and checkout show it ("the venue's cutoff"), and the booking screen shows each player's three moments: free until, the fee until, then nothing back.
 - Within ${minutes(r.free_cancel_minutes)} of paying, before the venue's cutoff: everything back, the hold is released. Paying after the venue's cutoff: no free time.
 - From then until the venue's cutoff (exactly at the cutoff still counts as before): ${fee} is kept and the rest goes back the way it was paid: to the card, and venue credit that paid goes back to that same credit, keeping its expiry date.
 - Paid the pitch part in cash at the venue: the ${fee} is kept from the service fee paid by card first, then from the cash, and the venue hands the rest of the cash back.

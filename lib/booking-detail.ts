@@ -15,6 +15,7 @@ import {
   type CancelScope,
 } from '@/lib/booking-actions';
 import { describeBookingErrorMessage } from '@/lib/booking-errors';
+import { fetchMoveNotice, type MoveNotice } from '@/lib/booking-move';
 import { rosterWordsForGipedo } from '@/lib/booking-gipedo';
 import {
   rosterName,
@@ -54,6 +55,10 @@ export type BookingDetailData = BookingDetail & {
   /** P1b: what cancelling their spot gives back now (cancellation_quote,
    *  my_spot), for the cancel button's words. Null when it can't be had. */
   cancelPreview?: CancellationQuote | null;
+  /** Spec 13, "Moving bookings ...", section 3: the venue moved the booking
+   *  (booking_move_notice), until kickoff. Null when it wasn't moved, or the
+   *  server couldn't say. */
+  moveNotice?: MoveNotice | null;
 };
 
 /** N4b-4b: the line for a venue that isn't live, in the app's language. */
@@ -70,10 +75,11 @@ export async function fetchBookingDetail(bookingId: string): Promise<BookingDeta
   if (error) throw new Error(describeBookingErrorMessage(error.message));
   const data = detail.data as BookingDetail;
   const wantsMoments = momentsApply(data);
-  const [venue, moments, preview] = await Promise.all([
+  const [venue, moments, preview, moveNotice] = await Promise.all([
     supabase.from('venues').select('is_live').eq('id', data.venue.id).maybeSingle(),
     wantsMoments ? getCancellationMoments(bookingId) : null,
     wantsMoments && cancelOptions(data).mySpot ? getCancellationQuote(bookingId, 'my_spot') : null,
+    fetchMoveNotice(bookingId),
   ]);
   const live = (venue.data as { is_live?: unknown } | null)?.is_live;
   return {
@@ -83,6 +89,7 @@ export async function fetchBookingDetail(bookingId: string): Promise<BookingDeta
     // Extras: without them the screen shows what it showed before.
     moments: moments && !moments.error && moments.data ? (moments.data as CancellationMoments) : null,
     cancelPreview: preview && !preview.error && preview.data ? (preview.data as CancellationQuote) : null,
+    moveNotice,
   };
 }
 

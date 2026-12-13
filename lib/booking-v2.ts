@@ -343,6 +343,11 @@ export function checkoutMoments(
  *  P1b only Pay my share shows it, for a booking made before 7 December;
  *  checkout shows the server's moments. */
 export function checkoutCancellationLine(terms: CancellationTerms): string {
+  // Spec 13, "Moving bookings, refunds until kickoff and phone numbers",
+  // section 2: "until kickoff" (0 hours) says so in place of a cutoff time.
+  if (terms.refund_cutoff_hours === 0) {
+    return t('cancel.untilKickoff.summary', { minutes: minutesWords(terms.free_minutes), fee: formatEuros(terms.fee_cents) });
+  }
   return t('booking.v2.freeCancel', { minutes: minutesWords(terms.free_minutes), hours: hoursWords(terms.refund_cutoff_hours) });
 }
 

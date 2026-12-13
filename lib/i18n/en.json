@@ -150,6 +150,7 @@
       "debt_settled": "A debt is settled",
       "cash_unpaid_prompt": "Cash not yet paid",
       "booking_cancelled_by_venue": "The venue cancels a booking",
+      "booking_moved": "Your booking was moved",
       "booking_pitch_moved": "Your game moves pitch",
       "venue_condition_warning": "Pitch condition warnings",
       "gipedo_result_needed": "A result is needed for a payout",
@@ -1148,6 +1149,15 @@
     "creditBack": "{amount} back to your credit",
     "cashBack": "Cash: at most {fee} kept, the rest handed back.",
     "noRefundAfter": "No refund after {time}",
+    "untilKickoff": {
+      "fee": "{fee} per person until kickoff",
+      "free": "Cancel within {free} of paying and get everything back.",
+      "card": "After that, {fee} per person is kept until kickoff and the rest goes back to your card. Credit you paid with goes back to your credit.",
+      "late": "Once the game has started, there are no refunds.",
+      "checkoutFree": "Cancel for a full refund until {free} after paying or until kickoff, whichever comes first.",
+      "checkoutCard": "After that, until kickoff, {fee} is kept for each player paid for and the rest goes back to your card (credit you paid with goes back to your credit). Paying the pitch in cash, at most {fee} is kept and the venue hands back the rest.",
+      "summary": "Free to cancel for {minutes} after paying, then {fee} per person until kickoff."
+    },
     "kickoff": "Kickoff {time}",
     "now": "Now",
     "left_one": "{time} left",
@@ -6901,6 +6911,10 @@
       "pullTeamOut": "Pull team out",
       "leaveGame": "Leave this game",
       "moneyChanged": "The money changed. Check it again, then confirm.",
+      "moved": {
+        "notice": "Moved by the venue (was {time})",
+        "cantMake": "Can’t make the new time: cancel for a full refund"
+      },
       "notTakingPlayers": "This venue isn't taking new players on Futty right now.",
       "switchTitle": "{label}?"
     },

@@ -416,7 +416,7 @@ declare
   v_paid timestamptz := '2026-11-11 10:00:00+00';
 begin
   assert v_terms = jsonb_build_object('fee_cents', 50, 'free_minutes', 60, 'refund_cutoff_hours', 12,
-                                           'refund_cutoff_choices', jsonb_build_array(6, 12, 24), 'no_credit_refunds', true), 'the terms';
+                                           'refund_cutoff_choices', jsonb_build_array(0, 6, 12, 24), 'no_credit_refunds', true), 'the terms';
   assert (public.venue_page(v_venue) -> 'cancellation') = v_terms, 'the page shows them';
   assert public.money_capture_due_at(v_paid, v_paid + interval '10 days', v_cutoff) = v_paid + v_free, 'free minutes';
   assert not public.money_is_non_refundable(v_paid, v_paid + v_cutoff, v_cutoff), 'exactly the cutoff is still refundable';

@@ -358,7 +358,9 @@ declare
                               'venue_daily_summary', 'venue_player_requested', 'venue_player_accepted',
                               'venue_player_declined', 'venue_player_removed', 'venue_player_withdrawn',
                               'venue_player_added', 'venue_player_offered', 'venue_credit_refunded',
-                              'venue_credit_dispute_lost', 'venue_pitch_freed'];
+                              'venue_credit_dispute_lost', 'venue_pitch_freed',
+                              -- Spec 13, moving bookings (13 December)
+                              'booking_moved'];
   -- N4c-1c: the converted WhatsApp types. Their template reads the stored
   -- title and body, which stay today's English (decision 3), so their
   -- WhatsApp messages are unchanged (match-whatsapp-2-sending checks them).
@@ -414,7 +416,9 @@ declare
                             -- the two switch functions are above; venue_daily_summary_words gives
                             -- the values, venue_notifications_tick adds the marker)
                             'venue_notifications_tick', 'request_venue_player', 'answer_venue_player',
-                            'remove_venue_player', 'withdraw_venue_player', 'offer_venue_player'];
+                            'remove_venue_player', 'withdraw_venue_player', 'offer_venue_player',
+                            -- Spec 13, moving bookings (13 December)
+                            'booking_move'];
   -- The marker key itself, as jsonb_build_object or as a jsonb literal writes it:
   -- not the word "words" (cancellation_refund_words, rule_duration_words…).
   v_marker text := '''words''\s*,\s*''values''|"words"\s*:';
@@ -430,7 +434,7 @@ begin
           where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname <> all(v_writers)) = '{}',
     'only the converted writers put the marker in data';
   assert (select count(distinct p.proname) from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-          where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname = any(v_writers)) = 101,
+          where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname = any(v_writers)) = 102,
     'and each of them does';
   assert exists (select 1 from pg_proc where proname = 'rule_duration_words'), 'a *_words helper exists and isn''t matched';
 end $$;
