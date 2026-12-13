@@ -13,9 +13,9 @@ import { useReloadOnReturn } from '@/lib/use-owed';
 import { useRules } from '@/lib/use-rules';
 import { useSlotCheckout } from '@/lib/use-slot-checkout';
 import { useGameWeather } from '@/lib/use-weather';
+import { fetchSharePayment, type SharePaymentState } from '@/lib/booking-pay-window';
 import { haptic } from '@/lib/haptics';
 import { t } from '@/lib/i18n';
-import { myPayBy, payByLine } from '@/lib/invites';
 
 const openPayOwed = () => router.push('/account/payments/owed');
 
@@ -113,24 +113,37 @@ function PayMyShare({ bookingId, sheet }: { bookingId: string; sheet: PaymentShe
   const waiting = shareId !== null && shareStatus === 'pending' && inFlight.has(shareId);
   const confirmation = usePaymentConfirmation(waiting, data.refresh);
   useEffect(() => settleShareInFlight(shareId, shareStatus), [shareId, shareStatus]);
-  const [payBy, setPayBy] = useState<string | null>(null);
+  // Re-check N2: the share's deadline and whether it ran out, from
+  // my_share_payment, read again whenever the booking is (after a failed
+  // Pay too). The last deadline seen is kept, so a window that ran out
+  // while the screen was open still says so.
+  const [payment, setPayment] = useState<SharePaymentState | null>(null);
+  const [lastPayBy, setLastPayBy] = useState<string | null>(null);
+  const loaded = data.state.status === 'ready' ? data.state.data : null;
   useEffect(() => {
     let live = true;
-    if (shareId) {
-      void myPayBy(shareId).then((at) => {
-        if (live) setPayBy(at);
+    if (bookingId && loaded) {
+      void fetchSharePayment(bookingId).then((state) => {
+        if (!live) return;
+        setPayment(state);
+        if (state?.pay_by) setLastPayBy(state.pay_by);
       });
     }
     return () => {
       live = false;
     };
-  }, [shareId]);
+  }, [bookingId, loaded]);
+  const isBooker = loaded?.detail.is_booker === true;
 
   async function pay(options: PayOptions) {
     if (data.state.status !== 'ready' || !data.state.data.detail.me) return;
     setPaying(true);
     setError(null);
-    const outcome = await payShare(data.state.data.detail.me.share_id, options, sheet, { demo: data.state.data.demo });
+    const outcome = await payShare(data.state.data.detail.me.share_id, options, sheet, {
+      demo: data.state.data.demo,
+      bookingId,
+      expiry: isBooker ? 'booking' : 'spot',
+    });
     setPaying(false);
     if (outcome.status === 'paid') paid(bookingId);
     // Stripe already has it (another phone, or before a restart): not an
@@ -138,9 +151,10 @@ function PayMyShare({ bookingId, sheet }: { bookingId: string; sheet: PaymentShe
     else if (isAlreadyPaid(outcome)) afterPayment(bookingId, router);
     else if (outcome.status === 'error') {
       failed();
-      setError(outcome.message);
+      // The expiry is the screen's own headline, not an error line.
+      setError(outcome.expired ? null : outcome.message);
       data.reload();
-    }
+    } else data.refresh();
   }
 
   return (
@@ -153,7 +167,9 @@ function PayMyShare({ bookingId, sheet }: { bookingId: string; sheet: PaymentShe
         paying={paying}
         error={error}
         onPayOwed={openPayOwed}
-        payByLine={payByLine(payBy)}
+        payBy={payment?.status === 'pending' ? (payment.pay_by ?? null) : null}
+        expired={payment?.expired === true || (payment?.status === 'cancelled' && lastPayBy !== null && Date.now() >= Date.parse(lastPayBy))}
+        expiryKind={isBooker ? 'booking' : 'spot'}
         confirming={waiting ? { phase: confirmation.phase, onRetry: confirmation.retry } : null}
       />
     </>

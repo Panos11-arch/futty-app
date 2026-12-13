@@ -47,11 +47,14 @@ describe('PlansView (P1, image 22)', () => {
     expect(screen.queryByText(/lives|Banner ads|Google Play/i)).toBeNull();
   });
 
-  it('a Basic player: Basic marked current, Premium Plus picked, Upgrade buys it', async () => {
+  // Re-check N11: the current plan opens selected; picking another offers Upgrade.
+  it('a Basic player: Basic marked current and selected; picking Premium Plus, Upgrade buys it', async () => {
     const p = props('basic');
     await render(<PlansView {...p} />);
     expect(within(screen.getByTestId('premium-plan-basic')).getByText('Current')).toBeTruthy();
-    expect(screen.getByTestId('premium-plan-premium_plus').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByTestId('premium-plan-basic').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByTestId('premium-plan-premium_plus').props.accessibilityState).toMatchObject({ selected: false });
+    await fireEvent.press(screen.getByTestId('premium-plan-premium_plus'));
     await fireEvent.press(screen.getByTestId('premium-action'));
     expect(p.onUpgrade).toHaveBeenCalledWith('premium_plus_monthly');
     await fireEvent.press(screen.getByTestId('premium-plan-premium'));
@@ -64,6 +67,8 @@ describe('PlansView (P1, image 22)', () => {
     const p = props('premium');
     await render(<PlansView {...p} />);
     expect(within(screen.getByTestId('premium-plan-premium')).getByText('Current')).toBeTruthy();
+    expect(within(screen.getByTestId('premium-action')).getByText('Manage')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('premium-plan-premium_plus'));
     expect(within(screen.getByTestId('premium-action')).getByText('Upgrade')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('premium-plan-premium'));
     expect(within(screen.getByTestId('premium-action')).getByText('Manage')).toBeTruthy();
@@ -87,6 +92,7 @@ describe('PlansView (P1, image 22)', () => {
     await render(<PlansView {...p} />);
     expect(screen.queryByTestId('premium-plan-premium_plus')).toBeNull();
     expect(screen.queryByText(/Premium Plus|No ads/)).toBeNull();
+    await fireEvent.press(screen.getByTestId('premium-plan-premium'));
     await fireEvent.press(screen.getByTestId('premium-action'));
     expect(p.onUpgrade).toHaveBeenCalledWith('premium_monthly_v2');
   });
@@ -100,6 +106,7 @@ describe('PlansView (P1, image 22)', () => {
   it('Upgrade waits for the store to connect; Restore purchases and Close', async () => {
     const p = props('basic', { connected: false });
     await render(<PlansView {...p} />);
+    await fireEvent.press(screen.getByTestId('premium-plan-premium'));
     expect(screen.getByTestId('premium-action').props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(screen.getByTestId('premium-action'));
     expect(p.onUpgrade).not.toHaveBeenCalled();

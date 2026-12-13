@@ -59,6 +59,7 @@ import { useAuth } from '@/lib/auth';
 import { captainedTeam, teamCancelClosed, useBookingLaRouleta } from '@/lib/la-rouleta-booking';
 import { cancelLaRouletaTeamPost, createLaRouletaTeamPost } from '@/lib/la-rouleta-join';
 import { settleShareInFlight, usePaymentConfirmation, useSharesInFlight } from '@/lib/payment-in-flight';
+import { futtyAiHref, NEW_CHAT } from '@/lib/futty-ai';
 
 // S22 (b): players in the booking open in one profile sheet.
 export default function BookingDetailScreen() {
@@ -294,6 +295,7 @@ function BookingDetail() {
         onAddToCalendar={addToCalendar}
         inCalendar={inCalendar}
         onDirections={directions}
+        onAskTina={detail ? () => router.push(futtyAiHref(NEW_CHAT, detail.venue.id, detail.booking.id)) : undefined}
         onPayShare={() => router.push({ pathname: '/booking-payment', params: { bookingId: id } })}
         paymentConfirming={waiting ? { phase: confirmation.phase, onRetry: confirmation.retry } : null}
         notice={notice}

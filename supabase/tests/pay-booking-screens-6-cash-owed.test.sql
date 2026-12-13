@@ -211,7 +211,9 @@ begin
     assert jsonb_array_length(p) = 1 and p -> 0 = jsonb_build_object(
              'kind', 'payment_due', 'booking_id', v_booking.id, 'share_id', v_other.id,
              'venue_name', p -> 0 ->> 'venue_name', 'booking_day', v_booking.booking_day,
-             'start_time', p -> 0 -> 'start_time', 'amount_cents', 645),
+             'start_time', p -> 0 -> 'start_time', 'amount_cents', 645,
+             -- Re-check N2 (pay-payment-deadlines): no deadline on a joined spot without pay_by.
+             'pay_by', null, 'is_booker', false),
       format('%s: payment_due as before, got %s', v_mode, p);
     perform tests.act_as_postgres();
 

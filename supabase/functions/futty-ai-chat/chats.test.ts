@@ -268,3 +268,25 @@ Deno.test('no venue, or a venue id that is not a uuid: no venue block and no rea
     strictEqual(f.db.callsTo('cancellation_terms').length, 0);
   }
 });
+
+// Re-check N5: opened from a booking, that booking's own fee and refund go
+// to the model (booking_cancellation_moments, as the player).
+const BOOKING = '44444444-4444-4444-8444-444444444444';
+
+Deno.test("opened from a booking: that booking's fee and refund go to the model with the venue's rules", async () => {
+  const f = withVenue();
+  f.db.respond('booking_cancellation_moments', {
+    free_until: null, fee_until: '2026-12-13T04:00:00Z', fee_cents: 500, card_back_cents: 5950, credit_back_cents: 0,
+  });
+  await chat(f.deps, { text: 'Πόσο κοστίζει η ακύρωση;', venue_id: VENUE, booking_id: BOOKING });
+  const context = systemOf(f.requests[0]).find((t) => t.includes('one of their bookings'));
+  ok(context?.includes('€5.00, and €59.50 goes back to their card'), context);
+  ok(context?.includes('venue page of E2E Arena'), 'the venue block is kept');
+  strictEqual(f.db.callsTo('booking_cancellation_moments')[0].args.p_booking_id, BOOKING);
+});
+
+Deno.test('a booking id that is not a uuid is never read', async () => {
+  const f = withVenue();
+  await chat(f.deps, { text: 'Can I cancel?', booking_id: 'nope' });
+  strictEqual(f.db.callsTo('booking_cancellation_moments').length, 0);
+});

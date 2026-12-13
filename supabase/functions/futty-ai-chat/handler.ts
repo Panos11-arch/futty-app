@@ -20,6 +20,7 @@ import { type AppRules, euros } from '../_shared/rules.ts';
 import { type AiAction, splitAnswer, titleFrom } from './answer.ts';
 import { type Photo, readPhotos } from './photos.ts';
 import { systemBlocks } from './prompt.ts';
+import { bookingRules } from './booking-rules.ts';
 import { venueRules } from './venue-rules.ts';
 
 export const MAX_TOOL_ITERATIONS = 4;
@@ -236,14 +237,24 @@ async function overLimit(deps: ChatDeps, now: Date): Promise<boolean> {
 }
 
 /** The model's answer to this conversation, through the availability tool loop; never empty. */
-// deno-lint-ignore no-explicit-any
-async function answer(deps: ChatDeps, language: Language, messages: any[], venueId: string | null = null): Promise<string> {
+async function answer(
+  deps: ChatDeps,
+  language: Language,
+  // deno-lint-ignore no-explicit-any
+  messages: any[],
+  venueId: string | null = null,
+  bookingId: string | null = null,
+): Promise<string> {
   // The rules first: with no rules, no answer (never stale or guessed numbers).
   const rules = await deps.rules();
   // Bug hunt bug 13: opened from a venue, that venue's cancellation rules
   // from the server (cancellation_terms), as its checkout shows them.
   const venue = venueId && deps.venueName ? await venueRules(deps.userDb, deps.venueName, venueId) : null;
-  const system = systemBlocks(rules, deps.today(), language, venue);
+  // Re-check N5: opened from a booking, that booking's own fee and refund
+  // (booking_cancellation_moments, read as the player).
+  const booking = bookingId ? await bookingRules(deps.userDb, bookingId) : null;
+  const context = [venue, booking].filter(Boolean).join('\n\n') || null;
+  const system = systemBlocks(rules, deps.today(), language, context);
   const replies = REPLIES[language];
 
   for (let i = 0; i < MAX_TOOL_ITERATIONS; i++) {
@@ -314,7 +325,7 @@ function currentTurn(text: string, photos: Photo[]) {
   };
 }
 
-type SavedChatBody = { chat_id?: unknown; text?: unknown; photos?: unknown; venue_id?: unknown };
+type SavedChatBody = { chat_id?: unknown; text?: unknown; photos?: unknown; venue_id?: unknown; booking_id?: unknown };
 
 /** S13A: one message in a saved chat (a new one when there's no chat id). */
 async function chatInSavedChat(deps: ChatDeps, store: ChatStore, body: SavedChatBody): Promise<ChatResult> {
@@ -341,7 +352,9 @@ async function chatInSavedChat(deps: ChatDeps, store: ChatStore, body: SavedChat
   while (turns.length > 0 && turns[0].role !== 'user') turns.shift();
   // The venue the chat was opened from (bug hunt bug 13); anything else is ignored.
   const venueId = typeof body.venue_id === 'string' && UUID.test(body.venue_id) ? body.venue_id : null;
-  const reply = shownAnswer(await answer(deps, language, [...turns, currentTurn(text, photos)], venueId), language);
+  // The booking the chat was opened from (re-check N5); the server checks it is the caller's.
+  const bookingId = typeof body.booking_id === 'string' && UUID.test(body.booking_id) ? body.booking_id : null;
+  const reply = shownAnswer(await answer(deps, language, [...turns, currentTurn(text, photos)], venueId, bookingId), language);
   const answeredAt = clock();
 
   // Saved only now the model has answered.

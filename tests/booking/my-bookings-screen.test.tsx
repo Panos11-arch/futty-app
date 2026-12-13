@@ -24,10 +24,49 @@ jest.mock('@/components/ui/icon-symbol', () =>
 );
 jest.mock('@/lib/use-my-bookings', () => ({ useMyBookings: () => ({ ...mockBookings, reload: mockReload }) }));
 jest.mock('@/lib/use-venues', () => ({ useVenues: () => ({ status: 'ready', venues: [], cities: [], reload: jest.fn() }) }));
+// Re-check N2: my_owed's unpaid bookings at the top.
+const mockOwedReload = jest.fn();
+let mockOwed: Record<string, unknown> = { status: 'ready', data: { blocked: false, debt_cents: 0, debts: [], payments: [] } };
+jest.mock('@/lib/use-owed', () => ({
+  ...jest.requireActual('@/lib/use-owed'),
+  useOwed: () => ({ state: mockOwed, reload: mockOwedReload, refresh: jest.fn() }),
+  useReloadOnReturn: jest.fn(),
+}));
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockBookings = { status: 'ready', bookings: [] };
+  mockOwed = { status: 'ready', data: { blocked: false, debt_cents: 0, debts: [], payments: [] } };
+});
+
+describe('My bookings: waiting for payment (re-check N2)', () => {
+  it('an unpaid booking sits at the top; Pay opens Pay my share for it', async () => {
+    mockOwed = {
+      status: 'ready',
+      data: {
+        blocked: false,
+        debt_cents: 0,
+        debts: [],
+        payments: [
+          {
+            kind: 'payment_due',
+            booking_id: 'b1',
+            share_id: 's1',
+            venue_name: 'E2E Arena',
+            booking_day: '2099-12-13',
+            start_time: '18:00:00',
+            amount_cents: 6450,
+            pay_by: '2099-12-12T14:05:00Z',
+            is_booker: true,
+          },
+        ],
+      },
+    };
+    await render(<MyBookingsScreen />);
+    expect(screen.getByTestId('unpaid-b1')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pay €64.50' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/booking-payment', params: { bookingId: 'b1' } });
+  });
 });
 
 describe('My bookings (S24)', () => {

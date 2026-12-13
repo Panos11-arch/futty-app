@@ -1353,3 +1353,19 @@ describe('BookingDetailView: Menu (spec 13, in-app orders)', () => {
     expect(screen.queryByTestId('booking-detail-menu')).toBeNull();
   });
 });
+
+// Re-check N5: Tina opened from a booking knows its own fee and refund.
+describe('BookingDetailView: Ask Tina (re-check N5)', () => {
+  it('a live booking offers Ask Tina, with her avatar, next to the quick actions', async () => {
+    const onAskTina = jest.fn();
+    await render(<BookingDetailView {...props(bookerDetail(), { onAskTina })} />);
+    await fireEvent.press(screen.getByTestId('booking-detail-ask-tina'));
+    expect(onAskTina).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Ask Tina' })).toBeTruthy();
+  });
+
+  it('none without the handler', async () => {
+    await render(<BookingDetailView {...props(bookerDetail())} />);
+    expect(screen.queryByTestId('booking-detail-ask-tina')).toBeNull();
+  });
+});

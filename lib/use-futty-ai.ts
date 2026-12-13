@@ -62,7 +62,7 @@ export function useAiChats() {
 type Outgoing = { clientId: string; text: string; photos: PickedPhoto[] };
 
 /** One chat ("new" until its first message), its photos' links, sending and retrying. */
-export function useAiChat(routeId: string, onSaved?: (chatId: string) => void, venueId?: string | null) {
+export function useAiChat(routeId: string, onSaved?: (chatId: string) => void, venueId?: string | null, bookingId?: string | null) {
   const [chatId, setChatId] = useState<string | null>(routeId === NEW_CHAT ? null : routeId);
   const [chat, setChat] = useState<AiChat | null>(null);
   const [messages, setMessages] = useState<AiMessage[] | null>(routeId === NEW_CHAT ? [] : null);
@@ -111,6 +111,7 @@ export function useAiChat(routeId: string, onSaved?: (chatId: string) => void, v
           text: out.text,
           photos: out.photos.map((p) => p.base64),
           ...(venueId ? { venueId } : {}),
+          ...(bookingId ? { bookingId } : {}),
         });
         failed.current = null;
         // Just-sent photos show from the phone until their links load.
@@ -137,7 +138,7 @@ export function useAiChat(routeId: string, onSaved?: (chatId: string) => void, v
         setBusy(false);
       }
     },
-    [chatId, onSaved, venueId]
+    [chatId, onSaved, venueId, bookingId]
   );
 
   /** Sends a message and its photos; mine shows at once. */

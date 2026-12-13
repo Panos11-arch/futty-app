@@ -237,8 +237,8 @@ describe('Pay\'s own lines in Greek (booking-checkout)', () => {
   });
 
   it('a booking already there: the same Greek at 08:00 and 19:00', () => {
-    expect(alreadyBookedLine('08:00:00')).toBe('Έχεις ήδη κράτηση εδώ στις 08:00. Δες «Οι κρατήσεις μου».');
-    expect(alreadyBookedLine('19:00:00')).toBe('Έχεις ήδη κράτηση εδώ στις 19:00. Δες «Οι κρατήσεις μου».');
+    expect(alreadyBookedLine('08:00:00')).toBe('Έχεις ήδη κράτηση εδώ στις 08:00. Δες «Οι κρατήσεις σου».');
+    expect(alreadyBookedLine('19:00:00')).toBe('Έχεις ήδη κράτηση εδώ στις 19:00. Δες «Οι κρατήσεις σου».');
   });
 });
 

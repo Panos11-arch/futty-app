@@ -56,9 +56,10 @@ function toChatMessages(messages: AiMessage[]): ChatMessage[] {
 export default function FuttyAiChatScreen() {
   const styles = useStyles();
   const { t } = useTranslation();
-  const { id, venueId } = useLocalSearchParams<{ id: string; venueId?: string }>();
-  // Opened from a venue page: Tina knows that venue's cancellation rules (bug hunt bug 13).
-  const ai = useAiChat(id ?? NEW_CHAT, undefined, venueId ?? null);
+  const { id, venueId, bookingId } = useLocalSearchParams<{ id: string; venueId?: string; bookingId?: string }>();
+  // Opened from a venue page: Tina knows that venue's cancellation rules (bug hunt bug 13);
+  // from a booking, that booking's own fee and refund too (re-check N5).
+  const ai = useAiChat(id ?? NEW_CHAT, undefined, venueId ?? null, bookingId ?? null);
   const [attachments, setAttachments] = useState<PickedPhoto[]>([]);
   const [attachOpen, setAttachOpen] = useState(false);
   const [attachError, setAttachError] = useState<string | null>(null);

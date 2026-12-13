@@ -146,7 +146,7 @@ describe('P1: Premium and Premium Plus', () => {
       const on = premiumPlans({ adsLive: true, rules, prices, tier });
       expect(off.map((p) => p.id)).toEqual(['basic', 'premium']);
       expect(off).toEqual(on.slice(0, 2));
-      expect(defaultPlan(off, tier)).toBe('premium');
+      expect(defaultPlan(off, tier)).toBe(tier);
     });
 
     it('a player already on Premium Plus still sees his plan, as his current one', () => {
@@ -176,13 +176,14 @@ describe('P1: Premium and Premium Plus', () => {
     expect(planAction('basic', 'basic')).toBeNull();
   });
 
-  it('opens on the best plan above the current one, else the current one', () => {
+  // Re-check N11 (r03-premium-plan): Premium's radio was on while Basic said «Τρέχον».
+  it('opens on the current plan', () => {
     const all = premiumPlans({ adsLive: true, rules, prices: { premium_monthly_v2: '€4.99', premium_plus_monthly: '€7.99' }, tier: 'basic' });
-    expect(defaultPlan(all, 'basic')).toBe('premium_plus');
-    expect(defaultPlan(all, 'premium')).toBe('premium_plus');
+    expect(defaultPlan(all, 'basic')).toBe('basic');
+    expect(defaultPlan(all, 'premium')).toBe('premium');
     expect(defaultPlan(all, 'premium_plus')).toBe('premium_plus');
     const noPlus = all.filter((p) => p.id !== 'premium_plus');
-    expect(defaultPlan(noPlus, 'basic')).toBe('premium');
+    expect(defaultPlan(noPlus, 'basic')).toBe('basic');
     expect(defaultPlan(noPlus, 'premium')).toBe('premium');
   });
 });

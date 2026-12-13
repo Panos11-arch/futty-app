@@ -189,3 +189,42 @@ describe('Home owed banner: a payment in flight', () => {
     expect(mockRefresh).not.toHaveBeenCalled();
   });
 });
+
+// Android re-check, 12 December (N2): the unpaid booking on Home showed no
+// deadline, and expired without a word.
+describe('Home owed banner: the 15 minutes', () => {
+  const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+  const { setCachedRules } = jest.requireActual<typeof import('@/lib/rules')>('@/lib/rules');
+  const { primeRules, SPEC_RULES } = jest.requireActual<typeof import('@/lib/rules.fixtures')>('@/lib/rules.fixtures');
+  const held = payment({ venue_name: 'E2E Arena', amount_cents: 6450, share_id: 's1', pay_by: '2026-12-12T14:05:00Z', is_booker: true });
+
+  afterEach(async () => {
+    setCachedRules(null);
+    resetSharesInFlight();
+    await i18n.changeLanguage('en');
+  });
+
+  it("the server's deadline and the time left, with Pay", async () => {
+    await i18n.changeLanguage('el');
+    mockState = { status: 'ready', data: { ...nothingOwed, payments: [held] } };
+    await render(<OwedBanner refreshSignal={0} now={new Date('2026-12-12T13:55:00Z')} />);
+    expect(screen.getByText('Πλήρωσε έως 16:05 · απομένουν 10:00')).toBeTruthy();
+    expect(screen.getByTestId('owed-banner-pay')).toBeTruthy();
+  });
+
+  it('lapsed: "Your booking expired…", no Pay', async () => {
+    primeRules(SPEC_RULES);
+    await i18n.changeLanguage('el');
+    mockState = { status: 'ready', data: { ...nothingOwed, payments: [held] } };
+    await render(<OwedBanner refreshSignal={0} now={new Date('2026-12-12T14:06:00Z')} />);
+    expect(screen.getByText('Η κράτηση έληξε γιατί δεν πληρώθηκε μέσα σε 15 λεπτά')).toBeTruthy();
+    expect(screen.queryByTestId('owed-banner-pay')).toBeNull();
+    expect(screen.queryByTestId('owed-banner-deadline')).toBeNull();
+  });
+
+  it('a debt takes the banner: no deadline shown', async () => {
+    mockState = { status: 'ready', data: { blocked: true, debt_cents: 600, debts: [debt()], payments: [held] } };
+    await render(<OwedBanner refreshSignal={0} now={new Date('2026-12-12T13:55:00Z')} />);
+    expect(screen.queryByTestId('owed-banner-deadline')).toBeNull();
+  });
+});

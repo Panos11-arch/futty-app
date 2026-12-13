@@ -120,7 +120,9 @@ describe('Choose your plan', () => {
     expect(screen.getByText('Χωρίς διαφημίσεις')).toBeTruthy();
     expect(screen.getByLabelText('Βασικό, Δωρεάν, Τρέχον')).toBeTruthy();
     expect(screen.getByLabelText('Premium Plus, 5,99 €/μήνα')).toBeTruthy();
-    // The best plan above the player's is picked, filled and reported selected.
+    // Re-check N11: the player's own plan opens selected; Upgrade shows once a better one is picked.
+    expect(screen.getByTestId('premium-plan-basic').props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(screen.getByTestId('premium-plan-premium_plus'));
     expect(screen.getByTestId('premium-plan-premium_plus').props.accessibilityState).toMatchObject({ selected: true });
     expect(screen.getByText('Αναβάθμιση')).toBeTruthy();
     for (const text of ['Διάλεξε πρόγραμμα', 'Βασικό', 'Κλείνεις έως 14 ημέρες νωρίτερα, όχι μόνο 7', 'Αναβάθμιση']) {
@@ -150,6 +152,7 @@ describe('Choose your plan', () => {
   it('a purchase that cannot start, in Greek', async () => {
     mockRequestPurchase.mockRejectedValueOnce('nope');
     await show(<PremiumPlanScreen />, 'light', 1, 1);
+    await fireEvent.press(screen.getByTestId('premium-plan-premium_plus'));
     await fireEvent.press(screen.getByTestId('premium-action'));
     await waitFor(() => expect(screen.getByText('Δεν ήταν δυνατή η έναρξη της αγοράς.')).toBeTruthy());
     await screen.unmount();

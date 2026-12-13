@@ -397,6 +397,29 @@
     "openTeam": "{name}, open team",
     "openTeamWithCity": "{name}, {city}, open team"
   },
+  "payWindow": {
+    "payBy": "Pay by {time}",
+    "left": "{time} left",
+    "expiredBooking": "Your booking expired because it wasn't paid within {minutes}",
+    "expiredBookingNoNumber": "Your booking expired because it wasn't paid in time",
+    "expiredSpot": "Your spot expired because it wasn't paid within {minutes}",
+    "expiredSpotNoNumber": "Your spot expired because it wasn't paid in time",
+    "toFinish_one": "You have {count} payment to finish",
+    "toFinish_other": "You have {count} payments to finish",
+    "unpaidTitle": "Waiting for payment",
+    "sheetPay": "Pay {amount}"
+  },
+  "stripeErrors": {
+    "declined": "Your card was declined. Try another card.",
+    "insufficientFunds": "Not enough money on this card. Try another card.",
+    "expiredCard": "This card has expired. Try another card.",
+    "incorrectCvc": "The security code is wrong. Check it and try again.",
+    "incorrectNumber": "The card number is wrong. Check it and try again.",
+    "authentication": "Your bank didn't confirm the payment. Try again.",
+    "timeout": "The payment took too long. Try again.",
+    "changed": "This payment changed. Tap Pay to try again.",
+    "generic": "The payment didn't go through. Try again."
+  },
   "payments": {
     "onHold": "{amount} on hold",
     "allOnHold": "All on hold",

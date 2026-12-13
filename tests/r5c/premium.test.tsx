@@ -139,11 +139,14 @@ describe('Choose your plan (image 25)', () => {
     const restore = screen.getByTestId('premium-restore');
     expect(flatStyle(restore).borderRadius).toBe(radius.pill);
     expect(flatStyle(restore).backgroundColor).toBe(palette('light').surface);
+    // Re-check N11: the current plan opens selected; Upgrade shows once another is picked.
+    await fireEvent.press(screen.getByTestId('premium-plan-premium'));
     expect(flatStyle(screen.getByTestId('premium-action')).minHeight).toBe(controlSize.pill.lg);
   });
 
   it.each(CASES)('%s, %s: nothing is cut', async (scheme, _label, slider, phone) => {
     await show(<PlansView {...props('basic')} />, scheme, slider, phone);
+    await fireEvent.press(screen.getByTestId('premium-plan-premium'));
     for (const label of ['Choose your plan', 'Restore purchases', 'Upgrade', 'Current']) expectNotCut(label);
   });
 

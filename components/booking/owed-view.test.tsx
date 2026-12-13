@@ -250,3 +250,62 @@ describe('Pay what I owe: a payment in flight', () => {
     expect(screen.getByRole('button', { name: 'Update card' })).toBeTruthy();
   });
 });
+
+// Android re-check, 12 December (n01-unpaid-after-abandon): «Δεν χρωστάς
+// τίποτα» stood right above an unpaid €64.50 booking, with no deadline.
+describe('Pay what I owe: payments to finish (re-check N2, N3)', () => {
+  const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+  const { setCachedRules } = jest.requireActual<typeof import('@/lib/rules')>('@/lib/rules');
+  const { primeRules, SPEC_RULES } = jest.requireActual<typeof import('@/lib/rules.fixtures')>('@/lib/rules.fixtures');
+  // Held at 15:50 Cyprus time: the server's deadline is 16:05 (14:05 UTC).
+  const held = {
+    kind: 'payment_due' as const,
+    booking_id: 'b10',
+    share_id: 's10',
+    venue_name: 'E2E Arena',
+    booking_day: '2026-12-13',
+    start_time: '18:00:00',
+    amount_cents: 6450,
+    pay_by: '2026-12-12T14:05:00Z',
+    is_booker: true,
+  };
+  const key = 'payment_due:b10:s10';
+  const data: Owed = { blocked: false, debt_cents: 0, debts: [], payments: [held] };
+
+  afterEach(async () => {
+    setCachedRules(null);
+    await i18n.changeLanguage('en');
+  });
+
+  it('the top line counts the payment to finish, never "You owe nothing"', async () => {
+    await i18n.changeLanguage('el');
+    await render(<OwedView {...props({ owed: { status: 'ready', data }, now: new Date('2026-12-12T13:55:00Z') })} />);
+    expect(screen.getByText('Έχεις 1 πληρωμή να ολοκληρώσεις')).toBeTruthy();
+    expect(screen.queryByText('Δεν χρωστάς τίποτα.')).toBeNull();
+  });
+
+  it('a payment being confirmed is not counted', async () => {
+    await render(
+      <OwedView
+        {...props({ owed: { status: 'ready', data }, inFlight: { shareIds: new Set(['s10']), phase: 'confirming', onRetry: jest.fn() } })}
+      />,
+    );
+    expect(screen.getByText('You don’t owe anything.')).toBeTruthy();
+  });
+
+  it('the row shows the deadline and the time left, with Pay', async () => {
+    await i18n.changeLanguage('el');
+    await render(<OwedView {...props({ owed: { status: 'ready', data }, now: new Date('2026-12-12T13:55:00Z') })} />);
+    const row = within(screen.getByTestId(`payment-${key}`));
+    expect(row.getByText('Πλήρωσε έως 16:05 · απομένουν 10:00')).toBeTruthy();
+    expect(row.getByRole('button', { name: /Πληρωμή 64,50/ })).toBeTruthy();
+  });
+
+  it('once the deadline passes: the expiry line and no Pay', async () => {
+    primeRules(SPEC_RULES);
+    await render(<OwedView {...props({ owed: { status: 'ready', data }, now: new Date('2026-12-12T14:05:00Z') })} />);
+    const row = within(screen.getByTestId(`payment-${key}`));
+    expect(row.getByText("Your booking expired because it wasn't paid within 15 minutes")).toBeTruthy();
+    expect(row.queryByRole('button', { name: /Pay/ })).toBeNull();
+  });
+});

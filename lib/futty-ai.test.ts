@@ -100,6 +100,16 @@ describe('the server calls', () => {
     expect(futtyAiHref('new')).toEqual({ pathname: '/futty-ai/[id]', params: { id: 'new' } });
   });
 
+  // Re-check N5: from a booking, the booking goes too; the server works out its own fee and refund.
+  it('from a booking: the booking id in the link and with each message', async () => {
+    expect(futtyAiHref('new', 'v1', 'b1')).toEqual({ pathname: '/futty-ai/[id]', params: { id: 'new', venueId: 'v1', bookingId: 'b1' } });
+    mockInvoke.mockResolvedValue({ data: { chat_id: 'c1', messages: [] }, error: null });
+    await sendAiMessage({ chatId: null, text: 'Can I cancel?', photos: [], venueId: 'v1', bookingId: 'b1' });
+    expect(mockInvoke).toHaveBeenCalledWith('futty-ai-chat', {
+      body: { chat_id: null, text: 'Can I cancel?', photos: [], venue_id: 'v1', booking_id: 'b1' },
+    });
+  });
+
   it("send: the server's refusal comes back as one line", async () => {
     mockInvoke.mockResolvedValue({
       data: null,

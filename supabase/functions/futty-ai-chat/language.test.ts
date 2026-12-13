@@ -9,7 +9,7 @@ import el from '../../../lib/i18n/el.json' with { type: 'json' };
 import { createDbFake } from '../_shared/db-fake.ts';
 import { SPEC_RULES } from '../_shared/rules.fixtures.ts';
 import { chat, type ChatDeps, type ChatStore, FALLBACK_REPLY, type ModelResponse, REPLIES, type StoredMessage } from './handler.ts';
-import { buildSystemPrompt, GREEK_LINE, systemBlocks } from './prompt.ts';
+import { buildSystemPrompt, GREEK_LINE, GREEK_SCREEN_NAMES, GREEK_SCREENS, systemBlocks } from './prompt.ts';
 
 const NEW_CHAT = '33333333-3333-4333-8333-333333333333';
 const TODAY = "Today's date in Cyprus is 2026-12-09.";
@@ -65,6 +65,7 @@ function fake(language: string | null, replies: ModelResponse[] = [{ stop_reason
 }
 
 const systemOf = (request: Record<string, unknown>) => request.system as { type: string; text: string; cache_control?: unknown }[];
+const GREEK_BLOCKS = [{ type: 'text', text: GREEK_LINE }, { type: 'text', text: GREEK_SCREENS }];
 const TODAYS_BLOCKS = [
   { type: 'text', text: buildSystemPrompt(SPEC_RULES), cache_control: { type: 'ephemeral' } },
   { type: 'text', text: TODAY },
@@ -74,7 +75,7 @@ const TODAYS_BLOCKS = [
 
 Deno.test("'el': the Greek line comes after the date; the cached rules' prompt is the same in both languages", () => {
   const greek = systemBlocks(SPEC_RULES, '2026-12-09', 'el');
-  deepStrictEqual(greek, [...TODAYS_BLOCKS, { type: 'text', text: GREEK_LINE }]);
+  deepStrictEqual(greek, [...TODAYS_BLOCKS, ...GREEK_BLOCKS]);
   deepStrictEqual(greek[0], systemBlocks(SPEC_RULES, '2026-12-09', 'en')[0], 'one cached prefix for both languages');
   ok(!GREEK_LINE.includes('\n'), 'one line');
   ok(/reply in Greek/.test(GREEK_LINE));
@@ -106,7 +107,7 @@ const GLOSSARY_WORDS = new Set(GLOSSARY.terms.map((t) => fold(t.el)));
 /** «Χρέωση ακύρωσης» isn't a glossary term: it's the app's own (el.json) and named by the prompt. */
 const CANCELLATION_FEE = (el as unknown as { venueMoney: { debtReasons: { cancellationFee: string } } }).venueMoney.debtReasons.cancellationFee;
 
-const GREEK_TEXTS = { GREEK_LINE, ...Object.fromEntries(Object.entries(REPLIES.el).map(([k, v]) => [`REPLIES.el.${k}`, v])) };
+const GREEK_TEXTS = { GREEK_LINE, GREEK_SCREENS, ...Object.fromEntries(Object.entries(REPLIES.el).map(([k, v]) => [`REPLIES.el.${k}`, v])) };
 
 Deno.test('the Greek holds no banned form from the glossary', () => {
   for (const [name, text] of Object.entries(GREEK_TEXTS)) {
@@ -134,11 +135,11 @@ Deno.test("every «word» the Greek line names is the glossary's (or the app's �
 Deno.test("'el': the Greek line reaches the model, on a saved chat and on the old body", async () => {
   const saved = fake('el');
   await chat(saved.deps, { text: 'Πώς κλείνω γήπεδο;' });
-  deepStrictEqual(systemOf(saved.requests[0]).at(-1), { type: 'text', text: GREEK_LINE });
+  deepStrictEqual(systemOf(saved.requests[0]).slice(-2), GREEK_BLOCKS);
 
   const old = fake('el');
   await chat(old.deps, { messages: [{ role: 'user', content: 'Γεια' }] });
-  deepStrictEqual(systemOf(old.requests[0]).at(-1), { type: 'text', text: GREEK_LINE });
+  deepStrictEqual(systemOf(old.requests[0]).slice(-2), GREEK_BLOCKS);
 });
 
 Deno.test("'en' and none: the model gets today's instructions, nothing added", async () => {
@@ -153,7 +154,7 @@ Deno.test('the language is the database\'s, whatever the request body claims', a
   const greek = fake('el');
   // deno-lint-ignore no-explicit-any
   await chat(greek.deps, { text: 'Hi', language: 'en', lang: 'en', locale: 'en' } as any);
-  deepStrictEqual(systemOf(greek.requests[0]).at(-1), { type: 'text', text: GREEK_LINE });
+  deepStrictEqual(systemOf(greek.requests[0]).slice(-2), GREEK_BLOCKS);
 
   const english = fake(null);
   // deno-lint-ignore no-explicit-any
@@ -169,7 +170,7 @@ Deno.test('the tool loop keeps the Greek line on every model call', async () => 
   ]);
   await chat(f.deps, { text: 'Πότε;' });
   strictEqual(f.requests.length, 2);
-  for (const request of f.requests) deepStrictEqual(systemOf(request).at(-1), { type: 'text', text: GREEK_LINE });
+  for (const request of f.requests) deepStrictEqual(systemOf(request).slice(-2), GREEK_BLOCKS);
 });
 
 Deno.test('the support email stays English: the button is the same tag, and the chat keeps the player\'s own title', async () => {
@@ -213,4 +214,24 @@ Deno.test('the rate-limit reply: Greek for el, English otherwise, on both bodies
   }
   strictEqual(REPLIES.en.rateLimited, "You've sent a lot of messages — please try again a bit later.");
   for (const text of Object.values(REPLIES.el)) ok(/[α-ω]/i.test(text) && text !== '', 'Greek');
+});
+
+// --- Re-check N6: the Greek app's screen names -------------------------------
+
+type ElTree = { [key: string]: string | ElTree };
+const elValues = (tree: ElTree): string[] => Object.values(tree).flatMap((v) => (typeof v === 'string' ? [v] : elValues(v)));
+const EL_WORDS = new Set(elValues(el as unknown as ElTree));
+
+Deno.test("every Greek screen name is the app's own word (el.json)", () => {
+  ok(GREEK_SCREEN_NAMES.length >= 30);
+  for (const [english, greek] of GREEK_SCREEN_NAMES) ok(EL_WORDS.has(greek), `«${greek}» (${english}) is not an el.json word`);
+});
+
+Deno.test('the re-check\'s English names have their Greek ones, and she is told to use them', () => {
+  for (const [english, greek] of [['Join an event', 'Μπες σε διοργάνωση'], ["the venue's Book tab", 'Κράτηση'], ['the Type filter', 'Τύπος'], ['format', 'Μορφή']]) {
+    ok(GREEK_SCREENS.includes(`${english} = «${greek}»`), `${english} = «${greek}»`);
+  }
+  ok(GREEK_SCREENS.includes('never the English names'));
+  ok(!GREEK_SCREENS.includes('\n'), 'one line');
+  ok(buildSystemPrompt(SPEC_RULES).includes("as the app shows it in the language you are answering in"));
 });

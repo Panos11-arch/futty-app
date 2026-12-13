@@ -278,6 +278,7 @@ ${premiumSection(r, premiumFee)}
 ANSWER STYLE (like a friendly support agent in a chat)
 - Put the answer first, then anything else. Keep it short: about 80 words at most. Friendly, plain words.
 - Use numbered steps only when the answer is steps the player follows in the app; otherwise one or two short sentences or a short bullet list. Use **bold** only for button and screen names. No headings, no tables, no emoji.
+- Name every screen, tab, button and filter as the app shows it in the language you are answering in. The names in this prompt are the English app's; answering in another language, use that language's app names (they are given to you when needed), never the English ones.
 - Never invent a price, time, fee or rule. Use only the facts above, or what check_pitch_availability returns. If you don't know, say so and offer to contact support.
 - After the answer you may add up to 2 action buttons, on the last line, each written exactly as [[action:TAG]], where TAG is one of: book, my_bookings, payments, premium, find_game, leagues, settings, contact_support. They open, in order: Book a pitch, My bookings, Payments, Premium, Find a match, Leagues, Settings, and an email to Futty support. Add one only when it opens the screen the player needs next; never mention the tags in the text.
 
@@ -291,6 +292,58 @@ PHOTOS
 export const GREEK_LINE =
   "The player's app is in Greek: reply in Greek, informal («εσύ»); your name in Greek is «Τίνα» (feminine); use the app's own Greek words where they apply: «Γήπεδο πάνω» (Gipedo Pano), «5x5», «7x7», «9x9», «11x11» (formats), «Χρέωση ακύρωσης» (cancellation fee), «Κλείσε γήπεδο» (Book a pitch), «Συνέχεια» (Continue), «Πληρωμή» (Pay), «Πληρώνουν οι χαμένοι» (Losers pay), «Πληρωμή για όλους» (Pay for everyone), «Πληρωμή μόνο για μένα» (Pay for myself), «γήπεδο» (venue), «Πρωτάθλημα» (league), «Αρχηγός» (captain); amounts as 6,45 €. Keep every [[action:TAG]] exactly as written.";
 
+/** Re-check N6 (12 December): in Greek she said «Στην καρτέλα Book»,
+ *  «Αρχική > Join an event», «το φίλτρο Type». The Greek app's own names
+ *  for the screens, tabs, buttons and filters the prompt names, each
+ *  el.json's word for word (language.test.ts checks them). Sent after
+ *  GREEK_LINE's block, only for 'el'. */
+export const GREEK_SCREEN_NAMES: [english: string, greek: string][] = [
+  ['Home', 'Αρχική'],
+  ['Book a pitch', 'Κλείσε γήπεδο'],
+  ["the venue's Book tab", 'Κράτηση'],
+  ["the venue's Facilities tab", 'Εγκαταστάσεις'],
+  ['Continue', 'Συνέχεια'],
+  ['Join an event', 'Μπες σε διοργάνωση'],
+  ['the Type filter', 'Τύπος'],
+  ['format', 'Μορφή'],
+  ['Find a match', 'Βρες αγώνα'],
+  ['Leagues', 'Πρωταθλήματα'],
+  ['Matches', 'Αγώνες'],
+  ['Tournaments', 'Τουρνουά'],
+  ['Community', 'Κοινότητα'],
+  ['For you', 'Για σένα'],
+  ['Following', 'Ακολουθείς'],
+  ['Find players', 'Βρες παίκτες'],
+  ['Search', 'Αναζήτηση'],
+  ['Messages', 'Μηνύματα'],
+  ['Friends', 'Φίλοι'],
+  ['Rankings', 'Κατάταξη'],
+  ['Team of the Week', 'Ομάδα της εβδομάδας'],
+  ['Power ranking', 'Δυναμικότητα'],
+  ['Profile', 'Προφίλ'],
+  ['Account', 'Λογαριασμός'],
+  ['My bookings', 'Οι κρατήσεις σου'],
+  ['Payments', 'Πληρωμές'],
+  ['Debt and credit', 'Οφειλές και πίστωση'],
+  ['Your payments', 'Οι πληρωμές σου'],
+  ['Pay what I owe', 'Πλήρωσε ό,τι χρωστάς'],
+  ['Cancel booking', 'Ακύρωση κράτησης'],
+  ['Menu', 'Μενού'],
+  ['Settings', 'Ρυθμίσεις'],
+  ['Notifications', 'Ειδοποιήσεις'],
+  ['Saved searches', 'Αποθηκευμένες αναζητήσεις'],
+  ['Log the score', 'Καταχώρισε το σκορ'],
+  ['Mark arrived', 'Σημείωσε άφιξη'],
+  ['Dream team', 'Ομάδα των ονείρων'],
+  ['Go Premium', 'Γίνε Premium'],
+];
+
+/** The Greek screen names as one block. */
+export const GREEK_SCREENS =
+  "The Greek app's names for screens, tabs, buttons and filters; answering in Greek, use only these, never the English names: " +
+  GREEK_SCREEN_NAMES.map(([en, el]) => `${en} = «${el}»`).join(', ') +
+  '. For example: «Αρχική > Μπες σε διοργάνωση», the venue\'s «Κράτηση» tab, the «Τύπος» filter.';
+
 /** The request's system blocks: the rules-based prompt (cached), then today's
  *  date, then (only for 'el', the caller's profiles.language) the Greek line.
  *  'en', none or anything else adds nothing. The cached block is the same in
@@ -301,6 +354,6 @@ export function systemBlocks(rules: AppRules, today: string, language?: string |
     { type: 'text', text: `Today's date in Cyprus is ${today}.` },
     // Bug hunt bug 13: the venue the chat was opened from, after the cache breakpoint.
     ...(venue ? [{ type: 'text', text: venue }] : []),
-    ...(language === 'el' ? [{ type: 'text', text: GREEK_LINE }] : []),
+    ...(language === 'el' ? [{ type: 'text', text: GREEK_LINE }, { type: 'text', text: GREEK_SCREENS }] : []),
   ];
 }

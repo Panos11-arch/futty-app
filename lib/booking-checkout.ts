@@ -8,8 +8,11 @@ import { bookSlot, type PaymentMode } from '@/lib/booking-actions';
 import { describeBookingErrorMessage, serverErrorFallback } from '@/lib/booking-errors';
 import { createSharePayment, listBookingShares, payDemoShare, type SharePaymentOptions } from '@/lib/booking-shares';
 import type { Slot } from '@/lib/booking-search';
+import { expiredLine, fetchSharePayment, type ExpiryKind } from '@/lib/booking-pay-window';
+import { stripeErrorLine, type SheetError } from '@/lib/booking-stripe-errors';
 import { describeFunctionError } from '@/lib/edge-functions';
 import { t } from '@/lib/i18n';
+import { formatEuros } from '@/lib/money/format';
 import { markShareInFlight } from '@/lib/payment-in-flight';
 import { walletPayOptions } from '@/lib/wallet-pay';
 
@@ -19,13 +22,24 @@ type IntentSecret =
   | { setupIntentClientSecret: string; paymentIntentClientSecret?: undefined };
 
 export type PaymentSheet = {
-  init: (params: IntentSecret & { merchantDisplayName: string } & typeof walletPayOptions) => Promise<{ error?: { message: string } }>;
-  present: () => Promise<{ error?: { code: string; message: string } }>;
+  init: (
+    params: IntentSecret & { merchantDisplayName: string; primaryButtonLabel?: string } & typeof walletPayOptions,
+  ) => Promise<{ error?: SheetError & { message: string } }>;
+  present: () => Promise<{ error?: SheetError & { code: string; message: string } }>;
 };
 
 export type PayOptions = Required<SharePaymentOptions>;
 
-export type PayOutcome = { status: 'paid' } | { status: 'cancelled' } | { status: 'error'; message: string };
+export type PayOutcome = { status: 'paid' } | { status: 'cancelled' } | { status: 'error'; message: string; expired?: true };
+
+/** Re-check N12: the sheet's button in the app's money format ("Pay
+ *  €64.50" / «Πληρωμή 64,50 €»), for the amount the server returned. Left to
+ *  Stripe when there's nothing to charge (saving a card). */
+export function sheetPayLabel(amountCents: number | null | undefined): { primaryButtonLabel?: string } {
+  return Number.isInteger(amountCents) && (amountCents as number) > 0
+    ? { primaryButtonLabel: t('payWindow.sheetPay', { amount: formatEuros(amountCents as number) }) }
+    : {};
+}
 
 /** Pay fails without a word (30 November): the held booking was released
  *  (its payment window passed, spec 13 "When money is held and taken" rule 5). */
@@ -74,21 +88,36 @@ export function alreadyBookedLine(start: string): string {
 }
 
 /** Errors after which the booking is gone: the next Pay books again. */
-const BOOKING_GONE = new Set(['payment_window_closed', 'booking_cancelled']);
+const BOOKING_GONE = new Set(['payment_window_closed', 'booking_cancelled', 'payment_expired']);
 
 /** A booker's share that's held ('authorized') or taken ('paid'). */
 const PAID_SHARE = new Set(['authorized', 'paid']);
 
+/** The share's payment window ran out (re-check N1, N2): the server says so. */
+async function expiredNow(bookingId: string | undefined, kind: ExpiryKind): Promise<(PayOutcome & { code: string }) | null> {
+  if (!bookingId) return null;
+  const state = await fetchSharePayment(bookingId);
+  return state?.expired ? { status: 'error', message: expiredLine(kind), code: 'payment_expired', expired: true } : null;
+}
+
 /** Pays one share: asks the server for the payment, then shows the sheet
  *  (Apple Pay / Google Pay on top, the card form below). At the demo venue
- *  (spec 13 "Demo venue") it pays at the venue: no payment, no sheet. */
+ *  (spec 13 "Demo venue") it pays at the venue: no payment, no sheet.
+ *
+ *  Re-check N1: with the booking, the server is asked for the share's state
+ *  first (an expired one opens no sheet), create-share-payment then gives
+ *  the PaymentIntent the server holds now (a cancelled one is replaced), and
+ *  after the sheet closes without paying the state is read again, so a
+ *  window that ran out meanwhile says so. Stripe's own text is never shown. */
 export async function payShare(
   shareId: string,
   pay: PayOptions,
   sheet: PaymentSheet,
-  { demo = false }: { demo?: boolean } = {},
+  { demo = false, bookingId, expiry = 'booking' }: { demo?: boolean; bookingId?: string; expiry?: ExpiryKind } = {},
 ): Promise<PayOutcome & { code?: string }> {
   if (demo) return payAtVenue(shareId);
+  const before = await expiredNow(bookingId, expiry);
+  if (before) return before;
   const { data, error } = await createSharePayment(shareId, pay);
   if (error || !data) {
     const code = error ? await describeFunctionError(error) : 'Something went wrong.';
@@ -105,12 +134,19 @@ export async function payShare(
   const secret: IntentSecret = data.clientSecret
     ? { paymentIntentClientSecret: data.clientSecret }
     : { setupIntentClientSecret: data.setupIntentClientSecret! };
-  const { error: initError } = await sheet.init({ merchantDisplayName: 'Futty', ...walletPayOptions, ...secret });
-  if (initError) return { status: 'error', message: initError.message };
+  const { error: initError } = await sheet.init({
+    merchantDisplayName: 'Futty',
+    ...walletPayOptions,
+    ...sheetPayLabel(data.amountCents),
+    ...secret,
+  });
+  if (initError) return (await expiredNow(bookingId, expiry)) ?? { status: 'error', message: stripeErrorLine(initError) };
 
   const { error: presentError } = await sheet.present();
   if (presentError) {
-    return presentError.code === 'Canceled' ? { status: 'cancelled' } : { status: 'error', message: presentError.message };
+    const expired = await expiredNow(bookingId, expiry);
+    if (expired) return expired;
+    return presentError.code === 'Canceled' ? { status: 'cancelled' } : { status: 'error', message: stripeErrorLine(presentError) };
   }
   // Paid at Stripe; the server says so once the webhook lands. Until then the
   // screens show the payment as being confirmed (lib/payment-in-flight).
@@ -200,7 +236,7 @@ export async function payForSlot(
     return { status: 'error', message: t('booking.errors.pay.cantPayNow'), bookingId: null };
   }
 
-  const outcome = await payShare(mine.id, pay, sheet, { demo });
+  const outcome = await payShare(mine.id, pay, sheet, { demo, bookingId: id });
   const gone = outcome.status === 'error' && outcome.code !== undefined && BOOKING_GONE.has(outcome.code);
   if (gone && bookingId) return { status: 'error', message: holdRanOutLine(), bookingId: null, holdRanOut: true };
   const { code: _code, ...rest } = outcome as PayOutcome & { code?: string };
