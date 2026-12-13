@@ -163,6 +163,7 @@ function expectGreek(lines: string[], data: string[] = []) {
 describe('the booking sheet', () => {
   const sheet = (roster: Roster, booking = appBooking()) => (
     <BookingSheet
+      venueId="v1"
       visible
       onClose={jest.fn()}
       booking={booking}
@@ -234,7 +235,7 @@ describe('the booking sheet', () => {
     await show(sheet(training, appBooking({ kind: 'owner_block' })), 'dark', 1, 1);
     expectGreek(['Προπόνηση. Διαχειρίσου τη στις «Επαναλαμβανόμενες προπονήσεις».']);
     await show(
-      <BookingSheet visible onClose={jest.fn()} booking={appBooking()} state={{ status: 'error', message: 'x' }} onRetry={jest.fn()} actions={actions()} />,
+      <BookingSheet venueId="v1" visible onClose={jest.fn()} booking={appBooking()} state={{ status: 'error', message: 'x' }} onRetry={jest.fn()} actions={actions()} />,
       'light',
       2,
       1,

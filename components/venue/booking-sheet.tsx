@@ -11,18 +11,26 @@
 //   ledger), and its cancel (second tap).
 // - P1d: "Refund a player" (goodwill), while the server lists anyone, on any
 //   app booking that isn't cancelled, after the game too.
+// - Players' phones (spec 13 "Moving bookings, refunds until kickoff and
+//   phone numbers", section 1; spec 05 section 18): Call for every player
+//   venue_booking_phones returns, WhatsApp only when that booking's is_minor
+//   is false. The booker first; a booker without a share gets them on the
+//   Booked by line (Dimitris, 13 December). Read when the sheet opens, never
+//   kept (lib/venue-phones.ts).
 // Every amount is the server's, only formatted. Every action sends ids.
 import { useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { FactPill, FactRow } from '@/components/booking/booking-pills';
-import { Banner, Button, Sheet, SkeletonText, Text, TextField } from '@/components/ui';
+import { Banner, Button, IconButton, Sheet, SkeletonText, Text, TextField } from '@/components/ui';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { GoodwillRefundSection } from '@/components/venue/goodwill-refund-section';
-import { space } from '@/constants/futty-theme';
+import { controlSize, space } from '@/constants/futty-theme';
 import type { CancellationQuote } from '@/lib/booking-actions';
 import { useTranslation } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
+import { useTextScale } from '@/lib/use-text-scale';
+import { callUrl, useBookingPhones, whatsAppUrl, type BookingPhone } from '@/lib/venue-phones';
 import {
   attendanceLabel,
   hhmm,
@@ -69,6 +77,8 @@ export type RosterLoad =
 export type CustomerRef = { kind: 'player' | 'contact'; id: string };
 
 export type BookingSheetProps = {
+  /** The venue the booking is at: its staff are asked for the players' phones. */
+  venueId: string;
   visible: boolean;
   onClose: () => void;
   /** S22 (b): a player or a walk-in's contact opens the venue's customer
@@ -87,6 +97,7 @@ export type BookingSheetProps = {
 };
 
 export function BookingSheet({
+  venueId,
   visible,
   onClose,
   onOpenCustomer,
@@ -123,6 +134,7 @@ export function BookingSheet({
         ) : null}
         {state.status === 'ready' && state.roster.kind === 'app' ? (
           <AppGame
+            venueId={venueId}
             roster={state.roster}
             actions={actions}
             openCustomer={openCustomer}
@@ -192,14 +204,28 @@ type RequestProps = {
 type GoodwillProps = { onGoodwillRefunded?: () => void };
 
 function AppGame({
+  venueId,
   roster,
   actions,
   openCustomer,
   playerRequest,
   initialOffering,
   onGoodwillRefunded,
-}: { roster: AppRoster; actions: BookingSheetActions; openCustomer: OpenCustomer } & RequestProps & GoodwillProps) {
+}: { venueId: string; roster: AppRoster; actions: BookingSheetActions; openCustomer: OpenCustomer } & RequestProps &
+  GoodwillProps) {
   const { t } = useTranslation();
+  const { large } = useTextScale();
+  // A cancelled booking has no numbers (the server returns none): nothing is read.
+  const phones = useBookingPhones(venueId, roster.booking_id, roster.status !== 'cancelled');
+  const phonesOn = phones.state.status !== 'off';
+  const byProfile = phones.state.status === 'ready' ? phones.state.byProfile : null;
+  // The booker first, the rest in the server's order.
+  const players = [...roster.players.filter((p) => p.is_booker), ...roster.players.filter((p) => !p.is_booker)];
+  const bookerHasRow = players.some((p) => p.is_booker);
+  const bookerPhone = byProfile ? ([...byProfile.values()].find((row) => row.is_booker) ?? null) : null;
+  const bookedBy = roster.booker_name
+    ? t('venueToday.sheet.bookedBy', { name: roster.booker_name })
+    : t('venueToday.sheet.bookedByPlayer');
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -247,15 +273,32 @@ function AppGame({
 
   return (
     <>
-      <Text tone="inkMuted">
-        {roster.booker_name
-          ? t('venueToday.sheet.bookedBy', { name: roster.booker_name })
-          : t('venueToday.sheet.bookedByPlayer')}
-      </Text>
-      {roster.players.length === 0 ? <Text tone="inkMuted">{t('venueToday.sheet.nobodyYet')}</Text> : null}
-      {roster.players.map((player) => (
+      {phones.state.status === 'error' ? (
+        <View testID="booking-sheet-phones-failed">
+          <Banner
+            tone="danger"
+            message={t('venueToday.sheet.phonesFailed')}
+            action={{ label: t('ui.tryAgain'), onPress: () => void phones.reload() }}
+          />
+        </View>
+      ) : null}
+      {phonesOn && !bookerHasRow ? (
+        <PhoneLine
+          large={large}
+          testID="booker-phone-line"
+          buttons={<PhoneButtons phone={bookerPhone} name={bookerPhone?.name ?? roster.booker_name} testID="booker" />}>
+          <Text tone="inkMuted">{bookedBy}</Text>
+        </PhoneLine>
+      ) : (
+        <Text tone="inkMuted">{bookedBy}</Text>
+      )}
+      {players.length === 0 ? <Text tone="inkMuted">{t('venueToday.sheet.nobodyYet')}</Text> : null}
+      {players.map((player) => (
         <PlayerRow
           key={player.share_id}
+          phonesOn={phonesOn}
+          phone={byProfile?.get(player.profile_id) ?? null}
+          large={large}
           player={player}
           matchId={roster.match_id}
           actions={actions}
@@ -315,7 +358,64 @@ function AppGame({
   );
 }
 
+/** A line with the Call and WhatsApp slot at its end; from 120% text the slot
+ *  moves under it. The slot keeps its size whether or not buttons arrive, so
+ *  nothing moves when the numbers load. */
+function PhoneLine({
+  large,
+  buttons,
+  testID,
+  children,
+}: {
+  large: boolean;
+  buttons: ReactNode;
+  testID: string;
+  children: ReactNode;
+}) {
+  return (
+    <View testID={testID} style={large ? styles.phoneStack : styles.phoneLine}>
+      <View style={large ? undefined : styles.flex}>{children}</View>
+      <View style={[styles.phoneSlot, large && styles.phoneSlotUnder]}>{buttons}</View>
+    </View>
+  );
+}
+
+/** Call for every number the server returned; WhatsApp only when that
+ *  booking's is_minor is false and the number has a country code. */
+function PhoneButtons({ phone, name, testID }: { phone: BookingPhone | null; name: string | null; testID: string }) {
+  const { t } = useTranslation();
+  if (!phone) return null;
+  const who = name ?? phone.name;
+  const call = callUrl(phone.phone);
+  const whatsApp = phone.is_minor ? null : whatsAppUrl(phone.phone);
+  return (
+    <>
+      {call ? (
+        <IconButton
+          icon="phone.fill"
+          variant="surface"
+          accessibilityLabel={t('venueToday.sheet.callLabel', { name: who })}
+          testID={`${testID}-call`}
+          onPress={() => void Linking.openURL(call)}
+        />
+      ) : null}
+      {whatsApp ? (
+        <IconButton
+          icon="bubble.left.fill"
+          variant="surface"
+          accessibilityLabel={t('venueToday.sheet.whatsAppLabel', { name: who })}
+          testID={`${testID}-whatsapp`}
+          onPress={() => void Linking.openURL(whatsApp)}
+        />
+      ) : null}
+    </>
+  );
+}
+
 function PlayerRow({
+  phonesOn,
+  phone,
+  large,
   player,
   matchId,
   actions,
@@ -326,6 +426,11 @@ function PlayerRow({
   onBack,
   openCustomer,
 }: {
+  /** Whether this booking has a phone slot at all (not a cancelled one). */
+  phonesOn: boolean;
+  /** The server's number for this player, if it returned one. */
+  phone: BookingPhone | null;
+  large: boolean;
   player: RosterPlayer;
   matchId: string | null;
   actions: BookingSheetActions;
@@ -354,22 +459,34 @@ function PlayerRow({
     setArriving(false);
     setArrivalError(refusal);
   }
+  const line = (
+    <View style={styles.playerLine}>
+      <View style={styles.flex}>
+        <CustomerName
+          name={name}
+          openCustomer={openCustomer}
+          who={player.profile_id ? { kind: 'player', id: player.profile_id } : null}
+          testID={`player-${player.share_id}-open`}>
+          <Text>{player.is_booker ? t('venueToday.sheet.playerIsBooker', { name }) : name}</Text>
+        </CustomerName>
+      </View>
+      <Text variant="callout" tone={tone}>
+        {label}
+      </Text>
+    </View>
+  );
   return (
     <View testID={`player-${player.share_id}`} style={styles.player}>
-      <View style={styles.playerLine}>
-        <View style={styles.flex}>
-          <CustomerName
-            name={name}
-            openCustomer={openCustomer}
-            who={player.profile_id ? { kind: 'player', id: player.profile_id } : null}
-            testID={`player-${player.share_id}-open`}>
-            <Text>{player.is_booker ? t('venueToday.sheet.playerIsBooker', { name }) : name}</Text>
-          </CustomerName>
-        </View>
-        <Text variant="callout" tone={tone}>
-          {label}
-        </Text>
-      </View>
+      {phonesOn ? (
+        <PhoneLine
+          large={large}
+          testID={`player-${player.share_id}-phone-line`}
+          buttons={<PhoneButtons phone={phone} name={player.name} testID={`player-${player.share_id}`} />}>
+          {line}
+        </PhoneLine>
+      ) : (
+        line
+      )}
       {attendance ? (
         <Text variant="caption" tone={attendance.tone}>
           {attendance.label}
@@ -636,6 +753,17 @@ const styles = StyleSheet.create({
   player: { gap: space.xs },
   playerLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   flex: { flex: 1 },
+  phoneLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  phoneStack: { gap: space.xs },
+  // Room for Call and WhatsApp from the first frame, filled or not.
+  phoneSlot: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: space.xs,
+    width: controlSize.circle.md * 2 + space.xs,
+    height: controlSize.circle.md,
+  },
+  phoneSlotUnder: { width: undefined, justifyContent: 'flex-start' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   quote: { gap: space.sm },
   nameLink: { minHeight: MIN_TOUCH, justifyContent: 'center', alignSelf: 'flex-start' },

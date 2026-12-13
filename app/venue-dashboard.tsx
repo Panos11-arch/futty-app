@@ -705,6 +705,7 @@ export default function VenueDashboardScreen() {
 
       <BookingSheet
         key={sheet?.key ?? 'none'}
+        venueId={venue?.id ?? ''}
         visible={opened !== null}
         onClose={() => {
           rosterRequest.current += 1;
