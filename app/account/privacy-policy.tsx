@@ -24,7 +24,8 @@ function PrivacyPolicyEn() {
       <DocBullet>Email address: account sign-in and password recovery.</DocBullet>
       <DocBullet>Username, full name: identifies you to other players and teammates.</DocBullet>
       <DocBullet>
-        Phone number (optional): only shown to other users if you turn on &quot;Show my number
+        Phone number: needed to book or join a game. Venues you book with see it, as described in
+        &quot;What venues see&quot;. Other users see it only if you turn on &quot;Show my number
         publicly&quot;, off by default.
       </DocBullet>
       <DocBullet>
@@ -109,8 +110,17 @@ function PrivacyPolicyEn() {
       <DocBullet>your food and drink orders at that venue;</DocBullet>
       <DocBullet>anything you owe that venue;</DocBullet>
       <DocBullet>
+        the mobile number of each player in your bookings at that venue, to contact you about the
+        booking: for upcoming bookings and those played in the last 90 days (for players under 18,
+        only until the booking ends);
+      </DocBullet>
+      <DocBullet>
         whether you checked in, and how many times you held a spot and didn&apos;t show up.
       </DocBullet>
+      <DocParagraph>
+        Venues may use your number only to contact you about your bookings, never for marketing.
+        They never see your email.
+      </DocParagraph>
       <DocParagraph>
         A venue never sees your bookings, payments, debts or no-shows at another venue.
       </DocParagraph>
@@ -316,8 +326,10 @@ function PrivacyPolicyEl() {
         Όνομα χρήστη, ονοματεπώνυμο: σας αναγνωρίζουν οι άλλοι παίκτες και οι συμπαίκτες σας.
       </DocBullet>
       <DocBullet>
-        Αριθμός τηλεφώνου (προαιρετικά): εμφανίζεται σε άλλους χρήστες μόνο αν ενεργοποιήσετε το
-        «Show my number publicly», που είναι απενεργοποιημένο από προεπιλογή.
+        Αριθμός κινητού: χρειάζεται για να κλείσετε ή να μπείτε σε παιχνίδι. Τον βλέπουν τα γήπεδα
+        όπου κλείνετε, όπως περιγράφεται στο «Τι βλέπουν τα γήπεδα». Οι άλλοι χρήστες τον βλέπουν
+        μόνο αν ενεργοποιήσετε το «Show my number publicly», που είναι απενεργοποιημένο από
+        προεπιλογή.
       </DocBullet>
       <DocBullet>
         Ημερομηνία γέννησης: χρησιμοποιείται μόνο για τον έλεγχο της ηλικίας σας. Δεν εμφανίζεται
@@ -414,8 +426,17 @@ function PrivacyPolicyEl() {
       <DocBullet>τις παραγγελίες φαγητού και ποτού σας σε αυτό το γήπεδο·</DocBullet>
       <DocBullet>ό,τι οφείλετε σε αυτό το γήπεδο·</DocBullet>
       <DocBullet>
+        τον αριθμό κινητού κάθε παίκτη στις κρατήσεις σας σε αυτό το γήπεδο, για να επικοινωνούν
+        μαζί σας για την κράτηση: για τις επόμενες κρατήσεις και όσες παίχτηκαν τις τελευταίες 90
+        ημέρες (για παίκτες κάτω των 18, μόνο μέχρι να τελειώσει η κράτηση)·
+      </DocBullet>
+      <DocBullet>
         αν κάνατε check-in, και πόσες φορές είχατε θέση σε κράτηση και δεν εμφανιστήκατε.
       </DocBullet>
+      <DocParagraph>
+        Τα γήπεδα μπορούν να χρησιμοποιούν τον αριθμό σας μόνο για να επικοινωνούν μαζί σας για τις
+        κρατήσεις σας, ποτέ για διαφήμιση. Δεν βλέπουν ποτέ το email σας.
+      </DocParagraph>
       <DocParagraph>
         Ένα γήπεδο δεν βλέπει ποτέ τις κρατήσεις, τις πληρωμές, τις οφειλές ή τις μη εμφανίσεις σας
         σε άλλο γήπεδο.

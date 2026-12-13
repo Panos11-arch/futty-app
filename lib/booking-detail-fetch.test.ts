@@ -32,12 +32,24 @@ it.each([
   mockVenue.mockResolvedValue({ data: row, error: null });
   const detail = await fetchBookingDetail('b1');
   expect(detail.venueTakingPlayers).toBe(expected);
-  expect(mockVenue).toHaveBeenCalledWith('venues', 'is_live', 'id', detailFixture().venue.id);
+  expect(mockVenue).toHaveBeenCalledWith('venues', 'is_live, phone', 'id', detailFixture().venue.id);
   expect(detail.cancellation).toEqual(terms);
 });
 
 // P6e: the booker answers a venue's offer, or removes an accepted venue
 // player (spec 13 "Venue-offered players"). Offer ids only; refusals in words.
+// Spec 13, phone numbers: the player's booking screen has Call, from venues.phone.
+it.each([
+  [{ is_live: true, phone: '+357 25 123 456' }, 'tel:+35725123456'],
+  [{ is_live: true, phone: null }, null],
+  [{ is_live: true, phone: '  ' }, null],
+  [null, null],
+])('venues.phone %j -> venueCallUrl %s', async (row, expected) => {
+  mockVenue.mockResolvedValue({ data: row, error: null });
+  const detail = await fetchBookingDetail('b1');
+  expect(detail.venueCallUrl).toBe(expected);
+});
+
 describe('venue players', () => {
   beforeEach(() => mockRpc.mockReset());
 

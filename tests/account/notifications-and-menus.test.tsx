@@ -365,6 +365,8 @@ describe('How Futty works (S23c: tidied, true to spec 13)', () => {
   });
 });
 
+const VENUES_SEE_PHONE = 'Venues you book with see your mobile for your bookings';
+
 describe('Privacy settings', () => {
   it('the switch saves the same field', async () => {
     mockUpdateProfile.mockResolvedValue({ error: null });
@@ -374,6 +376,16 @@ describe('Privacy settings', () => {
     expectWordsRules();
     await fireEvent(screen.getByLabelText('Show phone on profile'), 'valueChange', true);
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith('me', { show_phone_publicly: true }));
+  });
+
+  // Spec 13 "Moving bookings, refunds until kickoff and phone numbers",
+  // section 1: a line, no switch.
+  it('says venues you book with see your mobile, as a line with no switch', async () => {
+    mockProfile = { status: 'ready', profile: { id: 'me', show_phone_publicly: false } };
+    await render(<PrivacySettingsScreen />);
+    expect(screen.getByTestId('privacy-venues-see-phone').props.children).toBe(VENUES_SEE_PHONE);
+    expect(screen.getAllByRole('switch')).toHaveLength(1);
+    expect(screen.queryByLabelText(VENUES_SEE_PHONE)).toBeNull();
   });
 
   it('a failed save is one line, not the server message', async () => {

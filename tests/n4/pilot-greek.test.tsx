@@ -137,7 +137,12 @@ const title = () => (globalThis as { mockScreenOptions?: { title?: string } }).m
 
 const SCREENS: [string, () => ReactElement, string, string[]][] = [
   ['Settings', () => <SettingsScreen />, 'Ρυθμίσεις', ['Απόρρητο', 'Ειδοποιήσεις', 'Ασφάλεια', 'Εμφάνιση', 'Προσβασιμότητα', 'Διαγραφή λογαριασμού']],
-  ['Privacy', () => <PrivacySettingsScreen />, 'Απόρρητο', ['Εμφάνιση τηλεφώνου στο προφίλ']],
+  [
+    'Privacy',
+    () => <PrivacySettingsScreen />,
+    'Απόρρητο',
+    ['Εμφάνιση τηλεφώνου στο προφίλ', 'Τα γήπεδα όπου κλείνεις βλέπουν το κινητό σου για τις κρατήσεις σου'],
+  ],
   ['Security', () => <SecuritySettingsScreen />, 'Ασφάλεια', ['Κλείδωμα με δακτυλικό αποτύπωμα']],
   ['Appearance', () => <AppearanceScreen />, 'Εμφάνιση', ['Σύστημα', 'Φωτεινή', 'Σκοτεινή']],
   ['Accessibility', () => <AccessibilityScreen />, 'Προσβασιμότητα', ['Μέγεθος κειμένου', 'Γραμματοσειρά για δυσλεξία', 'Για αχρωματοψία']],
@@ -212,7 +217,7 @@ describe('details in Greek', () => {
   it('a question opens in place with its Greek answer', async () => {
     await show(<HelpScreen />, 'dark', 2, 1);
     await fireEvent.press(screen.getByText('Ποιος βλέπει τον αριθμό τηλεφώνου μου;'));
-    expect(screen.getByText(/^Κανείς, εκτός αν ανοίξεις/)).toBeTruthy();
+    expect(screen.getByText(/^Τα γήπεδα όπου κλείνεις βλέπουν το κινητό σου/)).toBeTruthy();
     expectNothingCut();
     await screen.unmount();
   });

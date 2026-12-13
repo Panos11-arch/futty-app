@@ -15,6 +15,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
+import { describePhoneSaveError } from '@/lib/account-phone';
 import { avatarLook } from '@/lib/avatar';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useAuth } from '@/lib/auth';
@@ -329,8 +330,9 @@ export default function EditProfileScreen() {
     setBusy(false);
 
     if (updateError) {
-      // Never the server's own text.
-      setError(serverErrorFallback());
+      // Never the server's own text. One account per number (spec 13,
+      // phone numbers): says so when another account uses it.
+      setError(updateError.message?.includes('phone_taken') ? describePhoneSaveError(updateError.message) : serverErrorFallback());
     } else {
       saved.current = true;
       router.back();

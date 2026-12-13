@@ -530,7 +530,7 @@ describe('signUp', () => {
     try {
       await renderWithUrl(null);
       await act(async () => {
-        await auth.signUp({ ...params, fullName: 'New Player', dateOfBirth: '2000-05-05' });
+        await auth.signUp({ ...params, fullName: 'New Player', dateOfBirth: '2000-05-05', phone: ' +357 99123456 ' });
       });
     } finally {
       await i18n.changeLanguage('en');
@@ -542,6 +542,8 @@ describe('signUp', () => {
             username: 'new_player',
             full_name: 'New Player',
             date_of_birth: '2000-05-05',
+            // Spec 13, phone numbers: the trigger copies it to the profile.
+            phone: '+357 99123456',
             language: 'el',
           },
         }),

@@ -23,6 +23,15 @@ import { i18n, t } from '@/lib/i18n';
 import { CASES, expectNotCut, show } from '@/tests/r4c/scale';
 import { textWidth } from '@/tests/font-metrics';
 
+// The phone field's country list (closed here) needs no safe area.
+jest.mock('@/components/popup-modal', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    PopupModal: ({ visible, children }: { visible: boolean; children: React.ReactNode }) =>
+      visible ? <View>{children}</View> : null,
+  };
+});
+
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
   jest.requireActual('../r4c/scale').windowDimensionsMock(),
 );
@@ -83,7 +92,8 @@ function shownWords(): string[] {
 /** Names that stay as they are in Greek, the player's own email, the
  *  placeholder address, and Apple's own button (drawn by iOS in the phone's
  *  language; the test stand-in carries an English label). */
-const ALLOWED = [/Continue with Apple/g, /\S+@\S+/g, /maria_k/g, /\b(Futty|futty|Google|Apple|Face ID|Touch ID|Email|email)\b/g];
+// CY: the mobile's country code (components/phone-field.tsx), the same in every language.
+const ALLOWED = [/Continue with Apple/g, /\S+@\S+/g, /maria_k/g, /\b(Futty|futty|Google|Apple|Face ID|Touch ID|Email|email|CY)\b/g];
 
 function expectNoEnglish() {
   const left = shownWords()
@@ -200,6 +210,7 @@ describe('sign in in Greek', () => {
     await fireEvent.press(screen.getByTestId('sign-in-dob'));
     await fireEvent.press(screen.getByTestId('sign-in-dob-picker'));
     expect(screen.getByLabelText('Ημερομηνία γέννησης 2000-05-05')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('phone-field-number'), '99123456');
     await fireEvent.press(screen.getByTestId('sign-in-submit'));
     expect(screen.getByText('Το «maria_k» χρησιμοποιείται ήδη.')).toBeTruthy();
     expectNoEnglish();

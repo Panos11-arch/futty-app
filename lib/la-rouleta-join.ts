@@ -8,6 +8,7 @@
 // join_la_rouleta_player check everything, and every refusal is shown with
 // laRouletaErrorLine. This file never adds, divides or works out an amount.
 import { fetchLaRouletaQuote, laRouletaErrorLine, PREMIUM_REQUIRED, type LaRouletaQuote, type LaRouletaTeam } from '@/lib/la-rouleta';
+import { ensurePhone, noticePhoneRequired, PHONE_REQUIRED } from '@/lib/account-phone';
 import { LA_ROULETA_TEAMS } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import type { MyTeam } from '@/lib/use-my-teams';
@@ -103,9 +104,17 @@ export type Joined = { booking_id: string; share_id: string; slot: number };
 
 export type JoinResult = { joined: Joined } | { error: string; code: string };
 
+/** Spec 13, phone numbers: a player without a mobile adds it before
+ *  joining (ensurePhone opened the ask). */
+function phoneHeldBack(): JoinResult {
+  return { error: laRouletaErrorLine(PHONE_REQUIRED), code: PHONE_REQUIRED };
+}
+
 /** A captain joins with his team (a free slot of the 4). */
 export async function joinLaRouletaTeam(bookingId: string, teamId: string): Promise<JoinResult> {
+  if (!(await ensurePhone())) return phoneHeldBack();
   const { data, error } = await supabase.rpc('join_la_rouleta_team', { p_booking_id: bookingId, p_team_id: teamId });
+  noticePhoneRequired(error?.message);
   if (error) return { error: laRouletaErrorLine(error.message), code: error.message };
   return { joined: data as Joined };
 }
@@ -114,11 +123,13 @@ export async function joinLaRouletaTeam(bookingId: string, teamId: string): Prom
  *  team's open post, a Premium player who isn't a member (Panos, 11
  *  December). The server checks both. */
 export async function joinLaRouletaPlayer(bookingId: string, teamId: string, postId?: string): Promise<JoinResult> {
+  if (!(await ensurePhone())) return phoneHeldBack();
   const { data, error } = await supabase.rpc('join_la_rouleta_player', {
     p_booking_id: bookingId,
     p_team_id: teamId,
     ...(postId ? { p_post_id: postId } : {}),
   });
+  noticePhoneRequired(error?.message);
   if (error) return { error: laRouletaErrorLine(error.message), code: error.message };
   return { joined: data as Joined };
 }

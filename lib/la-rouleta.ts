@@ -8,6 +8,7 @@
 //
 // Reads for P4b (the games, the table and the finals): la_rouleta_detail,
 // fetchLaRouletaDetail below.
+import { ensurePhone, noticePhoneRequired, PHONE_REQUIRED } from '@/lib/account-phone';
 import { t } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
@@ -110,6 +111,7 @@ export const PREMIUM_REQUIRED = 'premium_required';
 
 /** A server refusal in words; an unknown one is the generic line. */
 export function laRouletaErrorLine(code: string | null | undefined): string {
+  if (code === PHONE_REQUIRED) return t('accountPhone.ask');
   const key = `laRouleta.errors.${code ?? 'generic'}`;
   const line = t(key);
   return line === key ? t('ui.errors.tryAgain') : line;
@@ -185,6 +187,8 @@ export async function bookLaRouleta(choice: {
   teamId: string;
   pitchIds: string[];
 }): Promise<{ booked: Booked } | { error: string; code: string }> {
+  // Spec 13, phone numbers: no booking without a mobile.
+  if (!(await ensurePhone())) return { error: laRouletaErrorLine(PHONE_REQUIRED), code: PHONE_REQUIRED };
   const { data, error } = await supabase.rpc('book_la_rouleta', {
     p_venue_id: choice.venueId,
     p_day: choice.day,
@@ -193,6 +197,7 @@ export async function bookLaRouleta(choice: {
     p_team_id: choice.teamId,
     p_pitch_ids: choice.pitchIds,
   });
+  noticePhoneRequired(error?.message);
   if (error) return { error: laRouletaErrorLine(error.message), code: error.message };
   return { booked: data as Booked };
 }

@@ -22,6 +22,9 @@
 create schema if not exists tests;
 grant usage on schema tests to anon, authenticated, service_role;
 
+-- Each test user's own phone number (create_user).
+create sequence if not exists tests.phone_seq;
+
 -- A new auth user (the on_auth_user_created trigger also creates the
 -- profile). Security definer so it works whatever role is active.
 -- An adult born on 1 January 1990 unless p_metadata has a date_of_birth key:
@@ -39,6 +42,11 @@ declare
 begin
   if not v_metadata ? 'date_of_birth' then
     v_metadata := v_metadata || '{"date_of_birth": "1990-01-01"}';
+  end if;
+  -- A phone of their own unless p_metadata has a phone key: a player without
+  -- one can't create or join a booking (phone_required, 13 December).
+  if not v_metadata ? 'phone' then
+    v_metadata := v_metadata || jsonb_build_object('phone', '+35797' || lpad(nextval('tests.phone_seq')::text, 6, '0'));
   end if;
   insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
   values ('00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated', p_email,

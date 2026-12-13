@@ -4,6 +4,7 @@
 // app sends only the player's choices (mode, card or cash, credit, the
 // non-refundable acceptance) and never an amount. The share changes state
 // only when Stripe's verified webhook says the money was held or taken.
+import { ensurePhone, noticePhoneRequired, phoneRequiredLine } from '@/lib/account-phone';
 import { bookSlot, type PaymentMode } from '@/lib/booking-actions';
 import { describeBookingErrorMessage, serverErrorFallback } from '@/lib/booking-errors';
 import { createSharePayment, listBookingShares, payDemoShare, type SharePaymentOptions } from '@/lib/booking-shares';
@@ -196,6 +197,8 @@ export async function payForSlot(
 ): Promise<PayOutcome & { bookingId: string | null; pitchTaken?: true; link?: 'my-bookings'; holdRanOut?: true }> {
   let id = bookingId;
   if (!id) {
+    // A player without a mobile adds it first (spec 13, phone numbers).
+    if (!(await ensurePhone())) return { status: 'error', message: phoneRequiredLine(), bookingId: null };
     const { data, error } = await bookSlot({
       ...slot,
       mode,
@@ -210,6 +213,7 @@ export async function payForSlot(
       if (code === 'duplicate_booking') {
         return { status: 'error', message: alreadyBookedLine(slot.start), bookingId: null, link: 'my-bookings' };
       }
+      if (noticePhoneRequired(code)) return { status: 'error', message: phoneRequiredLine(), bookingId: null };
       return {
         status: 'error',
         message: payErrorLine(code, detail),

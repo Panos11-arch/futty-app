@@ -110,6 +110,15 @@ describe('Edit profile: the player card fields', () => {
     expect((await save()).favourite_player).toBeNull();
   });
 
+  // Spec 13, phone numbers: one account per number.
+  it('a number another account uses: says so, and stays', async () => {
+    mockUpdate.mockResolvedValue({ error: { message: 'phone_taken' } });
+    await draw();
+    await save();
+    expect(await screen.findByText('Another Futty account already uses this mobile.')).toBeTruthy();
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
   it('shows one line when saving fails, and stays', async () => {
     mockUpdate.mockResolvedValue({ error: { message: 'profiles_favourite_player_check' } });
     await draw();

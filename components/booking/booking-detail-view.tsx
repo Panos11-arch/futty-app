@@ -92,6 +92,9 @@ export type BookingDetailViewProps = {
   onAddToCalendar: () => void;
   inCalendar: boolean;
   onDirections: () => void;
+  /** Call the venue (spec 13, phone numbers): shown when the venue has a
+   *  phone (detail.venueCallUrl). */
+  onCallVenue?: () => void;
   /** Re-check N5: Ask Tina about this booking (she gets its own fee and refund). */
   onAskTina?: () => void;
   onPayShare: () => void;
@@ -212,6 +215,7 @@ function BookingDetailReady({
   onAddToCalendar,
   inCalendar,
   onDirections,
+  onCallVenue,
   onAskTina,
   onPayShare,
   paymentConfirming = null,
@@ -568,6 +572,9 @@ function BookingDetailReady({
             label={t('venuePage.directions')}
             onPress={onDirections}
           />
+          {onCallVenue && detail.venueCallUrl ? (
+            <QuickAction testID="booking-detail-call" icon="phone.fill" label={t('venuePage.call')} onPress={onCallVenue} />
+          ) : null}
           {!cancelled && onAskTina ? (
             <View style={styles.tinaAction}>
               <AskTinaButton testID="booking-detail-ask-tina" accessibilityLabel={t('ai.ask')} onPress={onAskTina} />

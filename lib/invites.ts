@@ -1,5 +1,6 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 
+import { noticePhoneRequired } from '@/lib/account-phone';
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
@@ -15,7 +16,11 @@ export type InviteStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | '
  *  15 minutes, or until kickoff if that comes first, to pay or hold (cash:
  *  the fee held by card, or Premium's card saved). No method: card. */
 export async function acceptInvite(inviteId: string, method?: 'card' | 'cash') {
-  return supabase.rpc('accept_invite', method ? { p_invite_id: inviteId, p_method: method } : { p_invite_id: inviteId });
+  const result = await supabase.rpc('accept_invite', method ? { p_invite_id: inviteId, p_method: method } : { p_invite_id: inviteId });
+  // Spec 13, phone numbers: joining a game needs a mobile. The invite may be
+  // a team's, so the server decides, and its refusal opens the ask.
+  noticePhoneRequired(result.error?.message);
+  return result;
 }
 
 /** S20A (b): the card player's one line while his spot waits for payment. */
@@ -103,6 +108,8 @@ export async function inviteStatuses(inviteIds: string[]) {
 
 export function describeInviteError(error: PostgrestError) {
   switch (error.message) {
+    case 'phone_required':
+      return t('accountPhone.ask');
     case 'not_captain':
       return t('bookSearch.inviteErrors.not_captain');
     case 'already_on_team':

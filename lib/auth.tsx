@@ -41,6 +41,10 @@ export type SignUpParams = {
   fullName?: string;
   /** YYYY-MM-DD (S12, A1). The server refuses under 14. */
   dateOfBirth?: string;
+  /** "+357 99123456", as the country-code picker writes it (spec 13, phone
+   *  numbers). The server keeps it unless another account uses it; the
+   *  player is then asked again before their first booking. */
+  phone?: string;
 };
 
 type SignUpResult = {
@@ -174,6 +178,9 @@ export function authRedirectTo(path: string) {
  * Writes the caller's own `profiles` row. Upserted rather than inserted so it
  * stays correct alongside the `on auth.users` trigger in supabase/schema.sql —
  * whichever runs second is a no-op instead of a duplicate-key error.
+ * The phone isn't written here: the trigger copied it from the sign-up
+ * metadata, or left it out when another account uses it (the player is then
+ * asked before their first booking), and an upsert would fail on that.
  */
 async function ensureProfile(user: User, params: SignUpParams) {
   const { error } = await supabase.from('profiles').upsert(
@@ -526,6 +533,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
               username: username ?? null,
               full_name: fullName ?? null,
               date_of_birth: params.dateOfBirth || null,
+              phone: params.phone?.trim() || null,
               // N4c-2c: the confirm-email template picks its language from this.
               language: currentLanguage(),
             },

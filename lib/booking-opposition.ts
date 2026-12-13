@@ -4,6 +4,7 @@
 // server's (booking_detail's 'v2', my_opposition_invites,
 // my_no_opponent_choices, pay-other-half); the app sends only ids and
 // choices.
+import { ensurePhone, noticePhoneRequired, PHONE_REQUIRED } from '@/lib/account-phone';
 import { describeBookingErrorMessage } from '@/lib/booking-errors';
 import type { PaymentSheet } from '@/lib/booking-checkout';
 import { describeFunctionError } from '@/lib/edge-functions';
@@ -281,11 +282,14 @@ export async function acceptOpposition(
   losersPay = false,
 ): Promise<{ accepted: AcceptedOpposition } | { error: string }> {
   // B1d: a Losers pay game is accepted knowingly ("Accept Losers pay").
+  // Spec 13, phone numbers: a player without a mobile adds it first.
+  if (!(await ensurePhone())) return { error: words(PHONE_REQUIRED) };
   const { data, error } = await supabase.rpc('accept_opposition', {
     p_invite_id: inviteId,
     p_mode: mode,
     ...(losersPay ? { p_losers_pay: true } : {}),
   });
+  noticePhoneRequired(error?.message);
   if (error || !data) return { error: words(error?.message) };
   return { accepted: data as AcceptedOpposition };
 }

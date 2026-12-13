@@ -7,16 +7,18 @@ export type Platform = 'ios' | 'android';
 /** Every e2e login is on this domain; nothing else is ever selected. */
 export const E2E_EMAIL_DOMAIN = 'e2e.futty.app';
 
-export type E2eUser = { email: string; username: string; fullName: string; platform: Platform };
+/** `phone`: each login's own mobile (E.164), so booking and joining never stop
+ *  at the phone ask (phone_required, spec 13 phone numbers, 13 December). */
+export type E2eUser = { email: string; username: string; fullName: string; platform: Platform; phone: string };
 
 /** Two per platform, so iOS and Android never share a login. The flows
  *  sign in as the first of each; the second is there for journeys that
  *  need another player (invites, joining). */
 export const E2E_USERS: readonly E2eUser[] = [
-  { email: `e2e-ios-1@${E2E_EMAIL_DOMAIN}`, username: 'e2e_ios_1', fullName: 'E2E iOS One', platform: 'ios' },
-  { email: `e2e-ios-2@${E2E_EMAIL_DOMAIN}`, username: 'e2e_ios_2', fullName: 'E2E iOS Two', platform: 'ios' },
-  { email: `e2e-android-1@${E2E_EMAIL_DOMAIN}`, username: 'e2e_android_1', fullName: 'E2E Android One', platform: 'android' },
-  { email: `e2e-android-2@${E2E_EMAIL_DOMAIN}`, username: 'e2e_android_2', fullName: 'E2E Android Two', platform: 'android' },
+  { email: `e2e-ios-1@${E2E_EMAIL_DOMAIN}`, username: 'e2e_ios_1', fullName: 'E2E iOS One', platform: 'ios', phone: '+35799990001' },
+  { email: `e2e-ios-2@${E2E_EMAIL_DOMAIN}`, username: 'e2e_ios_2', fullName: 'E2E iOS Two', platform: 'ios', phone: '+35799990002' },
+  { email: `e2e-android-1@${E2E_EMAIL_DOMAIN}`, username: 'e2e_android_1', fullName: 'E2E Android One', platform: 'android', phone: '+35799990003' },
+  { email: `e2e-android-2@${E2E_EMAIL_DOMAIN}`, username: 'e2e_android_2', fullName: 'E2E Android Two', platform: 'android', phone: '+35799990004' },
 ];
 
 /** Fixed ids, so the flows can name the venue's card (free-venue-<id>) and
@@ -97,6 +99,7 @@ export const E2E_STAFF: readonly E2eStaff[] = [
     email: `e2e-ios-staff@${E2E_EMAIL_DOMAIN}`,
     username: 'e2e_ios_staff',
     fullName: 'E2E iOS Staff',
+    phone: '+35799990005',
     platform: 'ios',
     venue: { id: 'e2e00000-0000-4000-8000-000000000041', name: 'E2E Staff Arena iOS' },
     pitchId: 'e2e00000-0000-4000-8000-000000000051',
@@ -105,6 +108,7 @@ export const E2E_STAFF: readonly E2eStaff[] = [
     email: `e2e-android-staff@${E2E_EMAIL_DOMAIN}`,
     username: 'e2e_android_staff',
     fullName: 'E2E Android Staff',
+    phone: '+35799990006',
     platform: 'android',
     venue: { id: 'e2e00000-0000-4000-8000-000000000042', name: 'E2E Staff Arena Android' },
     pitchId: 'e2e00000-0000-4000-8000-000000000052',

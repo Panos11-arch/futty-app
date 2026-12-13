@@ -295,6 +295,9 @@ function BookingDetail() {
         onAddToCalendar={addToCalendar}
         inCalendar={inCalendar}
         onDirections={directions}
+        onCallVenue={() => {
+          if (detail?.venueCallUrl) void Linking.openURL(detail.venueCallUrl);
+        }}
         onAskTina={detail ? () => router.push(futtyAiHref(NEW_CHAT, detail.venue.id, detail.booking.id)) : undefined}
         onPayShare={() => router.push({ pathname: '/booking-payment', params: { bookingId: id } })}
         paymentConfirming={waiting ? { phase: confirmation.phase, onRetry: confirmation.retry } : null}
