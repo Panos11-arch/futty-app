@@ -238,7 +238,8 @@ describe('on a Greek phone', () => {
     expect(STANDINGS_COLUMNS.find((c) => c.key === 'points')?.spoken).toBe('βαθμοί');
     expect(ZONE_LOOK.relegation.label).toBe('Υποβιβασμός');
     expect(COMPETITION_TABS.map((tab) => tab.label)).toEqual(['Επισκόπηση', 'Αγώνες', 'Βαθμολογία', 'Στατιστικά παικτών', 'Στατιστικά ομάδων', 'Δυναμικότητα']);
-    expect(TOURNAMENT_TABS.find((tab) => tab.value === 'knockout')?.label).toBe('Νοκ άουτ');
+    // Retest 14 December: the tab names the phase (Dimitris); the status stays «Νοκ άουτ».
+    expect(TOURNAMENT_TABS.find((tab) => tab.value === 'knockout')?.label).toBe('Φάση των νοκ άουτ');
     expect(STAT_CARDS.players.clean_sheets.title).toBe('Ανέπαφη εστία');
     expect(PLAYER_STAT_GROUPS.defence.label).toBe('Άμυνα');
     expect(PLAYER_STAT_GROUPS.summary.columns.map((c) => c.label)).toEqual(['Βαθ', 'Αγ', 'Γκ', 'Ασ']);

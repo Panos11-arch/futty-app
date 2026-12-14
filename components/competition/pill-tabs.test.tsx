@@ -33,8 +33,14 @@ async function show(value: Tab = 'a') {
   return { onChange, view };
 }
 
-/** The row is 300 wide and its tabs 600: half are hidden. */
+/** Retest 14 December (item 15): the arrow's own slot at the row's right end,
+ *  so it never lies over a tab: its 44 pt circle with space.sm either side. */
+const SLOT = controlSize.circle.md + space.sm * 2;
+
+/** The whole row is 300 + SLOT wide, the scrolling part 300 and its tabs
+ *  600: half are hidden. */
 async function overflow() {
+  await fireEvent(screen.getByTestId('tabs-row'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300 + SLOT, height: 44 } } });
   const row = screen.getByTestId('tabs');
   await fireEvent(row, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 44 } } });
   await fireEvent(row, 'contentSizeChange', 600, 44);
@@ -45,12 +51,36 @@ async function overflow() {
 }
 
 describe('PillTabs: showing that the row scrolls', () => {
-  it('no hint while every tab fits', async () => {
+  it('no hint and no slot while every tab fits', async () => {
     await show();
+    await fireEvent(screen.getByTestId('tabs-row'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 600, height: 44 } } });
     const row = screen.getByTestId('tabs');
     await fireEvent(row, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 600, height: 44 } } });
     await fireEvent(row, 'contentSizeChange', 500, 44);
     expect(screen.queryByTestId('tabs-more')).toBeNull();
+    expect(flatStyle(row).marginRight ?? 0).toBe(0);
+  });
+
+  // Retest 14 December (item 15): at the start of the bar the arrow lay over
+  // the 4th tab's label. It now has its own slot: the scrolling part ends
+  // before it, so no tab is ever under it.
+  it('the arrow sits in its own slot, never over a tab', async () => {
+    await show();
+    const row = await overflow();
+    const look = flatStyle(screen.getByTestId('tabs-more'));
+    expect(flatStyle(row).marginRight).toBe(SLOT);
+    // The arrow's left edge is right of where the tabs end.
+    expect(Number(look.right) + Number(look.width)).toBeLessThan(SLOT);
+  });
+
+  it('at the end the arrow hides and its slot stays, so nothing moves', async () => {
+    await show();
+    const row = await overflow();
+    await fireEvent(row, 'momentumScrollEnd', {
+      nativeEvent: { contentOffset: { x: 300, y: 0 }, contentSize: { width: 600, height: 44 }, layoutMeasurement: { width: 300, height: 44 } },
+    });
+    expect(screen.queryByTestId('tabs-more')).toBeNull();
+    expect(flatStyle(row).marginRight).toBe(SLOT);
   });
 
   it('a 44 pt circle chevron while tabs are hidden on the right, labelled for screen readers', async () => {
@@ -63,7 +93,7 @@ describe('PillTabs: showing that the row scrolls', () => {
     expect(look.width).toBe(controlSize.circle.md);
     expect(look.height).toBe(controlSize.circle.md);
     expect(look.borderRadius).toBeGreaterThanOrEqual(controlSize.circle.md / 2);
-    // It lies over the row: nothing else moves when it shows or hides.
+    // It is placed in its slot: nothing else moves when it shows or hides.
     expect(look.position).toBe('absolute');
   });
 

@@ -125,7 +125,8 @@ export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = 
         <View testID="next-game-facts" style={styles.facts}>
           <WhenPill label={when} />
           <FactPill label={gameFormatLabel(booking.format)} />
-          {venue?.city ? <FactPill label={venue.city} /> : null}
+          {/* Android retest (14 December): a city is never cut; at large text it wraps. */}
+          {venue?.city ? <FactPill label={venue.city} wrap /> : null}
         </View>
         {atVenue && (atVenue.amenities.length > 0 || atVenue.hasAfterGameOffers) ? (
           <View style={styles.rosterRow}>

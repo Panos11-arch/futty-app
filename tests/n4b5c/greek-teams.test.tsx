@@ -162,9 +162,20 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phone) => {
     mockCompetitions = [{ league_id: 'l1', name: 'Nicosia Sevens', format: '7-a-side', running: true }];
     await show(<TeamProfileScreen />, scheme, slider, phone);
     await waitFor(() => expect(screen.getByText('Πρωταθλήματα')).toBeTruthy());
-    expectGreek(ENGLISH, ['Λευκωσία', 'Κατηγορία: Χρυσό', 'Διαχείριση ομάδας', 'Παίκτες', 'Αρχηγός', 'Αναπληρωματικός/ή', 'Απολογισμός', 'Φόρμα', 'Πρόσφατοι αγώνες', 'Δυναμικότητα', '5x5', '7x7', 'Φόρμα: νίκη, ήττα άνευ αγώνα, ισοπαλία, ήττα', '5x5: θέση 3, 1012 πόντοι', 'Bea Kyprianou, Αναπληρωματικός/ή'], [/^Ann Georgiou$/, /^Bea Kyprianou$/, 'Nicosia Sevens']);
+    expectGreek(ENGLISH, ['Λευκωσία', 'Κατηγορία: Χρυσό', 'Διαχείριση ομάδας', 'Παίκτες', 'Αρχηγός', 'Αναπληρωματικός/ή', 'Απολογισμός', 'Φόρμα', 'Πρόσφατοι αγώνες', 'Δυναμικότητα 5x5: #3 · 1012 πόντοι', '7x7', 'Φόρμα: νίκη, ήττα άνευ αγώνα, ισοπαλία, ήττα', 'Δυναμικότητα 5x5: θέση 3, 1012 πόντοι', 'Bea Kyprianou, Αναπληρωματικός/ή'], [/^Ann Georgiou$/, /^Bea Kyprianou$/, 'Nicosia Sevens']);
     expectNotCut('Tigers');
     expectNotCut('Nicosia Sevens');
+    // Retest 14 December: the power pill names the ranking, so it can't be
+    // read as a second level; no caption of its own.
+    expect(screen.queryByText('Δυναμικότητα')).toBeNull();
+    expectNotCut('Δυναμικότητα 5x5: #3 · 1012 πόντοι');
+  });
+
+  it('a team page: one power-ranking point is singular', async () => {
+    mockPower = { status: 'ready', rows: [{ format: '5-a-side', rank: 2, points: 1 }], reload: jest.fn() };
+    await show(<TeamProfileScreen />, scheme, slider, phone);
+    expect(await screen.findByText('Δυναμικότητα 5x5: #2 · 1 πόντος')).toBeTruthy();
+    expect(screen.getByLabelText('Δυναμικότητα 5x5: θέση 2, 1 πόντος')).toBeTruthy();
   });
 
   it('a team page that failed, and a deleted team, are Greek', async () => {

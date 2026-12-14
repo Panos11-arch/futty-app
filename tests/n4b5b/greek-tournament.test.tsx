@@ -215,7 +215,7 @@ describe.each(CASES)('a tournament’s page in Greek, %s, %s', (scheme, _label, 
         'Τουρνουά 5x5',
         'Φάση ομίλων',
         'Εγγραφές ανοιχτές',
-        'Νοκ άουτ',
+        'Φάση των νοκ άουτ',
         'Βασικός/ή',
         'Αναπληρωματικός/ή',
         `Πληρωμή 12,00${NBSP}€`,
@@ -232,6 +232,15 @@ describe.each(CASES)('a tournament’s page in Greek, %s, %s', (scheme, _label, 
     expect(screen.getByTestId('tournament-squad-p1-role-voice').props.accessibilityLabel).toBe('Βασικός/ή');
     expectNotCut('Nuevo Campo Cup');
     expectNotCut('Kato United');
+  });
+
+  // Retest 14 December (item 15): the Knockout tab reads «Φάση των νοκ άουτ»
+  // (Dimitris), and no tab label is cut.
+  it('the tab labels, never cut', async () => {
+    await show(<TournamentPage />, scheme, slider, phoneScale);
+    expect(screen.getByRole('tab', { name: 'Φάση των νοκ άουτ' })).toBeTruthy();
+    expect(screen.queryByText('Νοκ άουτ')).toBeNull();
+    for (const label of ['Επισκόπηση', 'Αγώνες', 'Βαθμολογία', 'Φάση των νοκ άουτ', 'Στατιστικά ομάδων', 'Δυναμικότητα']) expectNotCut(label);
   });
 
   it('Standings: one table per group, Greek columns and Quarter-finals', async () => {
