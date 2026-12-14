@@ -15,8 +15,18 @@
 // exactly as sent: «Ο διοργανωτής θα χρεωθεί 41,80 €» or «Επιστροφή 40,00 €
 // στον διοργανωτή». A bigger format waits for the booker to pay
 // (awaiting_payment); the dashboard says so.
+//
+// Android retest, 14 December (B6 at 200%): what is saved comes first.
+// «Τώρα» (the booking's own slot, from the board until the server's comes
+// back), «Νέα» (the slot picked, then the server's) and the answer sit above
+// the pickers, so the pinned Save never hides them. Νέα keeps at least
+// Τώρα's height, so nothing under it moves when the answer comes. Before
+// anything changes, Νέα is the booking's own slot (my call). The «Ώρα» row
+// scrolls to the chosen time when it isn't in view (B6, B7). A format
+// change's amounts come after the pickers, so a tapped chip never moves
+// under the finger.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { FactPill } from '@/components/booking/booking-pills';
 import { Button, Chip, Sheet, Text } from '@/components/ui';
@@ -103,6 +113,13 @@ export function MoveSheet({
   const [combinations, setCombinations] = useState<MoveCombination[]>([]);
   const checker = useMemo(() => createMoveChecker(booking.id, check), [booking.id, check]);
   const alive = useRef(true);
+  // Τώρα's height, kept for Νέα.
+  const [fromHeight, setFromHeight] = useState(0);
+  // The «Ώρα» row: its width, how far it is scrolled, and where each chip sits.
+  const timeRow = useRef<ScrollView>(null);
+  const rowWidth = useRef(0);
+  const rowScroll = useRef(0);
+  const chips = useRef(new Map<string, { x: number; width: number }>());
 
   useEffect(() => {
     alive.current = true;
@@ -142,6 +159,37 @@ export function MoveSheet({
   const reason = saveRefusal ?? (answer?.status === 'refused' ? answer.reason : null);
   const change = ok ? (checked?.format_change ?? null) : null;
 
+  // Τώρα: the server's, else the booking's own from the board. Νέα: the
+  // server's, else the slot picked (its start only: the end is the server's).
+  const names = (ids: string[]) => ids.map((id) => pitches.find((p) => p.id === id)?.name ?? '').filter(Boolean).join(' + ');
+  const nowSlot: MoveSlot = checked?.from ?? {
+    day,
+    start_time: booking.start_time,
+    end_time: booking.end_time,
+    pitch_ids: booking.pitch_ids,
+    pitches: names(booking.pitch_ids),
+  };
+  const newSlot: MoveSlot =
+    checked?.to ??
+    (unchanged
+      ? nowSlot
+      : { day: target.day, start_time: target.start, end_time: null, pitch_ids: target.pitchIds, pitches: names(target.pitchIds) });
+
+  /** The chosen time into view when it isn't; a time already in view stays put. */
+  function revealTime() {
+    const chip = chips.current.get(target.start);
+    const width = rowWidth.current;
+    if (!chip || width === 0) return;
+    const scrolled = rowScroll.current;
+    if (chip.x >= scrolled && chip.x + chip.width <= scrolled + width) return;
+    const x = Math.max(0, chip.x - space.lg);
+    rowScroll.current = x;
+    timeRow.current?.scrollTo?.({ x, animated: false });
+  }
+  // A drop, a day change or a tap: only the chosen time matters.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => revealTime(), [target.start, target.day]);
+
   function pickFormat(next: string) {
     setPicked(next);
     setTarget((was) => {
@@ -171,6 +219,27 @@ export function MoveSheet({
       closeOnSwipe="handle"
       primaryAction={{ label: t('venueToday.move.save'), onPress: save, loading: saving, disabled: !ok, testID: 'move-save' }}>
       <ScrollView style={{ maxHeight: height * 0.62 }} contentContainerStyle={styles.content} testID="move-sheet">
+        <SlotFacts
+          testID="move-from"
+          title={t('venueToday.move.from')}
+          slot={nowSlot}
+          onLayout={(e) => setFromHeight(e.nativeEvent.layout.height)}
+        />
+        <SlotFacts testID="move-to" title={t('venueToday.move.to')} slot={newSlot} minHeight={fromHeight} />
+
+        {/* A fixed slot: checking, free or refused never moves what's under it. */}
+        <View testID="move-reason-slot" style={styles.reasonSlot}>
+          {answer?.status === 'checking' && !saveRefusal ? <Text tone="inkMuted">{t('venueToday.move.checking')}</Text> : null}
+          {ok && !saveRefusal ? <Text tone="success">{t('venueToday.move.free')}</Text> : null}
+          {reason ? (
+            <View testID="move-reason">
+              <Text tone="danger" accessibilityRole="alert">
+                {reason}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
         <DayField
           testID="move-day"
           label={t('venueToday.move.day')}
@@ -181,16 +250,37 @@ export function MoveSheet({
 
         <View style={styles.section}>
           <Text variant="headline">{t('venueToday.move.time')}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+          <ScrollView
+            ref={timeRow}
+            testID="move-times"
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.row}
+            scrollEventThrottle={16}
+            onScroll={(e) => {
+              rowScroll.current = e.nativeEvent.contentOffset.x;
+            }}
+            onLayout={(e: LayoutChangeEvent) => {
+              rowWidth.current = e.nativeEvent.layout.width;
+              revealTime();
+            }}>
             {times.map((time) => (
-              <Chip
+              <View
                 key={time}
-                testID={`move-time-${time}`}
-                label={time}
-                tabular
-                selected={time === target.start}
-                onPress={() => setTarget((was) => ({ ...was, start: time }))}
-              />
+                testID={`move-time-slot-${time}`}
+                onLayout={(e: LayoutChangeEvent) => {
+                  const { x, width } = e.nativeEvent.layout;
+                  chips.current.set(time, { x, width });
+                  if (time === target.start) revealTime();
+                }}>
+                <Chip
+                  testID={`move-time-${time}`}
+                  label={time}
+                  tabular
+                  selected={time === target.start}
+                  onPress={() => setTarget((was) => ({ ...was, start: time }))}
+                />
+              </View>
             ))}
           </ScrollView>
         </View>
@@ -227,27 +317,7 @@ export function MoveSheet({
           </View>
         </View>
 
-        {checked ? (
-          <>
-            <SlotFacts testID="move-from" title={t('venueToday.move.from')} slot={checked.from} />
-            <SlotFacts testID="move-to" title={t('venueToday.move.to')} slot={checked.to} />
-          </>
-        ) : null}
-
         {change ? <FormatChangeFacts change={change} /> : null}
-
-        {/* A fixed slot: checking, free or refused never moves what's under it. */}
-        <View testID="move-reason-slot" style={styles.reasonSlot}>
-          {answer?.status === 'checking' && !saveRefusal ? <Text tone="inkMuted">{t('venueToday.move.checking')}</Text> : null}
-          {ok && !saveRefusal ? <Text tone="success">{t('venueToday.move.free')}</Text> : null}
-          {reason ? (
-            <View testID="move-reason">
-              <Text tone="danger" accessibilityRole="alert">
-                {reason}
-              </Text>
-            </View>
-          ) : null}
-        </View>
 
         {phone ? (
           <Button
@@ -293,10 +363,23 @@ function FormatChangeFacts({ change }: { change: FormatChange }) {
 }
 
 /** "Now" or "New": day, time and pitch, one fact per pill. */
-function SlotFacts({ testID, title, slot }: { testID: string; title: string; slot: MoveSlot }) {
+function SlotFacts({
+  testID,
+  title,
+  slot,
+  minHeight = 0,
+  onLayout,
+}: {
+  testID: string;
+  title: string;
+  slot: MoveSlot;
+  /** Kept free so nothing under it moves (Νέα keeps Τώρα's height). */
+  minHeight?: number;
+  onLayout?: (e: LayoutChangeEvent) => void;
+}) {
   const time = slot.end_time ? `${hhmm(slot.start_time)}–${hhmm(slot.end_time)}` : hhmm(slot.start_time);
   return (
-    <View testID={testID} style={styles.section}>
+    <View testID={testID} style={[styles.section, { minHeight }]} onLayout={onLayout}>
       <Text variant="callout" tone="inkMuted">
         {title}
       </Text>

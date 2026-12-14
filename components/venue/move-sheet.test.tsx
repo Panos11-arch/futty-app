@@ -309,6 +309,111 @@ describe('MoveSheet: another format (spec 13 section 4)', () => {
   });
 });
 
+// Android retest, 14 December (B6, b6-move-sheet-*-200): at 200% «Τώρα/Νέα»
+// sat below the fold, behind the pinned «Αποθήκευση». Now → new and the
+// server's answer come first, above the pickers; Νέα keeps its place while
+// it is checked. B6/B7: the «Ώρα» row started at 07:00 and never showed
+// the chosen time.
+describe('MoveSheet: what you save comes first (retest 14 December)', () => {
+  const fromButton = (o: Partial<MoveSheetProps> = {}) => props({ initial: null, ...o });
+  const { layoutEvent } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+
+  /** Where each testID first shows in the rendered tree, top to bottom. */
+  function order(...ids: string[]) {
+    const json = JSON.stringify(screen.toJSON());
+    return ids.map((id) => json.indexOf(`"testID":"${id}"`));
+  }
+
+  it('Τώρα, Νέα and the answer sit above the day, time and pitch pickers', async () => {
+    await draw();
+    const [from, to, reason, day, pitch] = order('move-from', 'move-to', 'move-reason-slot', 'move-day', 'move-pitch-p1');
+    expect(from).toBeGreaterThanOrEqual(0);
+    expect(from).toBeLessThan(to);
+    expect(to).toBeLessThan(reason);
+    expect(reason).toBeLessThan(day);
+    expect(day).toBeLessThan(pitch);
+  });
+
+  it('from the Move button, Τώρα and Νέα show at once: the booking’s own slot, nothing asked', async () => {
+    const p = await draw(fromButton());
+    const from = screen.getByTestId('move-from');
+    expect(within(from).getByText('Sun 20 Dec')).toBeTruthy();
+    expect(within(from).getByText('18:00–19:00')).toBeTruthy();
+    expect(within(from).getByText('Pitch 1')).toBeTruthy();
+    const to = screen.getByTestId('move-to');
+    expect(within(to).getByText('18:00–19:00')).toBeTruthy();
+    expect(within(to).getByText('Pitch 1')).toBeTruthy();
+    expect(p.check).not.toHaveBeenCalled();
+  });
+
+  it('while the server is asked, Νέα shows the picked slot; then the server’s', async () => {
+    let reply: (value: ReturnType<typeof answer>) => void = () => {};
+    const check = jest.fn(() => new Promise<ReturnType<typeof answer>>((resolve) => (reply = resolve)));
+    await draw(fromButton({ check }));
+    await fireEvent.press(screen.getByTestId('move-time-19:00'));
+    await fireEvent.press(screen.getByTestId('move-pitch-p2'));
+    await settle();
+    const to = () => screen.getByTestId('move-to');
+    expect(within(to()).getByText('19:00')).toBeTruthy();
+    expect(within(to()).getByText('Pitch 2')).toBeTruthy();
+    await act(async () => reply(answer(true)));
+    await settle();
+    expect(within(to()).getByText('19:00–20:00')).toBeTruthy();
+  });
+
+  it('Νέα keeps at least Τώρα’s height, so nothing under it moves when the answer comes', async () => {
+    await draw(fromButton());
+    await act(async () => {
+      fireEvent(screen.getByTestId('move-from'), 'layout', layoutEvent(320, 132));
+    });
+    expect(screen.getByTestId('move-to')).toHaveStyle({ minHeight: 132 });
+  });
+
+  describe('the time row shows the chosen time', () => {
+    const { ScrollView } = jest.requireActual<typeof import('react-native')>('react-native');
+    const scrollTo = (ScrollView.prototype as unknown as { scrollTo: jest.Mock }).scrollTo;
+    const CHIP = 80;
+    const GAP = 8;
+
+    /** Lays the row out 300 wide, each chip 80 wide with an 8 gap. */
+    async function layOut() {
+      await act(async () => {
+        fireEvent(screen.getByTestId('move-times'), 'layout', layoutEvent(300, 44));
+      });
+      const slots = screen.getAllByTestId(/^move-time-slot-/);
+      await act(async () => {
+        slots.forEach((slot, i) =>
+          fireEvent(slot, 'layout', { nativeEvent: { layout: { x: i * (CHIP + GAP), y: 0, width: CHIP, height: 44 } } }),
+        );
+      });
+    }
+
+    beforeEach(() => scrollTo.mockClear());
+
+    it('opens on 18:00 in view, not on 07:00', async () => {
+      await draw(fromButton());
+      await layOut();
+      // 18:00 is the 23rd half hour from 07:00: at 22 × 88 = 1936.
+      expect(scrollTo).toHaveBeenLastCalledWith({ x: 1936 - 16, animated: false });
+    });
+
+    it('tapping a time already in view scrolls nothing', async () => {
+      await draw(fromButton());
+      await layOut();
+      scrollTo.mockClear();
+      await fireEvent.press(screen.getByTestId('move-time-18:30'));
+      await settle();
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('a drop on 21:00 opens on 21:00', async () => {
+      await draw(props({ initial: { day: '2026-12-20', start: '21:00', pitchIds: ['p2'] } }));
+      await layOut();
+      expect(scrollTo).toHaveBeenLastCalledWith({ x: 28 * 88 - 16, animated: false });
+    });
+  });
+});
+
 describe('Call the booker', () => {
   it('calls the number the server gave, read when the sheet opens', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);

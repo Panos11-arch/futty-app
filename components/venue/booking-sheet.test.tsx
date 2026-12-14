@@ -740,6 +740,48 @@ describe('BookingSheet: Call and WhatsApp', () => {
     expect(mockRpc).not.toHaveBeenCalledWith('venue_booking_phones', expect.anything());
   });
 
+  // Android retest, 14 December (B6, b6-dashboard-booking-sheet): the
+  // booker's name wrapped one word a line, squeezed by the paid status and
+  // Call/WhatsApp. The status goes under the name; the name has the line.
+  it.each([
+    ['light', 1],
+    ['light', 2],
+    ['dark', 1],
+    ['dark', 2],
+  ] as const)('in Greek, %s at %sx: the status sits under the name, never beside it', async (appearance, textScale) => {
+    const { flatStyle, neverCut, withTheme } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+    await i18n.changeLanguage('el');
+    try {
+      phones = [phoneRow({})];
+      await render(
+        withTheme(
+          <BookingSheet
+            venueId="v1"
+            visible
+            onClose={jest.fn()}
+            booking={appBooking()}
+            state={{ status: 'ready', roster: appRoster() }}
+            onRetry={jest.fn()}
+            actions={actions()}
+          />,
+          { appearance, textScale },
+        ),
+      );
+      await screen.findByTestId('player-s1-call');
+      const line = screen.getByTestId('player-s1-line');
+      expect(flatStyle(line).flexDirection ?? 'column').toBe('column');
+      const name = within(line).getByText('Nikos Georgiou · Έκανε την κράτηση');
+      expect(neverCut(name)).toBe(true);
+      // The status is the line's last child, under the name.
+      expect(within(line).getAllByText(/./).at(-1)).not.toBe(name);
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage('en');
+      });
+    }
+  });
+
   it('keeps no number: opening the sheet again reads the server again', async () => {
     phones = [phoneRow({})];
     await open(appRoster());
