@@ -6,7 +6,7 @@
 // 2 γήπεδα»), line 3 the status (players or payment) with a small icon; then
 // «Αναμονή πληρωμής» and the conditions line when they apply. Each line is
 // one line with an ellipsis, except line 2: its time is never cut (Dimitris's
-// review of #535, the retest's B5). Where line 2 has no room the pitch count
+// review of PR 535, the retest's B5). Where line 2 has no room the pitch count
 // goes first, then the format; a time that still doesn't fit wraps to two
 // lines. When the block is too short the last lines go first, so a line is
 // never cut in half. Every count and amount is the server's
