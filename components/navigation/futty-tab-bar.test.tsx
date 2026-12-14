@@ -67,8 +67,8 @@ const ROUTES: [name: string, title: string, testID: string | undefined][] = [
   ['play', 'Play', undefined],
 ];
 
-function props(focused = 0) {
-  const routes = ROUTES.map(([name]) => ({ key: `${name}-key`, name, params: undefined }));
+function props(focused = 0, focusedParams?: Record<string, string>) {
+  const routes = ROUTES.map(([name], i) => ({ key: `${name}-key`, name, params: i === focused ? focusedParams : undefined }));
   const descriptors = Object.fromEntries(
     ROUTES.map(([name, title, testID]) => [
       `${name}-key`,
@@ -183,11 +183,31 @@ describe('the active tab', () => {
     expect(lightPalette.tabSelectedInk).toBe(lightPalette.green);
   });
 
-  it('marks no tab while a hidden route (Play) is showing', async () => {
-    await draw(props(6));
-    for (const id of ['home', 'community', 'rankings', 'profile']) {
-      expect(flatStyle(screen.getByTestId(`tab-${id}-pill`)).backgroundColor).toBeUndefined();
-    }
+  // Android retest, 14 December (item 33): a screen opened from a Home tile
+  // or the menu lit no tab. A hidden route now lights the tab it belongs to
+  // (spec 15 section 0.9): Leagues and Play's Matches are under Home; Play's
+  // Teams (its default) and /team are Profile → My teams.
+  const lit = () =>
+    ['home', 'community', 'rankings', 'profile'].filter(
+      (id) => flatStyle(screen.getByTestId(`tab-${id}-pill`)).backgroundColor === lightPalette.tabSelectedBg,
+    );
+
+  it.each([
+    ['Leagues', 5, undefined, 'home'],
+    ['Play, Matches', 6, { segment: 'matches' }, 'home'],
+    ['Play, Teams', 6, { segment: 'teams' }, 'profile'],
+    ['Play, no segment (Teams)', 6, undefined, 'profile'],
+    ['Team', 4, undefined, 'profile'],
+  ] as const)('%s lights the tab it belongs to, and only that one', async (_name, index, params, tab) => {
+    await draw(props(index, params));
+    expect(lit()).toEqual([tab]);
+    expect(screen.getByTestId(`tab-${tab}`).props.accessibilityState).toEqual({ selected: true });
+  });
+
+  it('a tab still opens its own screen from a hidden route it lights', async () => {
+    const p = await draw(props(5));
+    await fireEvent.press(screen.getByTestId('tab-home'));
+    expect(p.navigation.navigate).toHaveBeenCalledWith('index', undefined);
   });
 });
 

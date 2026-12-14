@@ -16,13 +16,29 @@ const BAR_ROUTES: readonly string[] = VISIBLE_TABS.map((t) => t.name).filter((n)
 const CARD_BEFORE = 'rankings';
 
 /**
+ * The bar tab a route belongs to (Android retest, 14 December, item 33):
+ * hidden routes opened from a Home tile or the menu light the tab their
+ * screen lives under (spec 15 section 0.9). Leagues and Play's Matches are
+ * Home's (Home → Leagues, Home → Find a match); Play's Teams, its default,
+ * and /team are Profile's (Profile → My teams). A bar route is its own.
+ */
+export function barTabFor(route: { name: string; params?: object }): string {
+  const segment = (route.params as { segment?: unknown } | undefined)?.segment;
+  if (route.name === 'leagues') return 'index';
+  if (route.name === 'play') return segment === 'matches' ? 'index' : 'profile';
+  if (route.name === 'team') return 'profile';
+  return route.name;
+}
+
+/**
  * The tab bar (S2, spec 15 section 0.5; Futty Redesign 2, 04 to 06): Home,
  * Community, the Card button, Rankings and Profile, in a floating surface
  * pill 16 from the sides with a soft shadow. The active tab is a filled pill
  * (night in light mode) with its icon and its name; the other tabs are icons
  * only and keep their names for screen readers. The bar takes its own room
  * below the screens, so it never covers what a screen draws and never moves
- * when a screen scrolls. Hidden routes (play, team, leagues) never show.
+ * when a screen scrolls. Hidden routes (play, team, leagues) never show;
+ * they light the tab they belong to (barTabFor).
  *
  * Five equal slots that never move (Panos, 2 December): Home, Community,
  * the Card button in the middle, Rankings, Profile. Every tab shows its icon
@@ -36,7 +52,10 @@ export function FuttyTabBar({ state, descriptors, navigation, insets }: BottomTa
   const styles = useStyles();
   const { colors } = useTheme();
   const [cardOpen, setCardOpen] = useState(false);
-  const focusedKey = state.routes[state.index]?.key;
+  const focused = state.routes[state.index];
+  const focusedKey = focused?.key;
+  // The tab lit: the focused route's own, or the one a hidden route belongs to.
+  const litName = focused ? barTabFor(focused) : null;
 
   const routes = BAR_ROUTES.map((name) => state.routes.find((r) => r.name === name)).filter(
     (r): r is (typeof state.routes)[number] => !!r,
@@ -52,7 +71,7 @@ export function FuttyTabBar({ state, descriptors, navigation, insets }: BottomTa
       <View testID="tab-bar-row" style={styles.row}>
         {routes.map((route) => {
           const { options } = descriptors[route.key];
-          const selected = route.key === focusedKey;
+          const selected = route.name === litName;
           const title = options.title ?? route.name;
           const testID = options.tabBarButtonTestID;
           return (
