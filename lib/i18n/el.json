@@ -4761,7 +4761,7 @@
       "standings": "Βαθμολογία",
       "awards": "Βραβεία",
       "playerStats": "Στατιστικά παικτών",
-      "knockout": "Νοκ άουτ",
+      "knockout": "Φάση των νοκ άουτ",
       "stats": "Στατιστικά ομάδων",
       "power": "Δυναμικότητα",
       "premiumTab": "{tab}, Premium",
@@ -6077,9 +6077,11 @@
         "headToHead": "Μεταξύ τους"
       },
       "power": {
-        "title": "Δυναμικότητα",
+        "pill_one": "Δυναμικότητα {format}: #{rank} · {count} πόντος",
+        "pill_other": "Δυναμικότητα {format}: #{rank} · {count} πόντοι",
         "error": "Δεν ήταν δυνατή η φόρτωση της κατάταξης.",
-        "spoken": "{format}: θέση {rank}, {points} πόντοι"
+        "spoken_one": "Δυναμικότητα {format}: θέση {rank}, {count} πόντος",
+        "spoken_other": "Δυναμικότητα {format}: θέση {rank}, {count} πόντοι"
       },
       "tiers": {
         "bronze": "Χάλκινο",

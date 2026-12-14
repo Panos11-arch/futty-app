@@ -264,12 +264,34 @@ describe('Team profile', () => {
     };
     await renderReady();
     expect(mockPowerCalls).toContain('tigers');
-    expect(screen.getByText('Power ranking')).toBeTruthy();
-    expect(screen.getByText('#3 · 1012')).toBeTruthy();
-    expect(screen.getByText('#1 · 1047')).toBeTruthy();
-    expect(screen.getByLabelText('5-a-side: number 3, 1012 points')).toBeTruthy();
+    // Retest 14 December: each pill names the ranking itself, so «#3 · 1012»
+    // can't be read as a second team level; no separate caption.
+    expect(screen.queryByText('Power ranking')).toBeNull();
+    expect(screen.getByText('Power ranking 5-a-side: #3 · 1012 points')).toBeTruthy();
+    expect(screen.getByText('Power ranking 9-a-side: #1 · 1047 points')).toBeTruthy();
+    expect(screen.getByLabelText('Power ranking 5-a-side: position 3, 1012 points')).toBeTruthy();
+    expect(screen.getByLabelText('Power ranking 9-a-side: position 1, 1047 points')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('team-power-ranking-9'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/rankings', params: { view: 'power', format: '9-a-side' } });
+  });
+
+  it('retest 14 December: one point is singular, on screen and spoken', async () => {
+    mockMyTeams = { status: 'ready', teams: [] };
+    mockPower = { status: 'ready', rows: [{ format: '7-a-side', rank: 2, points: 1, matches: 1 }], reload: jest.fn() };
+    await renderReady();
+    expect(screen.getByText('Power ranking 7-a-side: #2 · 1 point')).toBeTruthy();
+    expect(screen.getByLabelText('Power ranking 7-a-side: position 2, 1 point')).toBeTruthy();
+  });
+
+  describe.each(CASES)('retest 14 December: the labelled power pill, %s, %s', (scheme, _label, slider, phoneScale) => {
+    it('is one label in one pill, never cut', async () => {
+      mockMyTeams = { status: 'ready', teams: [] };
+      mockPower = { status: 'ready', rows: [{ format: '5-a-side', rank: 4, points: 980, matches: 5 }], reload: jest.fn() };
+      await show(<TeamProfileScreen />, scheme, slider, phoneScale);
+      const pill = await screen.findByTestId('team-power-ranking-5');
+      expect(within(pill).getByText('Power ranking 5-a-side: #4 · 980 points')).toBeTruthy();
+      expectNotCut('Power ranking 5-a-side: #4 · 980 points');
+    });
   });
 
   it('S15: no power ranking section when the team is listed nowhere', async () => {

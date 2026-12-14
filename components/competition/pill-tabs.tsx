@@ -11,6 +11,12 @@
 // it hides at the end. Choosing a tab scrolls it fully into view.
 // Android re-check (12 December): it stayed at the end over the last tab;
 // the offset where a scroll stops now counts, within a few points.
+// Android retest (14 December): at the start of the row the arrow lay over
+// the 4th tab's label. While the tabs don't fit, the arrow has its own slot
+// at the row's right end and the scrolling part ends before it, so no tab is
+// ever under it (my call). The slot depends only on whether the tabs fit
+// (text size), never on where the row is scrolled: at the end the arrow
+// hides and its slot stays, so nothing moves.
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
@@ -43,6 +49,8 @@ const EDGE = space.lg;
 /** Android re-check (12 December): Android rounds the scroll offset, so the end
  *  is reached within this much. */
 const END_SLACK = space.xs;
+/** The arrow's slot: its circle with space.sm either side. */
+const SLOT = controlSize.circle.md + space.sm * 2;
 
 export function PillTabs<T extends string>({ tabs, value, onChange, accessibilityLabel, testID }: PillTabsProps<T>) {
   const styles = useStyles();
@@ -50,8 +58,11 @@ export function PillTabs<T extends string>({ tabs, value, onChange, accessibilit
   const { t } = useTranslation();
   const scroll = useRef<ScrollView>(null);
   const [view, setView] = useState({ x: 0, width: 0, content: 0 });
+  /** The whole row's width, the arrow's slot included. */
+  const [rowWidth, setRowWidth] = useState(0);
+  const overflow = rowWidth > 0 && view.content - rowWidth > END_SLACK;
   const places = useRef(new Map<T, { x: number; width: number }>());
-  const more = view.width > 0 && view.content - (view.x + view.width) > END_SLACK;
+  const more = overflow && view.width > 0 && view.content - (view.x + view.width) > END_SLACK;
 
   // A chosen tab that is partly hidden scrolls fully into view.
   useEffect(() => {
@@ -76,10 +87,17 @@ export function PillTabs<T extends string>({ tabs, value, onChange, accessibilit
   };
 
   return (
-    <View style={styles.wrap}>
+    <View
+      testID={`${testID ?? 'pill-tabs'}-row`}
+      style={styles.wrap}
+      onLayout={(e: LayoutChangeEvent) => {
+        const width = e.nativeEvent.layout.width;
+        setRowWidth((w) => (w === width ? w : width));
+      }}>
       <ScrollView
         ref={scroll}
         testID={testID}
+        style={overflow ? styles.beforeSlot : undefined}
         horizontal
         showsHorizontalScrollIndicator={false}
         accessibilityRole="tablist"
@@ -164,7 +182,9 @@ const useStyles = makeStyles(({ colors, hairline }) => ({
   },
   selected: { backgroundColor: colors.selectedFill },
   selectedLabel: { color: colors.onSelected },
-  /** The circle chevron over the row's right end. */
+  /** The scrolling part ends where the arrow's slot starts. */
+  beforeSlot: { marginRight: SLOT },
+  /** The circle chevron, in its slot at the row's right end. */
   more: {
     position: 'absolute',
     right: space.sm,

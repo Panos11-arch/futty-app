@@ -258,3 +258,41 @@ describe('Home "Upcoming matches": one card (Home polish, 11 December)', () => {
     });
   });
 });
+
+// Retest 14 December (item 18): the city fact on Home is in the app's
+// language, through cityLabel (lib/find-match.ts) as the venue screens do; a
+// city Futty has no words for shows as sent. Greek at 100% and 200%, light
+// and dark, never cut.
+describe('Home "Upcoming matches": the city in the app language (retest 14 December)', () => {
+  const { CASES, show, expectNotCut } = jest.requireActual<typeof import('../../tests/r4c/scale')>('../../tests/r4c/scale');
+  const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('English: Nicosia', async () => {
+    mockVenues = { status: 'ready', venues: [venue] };
+    mockBookings = { status: 'ready', bookings: [booking('b1')] };
+    await render(<UpcomingMatches refreshSignal={0} />);
+    expect(screen.getByTestId('next-game-facts')).toHaveTextContent(/Nicosia/);
+  });
+
+  it('a city with no words: shown as sent', async () => {
+    await i18n.changeLanguage('el');
+    mockVenues = { status: 'ready', venues: [{ ...venue, city: 'Kakopetria' }] };
+    mockBookings = { status: 'ready', bookings: [booking('b1')] };
+    await render(<UpcomingMatches refreshSignal={0} />);
+    expect(screen.getByTestId('next-game-facts')).toHaveTextContent(/Kakopetria/);
+  });
+
+  it.each(CASES)('Greek, %s, %s: «Λευκωσία», not «Nicosia»', async (scheme, _label, slider, phoneScale) => {
+    await i18n.changeLanguage('el');
+    mockVenues = { status: 'ready', venues: [venue] };
+    mockBookings = { status: 'ready', bookings: [booking('b1')] };
+    await show(<UpcomingMatches refreshSignal={0} />, scheme, slider, phoneScale);
+    const facts = screen.getByTestId('next-game-facts');
+    expect(facts).toHaveTextContent(/Λευκωσία/);
+    expect(facts).not.toHaveTextContent(/Nicosia/);
+    expectNotCut('Λευκωσία');
+  });
+});

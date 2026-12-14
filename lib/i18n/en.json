@@ -6077,9 +6077,11 @@
         "headToHead": "Head-to-head"
       },
       "power": {
-        "title": "Power ranking",
+        "pill_one": "Power ranking {format}: #{rank} · {count} point",
+        "pill_other": "Power ranking {format}: #{rank} · {count} points",
         "error": "Couldn’t load the ranking.",
-        "spoken": "{format}: number {rank}, {points} points"
+        "spoken_one": "Power ranking {format}: position {rank}, {count} point",
+        "spoken_other": "Power ranking {format}: position {rank}, {count} points"
       },
       "tiers": {
         "bronze": "Bronze",

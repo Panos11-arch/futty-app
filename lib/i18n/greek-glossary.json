@@ -910,6 +910,19 @@
       "decidedBy": "Panos",
       "date": "11 December 2026",
       "note": "Feminine: «την Τίνα» (Ρώτα την Τίνα, σύνδεση με την Τίνα), «Η Τίνα γράφει». «Futty AI» stays as is under her name."
+    },
+    {
+      "en": [
+        "Knockout"
+      ],
+      "el": "Νοκ άουτ",
+      "appliesTo": "A tournament's knockout stage as a status pill and as a Power ranking game category.",
+      "decidedBy": "Dimitris",
+      "date": "14 December 2026",
+      "note": "The tournament page's tab names the phase instead: «Φάση των νοκ άουτ», as «Φάση ομίλων» is (Android retest, 14 December).",
+      "slotForms": {
+        "leagues.pageTabs.knockout": "Φάση των νοκ άουτ"
+      }
     }
   ],
   "patterns": [

@@ -15,6 +15,7 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
+import { cityLabel } from '@/lib/find-match';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { useMyBookings } from '@/lib/use-my-bookings';
@@ -46,7 +47,9 @@ export function UpcomingMatches({ refreshSignal }: { refreshSignal: number }) {
 
   function venueFor(venueId: string) {
     const venue = venuesState.status === 'ready' ? venuesState.venues.find((v) => v.id === venueId) : null;
-    return venue ? { name: venue.name, city: venue.city } : null;
+    // Android retest (14 December): the city in the app's language, as the
+    // venue screens show it; a city Futty has no words for shows as sent.
+    return venue ? { name: venue.name, city: venue.city ? cityLabel(venue.city) : venue.city } : null;
   }
 
   if (myBookings.status === 'loading') {
