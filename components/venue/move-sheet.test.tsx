@@ -121,6 +121,29 @@ describe('MoveSheet from a drop', () => {
     expect(p.onClose).not.toHaveBeenCalled();
   });
 
+  // Retest 14 December (#530): the booker's card payment is only held.
+  it('payment_not_taken_yet on the check: when the payment is taken, the server’s time as sent', async () => {
+    const held = { data: { ...answer(false, 'payment_not_taken_yet').data, payment_taken_at: '18:15' } };
+    await draw(props({ check: jest.fn(async () => held) }));
+    expect(within(screen.getByTestId('move-reason')).getByText('The payment is taken at 18:15. Try again after that.')).toBeTruthy();
+    expect(saveDisabled()).toBe(true);
+  });
+
+  it('payment_not_taken_yet on Save: the time from the refusal’s detail', async () => {
+    const p = await draw(props({ move: jest.fn(async () => ({ reason: 'payment_not_taken_yet', detail: '18:15' })) }));
+    await fireEvent.press(save());
+    expect(within(screen.getByTestId('move-reason')).getByText('The payment is taken at 18:15. Try again after that.')).toBeTruthy();
+    expect(p.onMoved).not.toHaveBeenCalled();
+  });
+
+  it.each(CASES)('payment_not_taken_yet in Greek, %s, %s: the sentence and its time are never cut', async (scheme, _label, slider, phoneScale) => {
+    await i18n.changeLanguage('el');
+    const held = { data: { ...answer(false, 'payment_not_taken_yet').data, payment_taken_at: '18:15' } };
+    await show(<MoveSheet {...props({ check: jest.fn(async () => held) })} />, scheme, slider, phoneScale);
+    await settle();
+    expectNotCut('Η πληρωμή χρεώνεται στις 18:15. Δοκίμασε ξανά μετά.');
+  });
+
   it('a failed check says so in one line', async () => {
     await draw(props({ check: jest.fn(async () => ({ reason: 'fetch failed' })) }));
     expect(within(screen.getByTestId('move-reason')).getByText('Couldn’t move it. Try again.')).toBeTruthy();

@@ -47,7 +47,7 @@ import {
 } from '@/lib/venue-move';
 import { formatLabel, hhmm, slotIsPast, SLOT_STARTS, type BoardBooking, type BoardPitch } from '@/lib/venue-today';
 
-type Answer<T> = { data: T } | { reason: string };
+type Answer<T> = { data: T } | { reason: string; detail?: string };
 
 export type MoveSheetProps = {
   visible: boolean;
@@ -208,7 +208,7 @@ export function MoveSheet({
     if (!alive.current) return;
     setSaving(false);
     if ('data' in result) onMoved(result.data);
-    else setSaveRefusal(moveReasonWords(result.reason));
+    else setSaveRefusal(moveReasonWords(result.reason, result.detail ?? null));
   }
 
   return (

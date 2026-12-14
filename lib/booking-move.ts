@@ -122,7 +122,8 @@ export type MoveNotice = {
   full_refund_scope: 'my_spot' | 'whole_team' | null;
 };
 
-type Answer<T> = { data: T } | { reason: string };
+/** detail: the refusal's Postgres DETAIL, when it has one (payment_not_taken_yet's time). */
+type Answer<T> = { data: T } | { reason: string; detail?: string };
 
 /** The server's notice, or null for anything that isn't one. A scope the
  *  app doesn't know offers no full refund. */
@@ -200,5 +201,6 @@ export async function moveBooking(
     p_pitch_ids: pitchIds,
     p_format: format,
   });
-  return error ? { reason: error.message } : { data: data as MoveResult };
+  if (!error) return { data: data as MoveResult };
+  return error.details ? { reason: error.message, detail: error.details } : { reason: error.message };
 }
