@@ -57,15 +57,17 @@ describe('DayCalendar', () => {
 
   it('labels walk-ins and phone bookings, with the amounts the server sent', async () => {
     await draw(dayBoard({ bookings: [appBooking(), walkIn(), phoneBooking()] }));
+    // The kind is the block's colour (and the legend), and still read out.
     const walk = screen.getByTestId('booking-b-walk');
-    expect(walk).toHaveTextContent(/Walk-in/);
+    expect(walk.props.accessibilityLabel).toMatch(/^Walk-in, Andreas/);
     expect(walk).toHaveTextContent(/Andreas/);
+    expect(walk).toHaveTextContent(/5-a-side · 20:00–21:00/);
     expect(walk).toHaveTextContent(/Paid cash · €45\.50/);
     const phone = screen.getByTestId('booking-b-phone');
-    expect(phone).toHaveTextContent(/Phone/);
+    expect(phone.props.accessibilityLabel).toMatch(/^Phone, Maria/);
     expect(phone).toHaveTextContent(/Not paid · €50\.00/);
     const app = screen.getByTestId('booking-b-app');
-    expect(app).toHaveTextContent(/App/);
+    expect(app.props.accessibilityLabel).toMatch(/^App, Nikos Georgiou/);
     expect(app).toHaveTextContent(/7 of 10 in · 1 unpaid · 2 cash to tick/);
   });
 
@@ -164,9 +166,9 @@ describe('DayCalendar', () => {
   });
 
   it('a booking that starts before 07:00 is drawn from 07:00 with an earlier-start note', async () => {
-    await draw(dayBoard({ bookings: [appBooking({ id: 'b-early', start_time: '06:00:00', end_time: '07:30:00' })] }));
+    await draw(dayBoard({ bookings: [appBooking({ id: 'b-early', start_time: '06:00:00', end_time: '08:00:00' })] }));
     const early = screen.getByTestId('booking-b-early');
-    expect(early).toHaveTextContent(/App · 06:00–07:30/);
+    expect(early).toHaveTextContent(/5-a-side · 06:00–08:00/);
     expect(early).toHaveTextContent(/Earlier start/);
   });
 
@@ -200,8 +202,52 @@ describe('DayCalendar', () => {
     const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
     const block = { id: 'blk1', pitch_id: 'p2', starts_at: '09:00:00', ends_at: '10:00:00', reason: null };
     await draw(dayBoard({ bookings: [appBooking()], blocks: [block] }));
-    expect(flatStyle(screen.getByTestId('booking-b-app'))).toMatchObject({ backgroundColor: lightPalette.infoLight, borderRadius: radius.card });
+    expect(flatStyle(screen.getByTestId('booking-b-app'))).toMatchObject({ backgroundColor: lightPalette.greenSoft, borderRadius: radius.card });
     expect(flatStyle(screen.getByTestId('cell-p2-09:00')).backgroundColor).toBe(lightPalette.dangerLight);
+  });
+
+  it.each([
+    ['light', 'lightPalette'],
+    ['dark', 'darkPalette'],
+  ] as const)('retest 14 December: each kind has its soft role colour (%s), with a legend of three chips', async (appearance, name) => {
+    const palette = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme')[name];
+    const { withTheme, flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    await render(
+      withTheme(
+        <DayCalendar
+          board={dayBoard({ bookings: [appBooking(), walkIn(), phoneBooking()] })}
+          clock={{ today: '2026-11-15', now: '12:00' }}
+          onOpenBooking={jest.fn()}
+          onAddAt={jest.fn()}
+          onFlagAt={jest.fn()}
+          onBlockAt={jest.fn()}
+        />,
+        { appearance },
+      ),
+    );
+    expect(flatStyle(screen.getByTestId('booking-b-app')).backgroundColor).toBe(palette.greenSoft);
+    expect(flatStyle(screen.getByTestId('booking-b-walk')).backgroundColor).toBe(palette.warningLight);
+    expect(flatStyle(screen.getByTestId('booking-b-phone')).backgroundColor).toBe(palette.infoLight);
+    const legend = screen.getByTestId('calendar-legend');
+    expect(within(legend).getByText('App')).toBeTruthy();
+    expect(within(legend).getByText('Walk-in')).toBeTruthy();
+    expect(within(legend).getByText('Phone')).toBeTruthy();
+    expect(flatStyle(screen.getByTestId('legend-walk_in')).backgroundColor).toBe(palette.warningLight);
+  });
+
+  it('every block line is one line with an ellipsis: name, format and time, status', async () => {
+    await draw(dayBoard({ bookings: [appBooking({ start_time: '11:30:00', end_time: '12:30:00' })] }));
+    const block = screen.getByTestId('booking-b-app');
+    for (const text of ['Nikos Georgiou', '5-a-side · 11:30–12:30', '7 of 10 in · 1 unpaid · 2 cash to tick']) {
+      expect(within(block).getByText(text).props.numberOfLines).toBe(1);
+    }
+  });
+
+  it('a half-hour block keeps the name only, never half a line', async () => {
+    await draw(dayBoard({ bookings: [walkIn({ start_time: '20:00:00', end_time: '20:30:00' })] }));
+    const block = screen.getByTestId('booking-b-walk');
+    expect(block).toHaveTextContent('Andreas');
+    expect(block).not.toHaveTextContent(/20:00/);
   });
 
   it('says when no pitches are set up', async () => {
@@ -499,9 +545,13 @@ describe('DayCalendar: large text (retest 14 December)', () => {
     await showWidth(286);
     const column = Number(flatStyle(screen.getByTestId('pitch-column-p1')).width);
     const block = screen.getByTestId('booking-b-walk');
-    for (const text of [screen.getByText(long), within(block).getByText(/20:00–21:00/), within(block).getByText('Andreas')]) {
-      expect(neverCut(text)).toBe(true);
-      expect(widestWord(text)).toBeLessThanOrEqual(column - 2 * 16);
+    const name = screen.getByText(long);
+    expect(neverCut(name)).toBe(true);
+    expect(widestWord(name)).toBeLessThanOrEqual(column - 2 * 16);
+    // Retest 14 December: a block's lines are whole lines, one each, with an
+    // ellipsis; a 1-hour block has room for all three at any text size.
+    for (const text of [within(block).getByText('Andreas'), within(block).getByText('5x5 · 20:00–21:00'), within(block).getByText(/45,50/)]) {
+      expect(text.props.numberOfLines).toBe(1);
     }
     expect(within(screen.getByTestId('calendar-times')).getByText('20:00')).toBeTruthy();
     await act(async () => {

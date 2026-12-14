@@ -188,3 +188,40 @@ describe.each(CASES)('MoveSection %s, %s', (scheme, _label, slider, phone) => {
     expectNotCut(lang === 'el' ? 'Μετακίνηση από Eleni Christou, 10:00' : 'Moved by Eleni Christou, 10:00');
   });
 });
+
+// iPhone retest, 14 December: on the booking sheet Move sits beside «Πρότεινε
+// άτομο» and the moves fold under «Moves (N)».
+describe('MoveSection on the booking sheet (collapsed, no button)', () => {
+  const rows = [move({ id: 'm2', seq: 2 }), move({ id: 'm1', seq: 1 })];
+
+  it('shows no Move of its own and folds the moves until tapped', async () => {
+    await draw(props({ showButton: false, collapsed: true, loadHistory: jest.fn(async () => ({ data: rows })) }));
+    expect(screen.queryByTestId('booking-move')).toBeNull();
+    const toggle = screen.getByTestId('booking-move-history-toggle');
+    expect(toggle).toHaveTextContent('Moves (2)');
+    expect(toggle.props.accessibilityState).toMatchObject({ expanded: false });
+    expect(screen.queryByTestId('booking-move-m1')).toBeNull();
+    await fireEvent.press(toggle);
+    expect(screen.getByTestId('booking-move-m2')).toBeTruthy();
+    expect(screen.getByTestId('booking-move-m1')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('booking-move-history-toggle'));
+    expect(screen.queryByTestId('booking-move-m1')).toBeNull();
+  });
+
+  it('no moves: no fold at all', async () => {
+    await draw(props({ showButton: false, collapsed: true, loadHistory: jest.fn(async () => ({ data: [] })) }));
+    expect(screen.queryByTestId('booking-move-history-toggle')).toBeNull();
+  });
+
+  it('in Greek: «Μετακινήσεις (N)»', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      await draw(props({ showButton: false, collapsed: true, loadHistory: jest.fn(async () => ({ data: rows })) }));
+      expect(screen.getByTestId('booking-move-history-toggle')).toHaveTextContent('Μετακινήσεις (2)');
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage('en');
+      });
+    }
+  });
+});

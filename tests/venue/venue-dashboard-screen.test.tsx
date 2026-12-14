@@ -185,7 +185,8 @@ describe('Venue dashboard: Today', () => {
   it('labels a walk-in by its source and contact, never as a booking of the staff member who added it', async () => {
     await open();
     const walk = screen.getByTestId('booking-b-walk');
-    expect(walk).toHaveTextContent(/Walk-in/);
+    // Retest 14 December: the kind is the block's colour, and read out.
+    expect(walk.props.accessibilityLabel).toMatch(/^Walk-in, Andreas/);
     expect(walk).toHaveTextContent(/Andreas/);
     expect(walk).not.toHaveTextContent(/staff/i);
   });

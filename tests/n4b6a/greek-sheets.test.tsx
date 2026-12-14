@@ -99,6 +99,8 @@ jest.mock('expo-router', () => {
 /** The fixtures' names and phones, Apple's and Stripe's names, codes: data, not words. */
 const DATA = [
   'Nikos Georgiou',
+  // The booker's avatar: the initials of a name.
+  'NG',
   'Maria Georgiou',
   'Nuevo Campo',
   'Apple Weather',
@@ -187,9 +189,14 @@ describe('the booking sheet', () => {
     });
     await show(sheet(roster), scheme, slider, phone);
     expectGreek([
-      'Εφαρμογή · 18:00–19:00',
-      'Κράτηση από: Nikos Georgiou',
-      'Nikos Georgiou · Έκανε την κράτηση',
+      // Retest 14 December: the time is the title; the booker has their own card.
+      '18:00–19:00',
+      'Εφαρμογή',
+      'Έκανε την κράτηση',
+      'Πληρωμή',
+      'Χρέωση',
+      'Παρουσία',
+      'Άτομα',
       'Μετρητά, δεν πληρώθηκαν ακόμα',
       'Σημειώθηκε από το γήπεδο',
       'Αναίρεση άφιξης',
@@ -359,7 +366,7 @@ describe('the calendar and the blocks and flags above it', () => {
       phone,
     );
     expectGreek(['Κλειστό για νέες κρατήσεις', 'Οι συνθήκες ίσως είναι ακατάλληλες', 'Αποκλεισμένο', 'Κακές συνθήκες'], ['Resurfacing']);
-    expect(screen.getByText('Νωρίτερη έναρξη · Εφαρμογή · 06:00–19:00')).toBeTruthy();
+    expect(screen.getByText('Νωρίτερη έναρξη · 5x5 · 06:00–19:00')).toBeTruthy();
     expect(screen.getByLabelText('Pitch 2, 09:00, αποκλεισμένο. Άρση αποκλεισμού')).toBeTruthy();
     expect(screen.getByLabelText('Pitch 2, 07:00, πέρασε')).toBeTruthy();
     expect(screen.getByLabelText('Pitch 1, 23:30, πολύ αργά για έναρξη αγώνα')).toBeTruthy();

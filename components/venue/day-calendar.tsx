@@ -28,13 +28,27 @@
 // finger held at the left or right edge turns one pitch that way, so a
 // booking reaches a pitch scrolled off screen. The pitch under the finger
 // is the one the finger is over, wherever the columns are scrolled to.
+// iPhone retest, 14 December (venue-calendar-mockup.png): each block takes
+// its kind's soft colour (app greenSoft, walk-in warningLight, phone
+// infoLight; a legend row of three chips over the grid) and shows whole
+// lines only (components/venue/calendar-block.ts).
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
-import { EmptyState, Text } from '@/components/ui';
+import { EmptyState, IconSymbol, StatusPill, Text, useToneColour } from '@/components/ui';
 import { tapHaptic } from '@/components/ui/button';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import {
+  BLOCK_GAP,
+  BLOCK_PADDING,
+  blockKind,
+  blockLines,
+  KIND_LOOK,
+  LEGEND,
+  linesThatFit,
+  type BlockLine,
+} from '@/components/venue/calendar-block';
+import { hairline, radius, space, typeSpec } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { dropTarget, heldOn, waitFor, type CheckAnswer, type FormatWait, type MoveTarget } from '@/lib/venue-move';
@@ -68,7 +82,7 @@ const GUTTER = 52;
 export function calendarSizes(fontScale: number, appScale = 1, maxPhone = Number.POSITIVE_INFINITY, visible = Number.POSITIVE_INFINITY) {
   const scale = Math.max(1, appScale * Math.min(Math.max(1, fontScale), maxPhone));
   const column = Math.max(COLUMN, Math.min(Math.ceil(COLUMN * scale), Math.floor(visible)));
-  return { row: Math.ceil(ROW * scale), column, gutter: Math.ceil(GUTTER * scale) };
+  return { row: Math.ceil(ROW * scale), column, gutter: Math.ceil(GUTTER * scale), scale };
 }
 
 /** While dragging: how close to the left or right edge of what shows the
@@ -228,51 +242,58 @@ export function DayCalendar({ board, clock, onMoveDrop, checkMove, onDragChange,
     return <EmptyState icon="sportscourt.fill" message={t('venueToday.calendar.noPitches')} />;
   }
   return (
-    <View style={styles.grid}>
-      <View testID="calendar-times" style={{ width: sizes.gutter }}>
-        <View style={[styles.header, { height: sizes.row * HEADER_ROWS }]} />
-        {SLOT_STARTS.map((start) => (
-          <View key={start} style={{ height: sizes.row }}>
-            {start.endsWith(':00') ? (
-              <Text variant="caption" tone="inkMuted" tabular>
-                {start}
-              </Text>
-            ) : null}
-          </View>
+    <View style={styles.calendar}>
+      <View testID="calendar-legend" accessible accessibilityLabel={t('venueToday.calendar.legendLabel')} style={styles.legend}>
+        {LEGEND.map(({ kind, label }) => (
+          <StatusPill key={kind} testID={`legend-${kind}`} size="sm" tone={KIND_LOOK[kind].chip} label={label()} />
         ))}
       </View>
-      <ScrollView
-        ref={scroller}
-        testID="calendar-scroll"
-        horizontal
-        style={styles.pitches}
-        showsHorizontalScrollIndicator={false}
-        scrollEnabled={drag === null}
-        snapToInterval={sizes.column}
-        decelerationRate="fast"
-        scrollEventThrottle={16}
-        onScroll={(e) => {
-          scrollX.current = e.nativeEvent.contentOffset.x;
-        }}
-        onLayout={(e: LayoutChangeEvent) => setVisible(e.nativeEvent.layout.width)}>
-        <View style={styles.grid}>
-          {board.pitches.map((pitch, column) => (
-            <PitchColumn
-              key={pitch.id}
-              board={board}
-              clock={clock}
-              pitch={pitch}
-              column={column}
-              sizes={sizes}
-              drag={dragging}
-              waits={waits}
-              {...handlers}
-            />
+      <View style={styles.grid}>
+        <View testID="calendar-times" style={{ width: sizes.gutter }}>
+          <View style={[styles.header, { height: sizes.row * HEADER_ROWS }]} />
+          {SLOT_STARTS.map((start) => (
+            <View key={start} style={{ height: sizes.row }}>
+              {start.endsWith(':00') ? (
+                <Text variant="caption" tone="inkMuted" tabular>
+                  {start}
+                </Text>
+              ) : null}
+            </View>
           ))}
-          {drag ? <DragGhosts drag={drag} board={board} sizes={sizes} /> : null}
         </View>
-      </ScrollView>
-      {drag ? <DragStatus drag={drag} sizes={sizes} /> : null}
+        <ScrollView
+          ref={scroller}
+          testID="calendar-scroll"
+          horizontal
+          style={styles.pitches}
+          showsHorizontalScrollIndicator={false}
+          scrollEnabled={drag === null}
+          snapToInterval={sizes.column}
+          decelerationRate="fast"
+          scrollEventThrottle={16}
+          onScroll={(e) => {
+            scrollX.current = e.nativeEvent.contentOffset.x;
+          }}
+          onLayout={(e: LayoutChangeEvent) => setVisible(e.nativeEvent.layout.width)}>
+          <View style={styles.grid}>
+            {board.pitches.map((pitch, column) => (
+              <PitchColumn
+                key={pitch.id}
+                board={board}
+                clock={clock}
+                pitch={pitch}
+                column={column}
+                sizes={sizes}
+                drag={dragging}
+                waits={waits}
+                {...handlers}
+              />
+            ))}
+            {drag ? <DragGhosts drag={drag} board={board} sizes={sizes} /> : null}
+          </View>
+        </ScrollView>
+        {drag ? <DragStatus drag={drag} sizes={sizes} /> : null}
+      </View>
     </View>
   );
 }
@@ -371,9 +392,22 @@ function DragHandle({
 
 type Handlers = Omit<DayCalendarProps, 'board' | 'clock' | 'onMoveDrop' | 'checkMove' | 'onDragChange' | 'waits'>;
 
-/** "Walk-in · 18:00–19:00": a booking's first line on the calendar. */
-function bookingLine(booking: BoardBooking): string {
-  return `${kindLabel(booking)} · ${hhmm(booking.start_time)}–${hhmm(booking.end_time)}`;
+/** One whole line of a block: one line with an ellipsis, never wrapped. */
+function BlockText({ line }: { line: BlockLine }) {
+  const styles = useStyles();
+  const ink = useToneColour(line.tone);
+  const text = (
+    <Text variant={line.variant} tone={line.tone} numberOfLines={1} tabular={line.key !== 'name'} style={styles.lineText}>
+      {line.text}
+    </Text>
+  );
+  if (!line.icon) return text;
+  return (
+    <View style={styles.iconLine}>
+      <IconSymbol name={line.icon} size={typeSpec.caption.size} color={ink} />
+      {text}
+    </View>
+  );
 }
 
 function PitchColumn({
@@ -397,6 +431,7 @@ function PitchColumn({
 } & Handlers) {
   const styles = useStyles();
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const { bookings, cells } = pitchColumn(board, pitch.id);
   return (
     <View testID={`pitch-column-${pitch.id}`} style={[styles.column, { width: sizes.column }]}>
@@ -420,61 +455,46 @@ function PitchColumn({
             {...cellHandlers}
           />
         ))}
-        {bookings.map(({ booking, row, span, flagged, earlier }) => (
-          <DragHandle
-            key={booking.id}
-            booking={booking}
-            enabled={!hasStarted(booking, board.day, clock)}
-            drag={drag}
-            column={column}
-            row={row}
-            span={span}>
-            <Pressable
-              testID={`booking-${booking.id}`}
-              accessibilityRole="button"
-              accessibilityLabel={[
-                kindLabel(booking),
-                bookingTitle(booking),
-                t('venueToday.calendar.timeRangeLabel', { start: hhmm(booking.start_time), end: hhmm(booking.end_time) }),
-                bookingSummary(booking),
-                flagged ? t('venueToday.calendar.conditionsLabel') : '',
-                waitFor(waits, booking.id) ? t('venueToday.move.awaiting') : '',
-              ]
-                .filter(Boolean)
-                .join(', ')}
-              onPress={() => onOpenBooking(booking)}
-              style={({ pressed }) => [
-                styles.booking,
-                { top: row * sizes.row + space.xs / 2, height: span * sizes.row - space.xs },
-                pressed && styles.pressed,
-              ]}>
-              {/* Retest 14 December (B5): wraps between words, never «21:0…». */}
-              <Text variant="caption" tone="inkMuted">
-                {earlier
-                  ? t('venueToday.calendar.earlierStart', { line: bookingLine(booking) })
-                  : bookingLine(booking)}
-              </Text>
-              <Text variant="callout">
-                {bookingTitle(booking)}
-              </Text>
-              {bookingSummary(booking) ? (
-                <Text variant="caption" tone="inkMuted" tabular numberOfLines={span > 1 ? 2 : 1}>
-                  {bookingSummary(booking)}
-                </Text>
-              ) : null}
-              {flagged ? (
-                <Text variant="caption" tone="warning" numberOfLines={1}>
-                  {t('venueToday.marks.conditions')}
-                </Text>
-              ) : null}
-              {waitFor(waits, booking.id) ? (
-                <Text variant="caption" tone="warning" numberOfLines={1}>
-                  {t('venueToday.move.awaiting')}
-                </Text>
-              ) : null}
-            </Pressable>
-          </DragHandle>
-        ))}
+        {bookings.map(({ booking, row, span, flagged, earlier }) => {
+          const height = span * sizes.row - BLOCK_GAP;
+          const lines = blockLines(booking, { earlier, flagged, awaiting: !!waitFor(waits, booking.id) });
+          const fit = linesThatFit(lines, height, sizes.scale);
+          return (
+            <DragHandle
+              key={booking.id}
+              booking={booking}
+              enabled={!hasStarted(booking, board.day, clock)}
+              drag={drag}
+              column={column}
+              row={row}
+              span={span}>
+              <Pressable
+                testID={`booking-${booking.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={[
+                  kindLabel(booking),
+                  bookingTitle(booking),
+                  t('venueToday.calendar.timeRangeLabel', { start: hhmm(booking.start_time), end: hhmm(booking.end_time) }),
+                  bookingSummary(booking),
+                  flagged ? t('venueToday.calendar.conditionsLabel') : '',
+                  waitFor(waits, booking.id) ? t('venueToday.move.awaiting') : '',
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
+                onPress={() => onOpenBooking(booking)}
+                style={({ pressed }) => [
+                  styles.booking,
+                  { top: row * sizes.row + BLOCK_GAP / 2, height, backgroundColor: colors[KIND_LOOK[blockKind(booking)].fill] },
+                  pressed && styles.pressed,
+                ]}>
+                {/* Retest 14 December: whole lines only; the last ones go first. */}
+                {lines.slice(0, fit).map((line) => (
+                  <BlockText key={line.key} line={line} />
+                ))}
+              </Pressable>
+            </DragHandle>
+          );
+        })}
       </View>
     </View>
   );
@@ -593,6 +613,8 @@ function Cell({
 }
 
 const useStyles = makeStyles(({ colors }) => ({
+  calendar: { gap: space.sm },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingHorizontal: space.sm },
   grid: { flexDirection: 'row' },
   pitches: { flex: 1 },
   header: { justifyContent: 'center', paddingHorizontal: space.sm },
@@ -607,17 +629,18 @@ const useStyles = makeStyles(({ colors }) => ({
   past: { backgroundColor: colors.fill },
   blocked: { backgroundColor: colors.dangerLight },
   flagged: { backgroundColor: colors.warningLight },
-  // A booking: a rounded pill block on the info light colour.
+  // A booking: a rounded block on its kind's soft colour (set per block).
   booking: {
     position: 'absolute',
     left: space.xs,
     right: space.xs,
-    backgroundColor: colors.infoLight,
     borderRadius: radius.card,
     paddingHorizontal: space.md,
-    paddingVertical: space.xs,
+    paddingVertical: BLOCK_PADDING,
     overflow: 'hidden',
   },
+  lineText: { flexShrink: 1 },
+  iconLine: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   pressed: { opacity: 0.8 },
   // Dragging: the slot under the finger, and what the server said, over the pitch names.
   ghost: {
