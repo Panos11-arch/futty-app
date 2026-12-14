@@ -53,7 +53,8 @@ function actions(): BookingSheetActions {
 }
 
 /** Names and WhatsApp's own name: data, not words. */
-const DATA = ['Χαράλαμπος Παπαχριστοδούλου', 'Andreas', 'Eleni', 'WhatsApp'];
+// NG: the booker's avatar, the initials of a name.
+const DATA = ['Χαράλαμπος Παπαχριστοδούλου', 'Andreas', 'Eleni', 'WhatsApp', 'NG'];
 const LONG = 'Χαράλαμπος Παπαχριστοδούλου';
 
 const row = (o: Record<string, unknown>) => ({
@@ -112,7 +113,9 @@ describe('Call and WhatsApp in Greek', () => {
     expect(screen.getByLabelText('Κλήση: Andreas')).toBeTruthy();
     expect(screen.getByLabelText('WhatsApp: Andreas')).toBeTruthy();
     expectNotCut(LONG);
-    expectNotCut('Κράτηση από: Andreas');
+    // Retest 14 December: a booker without a share has their own card too.
+    expectNotCut('Andreas');
+    expectNotCut('Έκανε την κράτηση');
     expect(englishLeft(DATA)).toEqual([]);
     expectWordsRules();
     // Beside the name at 100%; under it from 120%, so a long name keeps its room.
@@ -127,6 +130,6 @@ describe('Call and WhatsApp in Greek', () => {
     const line = 'Δεν ήταν δυνατή η φόρτωση των κινητών. Δοκίμασε ξανά.';
     expect(within(screen.getByTestId('booking-sheet-phones-failed')).getByText(line)).toBeTruthy();
     expectNotCut(line);
-    expect(englishLeft(['Nikos Georgiou', 'Eleni', 'Marios', 'Petros'])).toEqual([]);
+    expect(englishLeft(['Nikos Georgiou', 'Eleni', 'Marios', 'Petros', 'NG'])).toEqual([]);
   });
 });

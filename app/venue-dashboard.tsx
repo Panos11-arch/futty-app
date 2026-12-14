@@ -808,6 +808,7 @@ export default function VenueDashboardScreen() {
         playerRequest={requests.find((r) => r.booking_id === (opened ?? sheet?.booking)?.id) ?? null}
         initialOffering={offeringFromRequest}
         onGoodwillRefunded={() => setCashKey((k) => k + 1)}
+        pitches={ready?.pitches}
         move={
           ready
             ? {

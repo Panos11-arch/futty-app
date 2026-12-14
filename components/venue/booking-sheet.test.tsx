@@ -75,7 +75,9 @@ async function open(roster: Roster, a = actions(), booking = appBooking()) {
 describe('BookingSheet: app booking roster', () => {
   it("lists every player's payment choice and state", async () => {
     await open(appRoster());
-    expect(screen.getByTestId('player-s1')).toHaveTextContent(/Nikos Georgiou.*Booker.*Paid in app.*Checked in/);
+    // Retest 14 December: the booker in their own card, their payment in the next.
+    expect(screen.getByTestId('booker-card')).toHaveTextContent(/Nikos Georgiou.*Made the booking/);
+    expect(screen.getByTestId('player-s1')).toHaveTextContent(/Payment.*Paid in app.*Attendance.*Checked in/);
     expect(screen.getByTestId('player-s2')).toHaveTextContent(/Eleni.*Cash, not yet paid/);
     expect(screen.getByTestId('player-s3')).toHaveTextContent(/Marios.*Cash, paid/);
     expect(screen.getByTestId('player-s4')).toHaveTextContent(/Petros.*Unpaid/);
@@ -203,14 +205,14 @@ describe('BookingSheet: walk-in or phone booking', () => {
   it('is labelled phone', async () => {
     await open(counterRoster({ source: 'phone', charged_cents: 5000, paid_method: 'card', paid_at: 'x' }), actions(), walkIn());
     expect(screen.getByText('Phone')).toBeTruthy();
-    expect(screen.getByText('Charged €50.00')).toBeTruthy();
+    expect(screen.getByTestId('counter-payment')).toHaveTextContent(/Charged.*€50\.00/);
     expect(screen.getByText('Paid card')).toBeTruthy();
     expect(screen.queryByText('Paid cash')).toBeNull();
   });
 
   it('labels what was charged when the venue has no price for that slot', async () => {
     await open(counterRoster({ venue_price_cents: null }), actions(), walkIn());
-    expect(screen.getByText('Charged €45.50')).toBeTruthy();
+    expect(screen.getByTestId('counter-payment')).toHaveTextContent(/Charged.*€45\.50/);
     expect(screen.queryByText(/your price/i)).toBeNull();
   });
 
@@ -748,7 +750,7 @@ describe('BookingSheet: Call and WhatsApp', () => {
     ['light', 2],
     ['dark', 1],
     ['dark', 2],
-  ] as const)('in Greek, %s at %sx: the status sits under the name, never beside it', async (appearance, textScale) => {
+  ] as const)('in Greek, %s at %sx: the caption sits under the name, never beside it', async (appearance, textScale) => {
     const { flatStyle, neverCut, withTheme } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
     const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
     await i18n.changeLanguage('el');
@@ -769,12 +771,16 @@ describe('BookingSheet: Call and WhatsApp', () => {
         ),
       );
       await screen.findByTestId('player-s1-call');
-      const line = screen.getByTestId('player-s1-line');
-      expect(flatStyle(line).flexDirection ?? 'column').toBe('column');
-      const name = within(line).getByText('Nikos Georgiou · Έκανε την κράτηση');
+      // Retest 14 December: the booker's card: the name, and «Έκανε την κράτηση» under it.
+      const card = screen.getByTestId('booker-card');
+      const name = within(card).getByText('Nikos Georgiou');
       expect(neverCut(name)).toBe(true);
-      // The status is the line's last child, under the name.
-      expect(within(line).getAllByText(/./).at(-1)).not.toBe(name);
+      const caption = within(card).getByText('Έκανε την κράτηση');
+      expect(caption).not.toBe(name);
+      // Another player: the no-shows or nothing under the name, the payment in the card below.
+      const line = screen.getByTestId('player-s2-line');
+      expect(flatStyle(line).flexDirection ?? 'column').toBe('column');
+      expect(neverCut(within(line).getByText('Eleni'))).toBe(true);
     } finally {
       await act(async () => {
         await i18n.changeLanguage('en');
@@ -883,5 +889,219 @@ describe('BookingSheet: Move and the moves', () => {
     await settle();
     expect(within(screen.getByTestId('booking-move-wait')).getByText('Awaiting payment')).toBeTruthy();
     expect(within(screen.getByTestId('booking-move-wait')).getByText('€41.80')).toBeTruthy();
+  });
+});
+
+// iPhone retest, 14 December (venue-calendar-mockup.png): the sheet's
+// sections. The time is the title, the day under it; chips for the kind,
+// format, pitch(es) and players; the booker's card; the payment card; Move
+// and «Πρότεινε άτομο» side by side; Cancel on its own row; the moves folded.
+describe('BookingSheet: retest 14 December layout', () => {
+  const PITCHES = [
+    { id: 'p1', name: 'E2E Pitch Android', size: '5-a-side', formats: ['5-a-side'], is_open: true },
+    { id: 'p2', name: 'Pitch 2', size: '7-a-side', formats: ['5-a-side', '7-a-side'], is_open: true },
+  ];
+
+  async function sheet(roster: Roster, booking = appBooking(), a = actions(), more: object = {}) {
+    await render(
+      <BookingSheet
+        venueId="v1"
+        visible
+        onClose={jest.fn()}
+        booking={booking}
+        state={{ status: 'ready', roster }}
+        onRetry={jest.fn()}
+        actions={a}
+        pitches={PITCHES}
+        {...more}
+      />,
+    );
+    return a;
+  }
+
+  it('an app booking: the time as the title, the full day, then kind, format, pitch and players', async () => {
+    await sheet(appRoster(), appBooking({ joined: 1, capacity: 10 }));
+    expect(screen.getAllByRole('header')[0]).toHaveTextContent('18:00–19:00');
+    expect(screen.getByTestId('booking-sheet-day')).toHaveTextContent('Monday 16 November');
+    const facts = screen.getByTestId('booking-sheet-facts');
+    expect(within(facts).getByTestId('booking-sheet-kind')).toHaveTextContent('App');
+    expect(within(facts).getByTestId('booking-sheet-format')).toHaveTextContent('5-a-side');
+    expect(within(facts).getByTestId('booking-sheet-pitch')).toHaveTextContent('E2E Pitch Android');
+    expect(within(facts).getByTestId('booking-sheet-players')).toHaveTextContent('1 of 10');
+  });
+
+  it('a booking over two pitches names both', async () => {
+    await sheet(appRoster(), appBooking({ pitch_ids: ['p1', 'p2'] }));
+    expect(screen.getByTestId('booking-sheet-pitch')).toHaveTextContent('E2E Pitch Android + Pitch 2');
+  });
+
+  it('reads in Greek', async () => {
+    const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+    await i18n.changeLanguage('el');
+    try {
+      await sheet(appRoster(), appBooking({ joined: 1, capacity: 10 }));
+      expect(screen.getByTestId('booking-sheet-day')).toHaveTextContent(/Δευτέρα 16 Νοεμβρίου/);
+      expect(screen.getByTestId('booking-sheet-format')).toHaveTextContent('5x5');
+      expect(screen.getByTestId('booking-sheet-players')).toHaveTextContent('1 από 10');
+      expect(screen.getByTestId('booker-card')).toHaveTextContent(/Έκανε την κράτηση/);
+      expect(screen.getByTestId('player-s1')).toHaveTextContent(/Πληρωμή.*Πληρώθηκε στην εφαρμογή/);
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage('en');
+      });
+    }
+  });
+
+  it("the booker's card: initial, name, «Made the booking» and the no-shows", async () => {
+    const roster = appRoster();
+    roster.players[0] = { ...roster.players[0], no_show_count: 7 };
+    await sheet(roster);
+    const card = screen.getByTestId('booker-card');
+    expect(within(card).getByText('NG')).toBeTruthy();
+    expect(within(card).getByText('Nikos Georgiou')).toBeTruthy();
+    expect(within(card).getByText(/Made the booking · 7 no-shows here/)).toBeTruthy();
+  });
+
+  it('the payment card: the state chip, the amount and attendance, as the server sent them', async () => {
+    await sheet(appRoster());
+    const card = screen.getByTestId('player-s1');
+    expect(within(card).getByTestId('player-s1-state')).toHaveTextContent('Paid in app');
+    expect(card).toHaveTextContent(/Charged.*€6\.80/);
+    expect(card).toHaveTextContent(/Attendance.*Checked in/);
+  });
+
+  it('cash: the cash tick stays in the payment card of the player who chose cash', async () => {
+    const a = await sheet(appRoster());
+    const cash = screen.getByTestId('player-s2');
+    expect(within(cash).getByTestId('player-s2-state')).toHaveTextContent('Cash, not yet paid');
+    await fireEvent.press(within(cash).getByText(/^Mark .*paid$/));
+    await fireEvent.press(within(screen.getByTestId('player-s2')).getByText(/^Confirm/));
+    expect(a.tickCash).toHaveBeenCalledWith('s2');
+    expect(within(screen.getByTestId('player-s1')).queryByText(/^Mark /)).toBeNull();
+  });
+
+  it('Move and «Offer a player» side by side, Cancel on its own row, the moves folded', async () => {
+    mockMoves.data = [
+      {
+        id: 'm1',
+        seq: 1,
+        moved_by: 'owner',
+        moved_at: '2026-11-15T08:00:00Z',
+        from_day: '2026-11-16',
+        from_start_time: '17:00:00',
+        from_end_time: '18:00:00',
+        from_pitch_ids: ['p2'],
+        to_day: '2026-11-16',
+        to_start_time: '18:00:00',
+        to_end_time: '19:00:00',
+        to_pitch_ids: ['p1'],
+      },
+    ];
+    try {
+      await sheet(appRoster({ can_offer_player: true }), appBooking(), actions(), {
+        move: { onMove: jest.fn(), pitches: PITCHES, me: { id: 'owner', name: 'Eleni' } },
+      });
+      const row = screen.getByTestId('booking-sheet-actions');
+      expect(within(row).getByTestId('booking-move')).toBeTruthy();
+      expect(within(row).getByText('Offer a player')).toBeTruthy();
+      expect(within(row).queryByText('Cancel booking')).toBeNull();
+      expect(screen.getByText('Cancel booking')).toBeTruthy();
+      const toggle = await screen.findByTestId('booking-move-history-toggle');
+      expect(toggle).toHaveTextContent('Moves (1)');
+      expect(screen.queryByTestId('booking-move-history')).toBeNull();
+      await fireEvent.press(toggle);
+      expect(screen.getByTestId('booking-move-history')).toHaveTextContent(/Pitch 2 → .*E2E Pitch Android/);
+      // «Offer a player» opens the name field and leaves the row.
+      await fireEvent.press(within(row).getByText('Offer a player'));
+      expect(screen.getByText("Player's name")).toBeTruthy();
+      expect(screen.queryByTestId('booking-offer-player')).toBeNull();
+    } finally {
+      mockMoves.data = [];
+    }
+  });
+
+  it('a walk-in: kind, format and pitch chips, the contact with Call, the payment card', async () => {
+    const a = await sheet(counterRoster({ contact: { id: 'c1', name: 'Andreas', phone: '+35799123456' } }), walkIn());
+    const facts = screen.getByTestId('booking-sheet-facts');
+    expect(within(facts).getByTestId('booking-sheet-kind')).toHaveTextContent('Walk-in');
+    expect(within(facts).getByTestId('booking-sheet-format')).toHaveTextContent('5-a-side');
+    expect(within(facts).getByTestId('booking-sheet-pitch')).toHaveTextContent('Pitch 2');
+    expect(within(facts).queryByTestId('booking-sheet-players')).toBeNull();
+    const contact = screen.getByTestId('counter-contact');
+    expect(contact).toHaveTextContent(/Andreas.*Made the booking · \+35799123456/);
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await fireEvent.press(screen.getByTestId('counter-call'));
+    expect(open).toHaveBeenCalledWith('tel:+35799123456');
+    open.mockRestore();
+    const payment = screen.getByTestId('counter-payment');
+    expect(within(payment).getByTestId('counter-state')).toHaveTextContent('Not paid');
+    expect(payment).toHaveTextContent(/Charged.*€45\.50/);
+    await fireEvent.press(within(payment).getByText('Mark cash paid'));
+    await fireEvent.press(within(screen.getByTestId('counter-payment')).getByText('Confirm €45.50 cash'));
+    expect(a.markCounterPaid).toHaveBeenCalledWith('b-walk', 'cash');
+    expect(screen.getByText('Cancel walk-in')).toBeTruthy();
+  });
+
+  it('a phone booking: the phone chip, and a contact with no number gets no Call', async () => {
+    await sheet(
+      counterRoster({ source: 'phone', contact: { id: 'c2', name: 'Maria', phone: null } }),
+      walkIn({ id: 'b-phone', source: 'phone', contact_name: 'Maria' }),
+    );
+    expect(screen.getByTestId('booking-sheet-kind')).toHaveTextContent('Phone');
+    expect(screen.getByTestId('booking-sheet-pitch')).toHaveTextContent('Pitch 2');
+    expect(screen.queryByTestId('counter-call')).toBeNull();
+    expect(screen.getByText('Cancel phone booking')).toBeTruthy();
+  });
+
+  // Spec 13 worked example E: the booker paid €64.50, then €41.80 for the
+  // format change. The server's plan sends the difference as its own line.
+  describe('worked example E: cancelling after a format change to a bigger size', () => {
+    const roster = appRoster({
+      players: [rosterPlayer({ share_id: 's1', profile_id: 'u1', name: 'E2E Android One', is_booker: true, amount_cents: 6450 })],
+    });
+    const quote = venueQuote({
+      lines: [
+        {
+          ...venueQuote().lines[0],
+          share_id: 's1',
+          profile_id: 'u1',
+          is_booker: true,
+          action: 'refund',
+          paid_cents: 6450,
+          value_cents: 6450,
+          refund_cents: 6450,
+        },
+        {
+          ...venueQuote().lines[0],
+          share_id: null,
+          move_charge_id: 'mc1',
+          profile_id: 'u1',
+          is_booker: true,
+          action: 'refund',
+          paid_cents: 4180,
+          fee_cents: 180,
+          value_cents: 4180,
+          refund_cents: 4180,
+          stripe_intent_id: 'pi_move',
+        } as (typeof quote)['lines'][number],
+      ],
+      venue_stripe_fee_cents: 0,
+    });
+
+    it('the quote names one amount for the booker: €106.30 back to their card', async () => {
+      await sheet(roster, appBooking(), actions({ venueQuote: jest.fn(async () => ({ quote })) }));
+      await fireEvent.press(screen.getByText('Cancel booking'));
+      expect(await screen.findByText('E2E Android One: €106.30 back to their card.')).toBeTruthy();
+      expect(screen.queryByText('E2E Android One: €64.50 back to their card.')).toBeNull();
+    });
+
+    it('and the same amount once cancelled', async () => {
+      const a = await sheet(roster, appBooking(), actions({ venueQuote: jest.fn(async () => ({ quote })) }));
+      await fireEvent.press(screen.getByText('Cancel booking'));
+      await fireEvent.press(await screen.findByText('Cancel and refund'));
+      expect(a.venueCancel).toHaveBeenCalledWith('b-app', 'q-1');
+      expect(screen.getByText('Booking cancelled. Every player has been told.')).toBeTruthy();
+      expect(screen.getByTestId('booking-sheet-cancelled-amounts')).toHaveTextContent('E2E Android One: €106.30 back to their card.');
+    });
   });
 });

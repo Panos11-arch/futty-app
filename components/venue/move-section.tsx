@@ -5,11 +5,14 @@
 // who, when, from and to, newest first by seq. While a move to a bigger
 // format waits for the booker to pay (section 4): «Αναμονή πληρωμής», the
 // deadline, the server's amount and where the booking goes once paid.
+// iPhone retest, 14 December: the booking sheet puts Move beside «Πρότεινε
+// άτομο» (MoveButton) and folds the moves under «Μετακινήσεις (N)».
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FactPill } from '@/components/booking/booking-pills';
-import { Button, Card, ListRow, SectionHeader, Text } from '@/components/ui';
+import { Button, Card, IconSymbol, ListRow, SectionHeader, Text, useToneColour } from '@/components/ui';
+import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { fetchMoveHistory, moveHistoryLines, waitWords, type FormatWait, type MoveHistoryRow } from '@/lib/venue-move';
@@ -29,6 +32,10 @@ export type MoveSectionProps = {
   reloadKey?: number;
   /** For tests; the dashboard uses the clock. */
   now?: Date;
+  /** False: the owner shows Move itself (MoveButton). Default true. */
+  showButton?: boolean;
+  /** The moves fold under «Moves (N)», closed until tapped. Default false. */
+  collapsed?: boolean;
   loadHistory?: (bookingId: string) => Promise<{ data: MoveHistoryRow[] } | { error: string }>;
 };
 
@@ -42,9 +49,13 @@ export function MoveSection({
   reloadKey = 0,
   now,
   loadHistory = fetchMoveHistory,
+  showButton = true,
+  collapsed = false,
 }: MoveSectionProps) {
   const { t } = useTranslation();
+  const muted = useToneColour('inkMuted');
   const [rows, setRows] = useState<MoveHistoryRow[]>([]);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -74,22 +85,28 @@ export function MoveSection({
           </Text>
         </Card>
       ) : null}
-      {canMove ? (
+      {canMove && showButton ? (
         <View style={styles.move}>
-          <Button
-            testID="booking-move"
-            label={t('venueToday.move.button')}
-            accessibilityLabel={t('venueToday.move.buttonLabel')}
-            icon="arrow.right"
-            variant="secondary"
-            size="sm"
-            onPress={onMove}
-          />
+          <MoveButton onMove={onMove} size="sm" />
         </View>
       ) : null}
-      {lines.length > 0 ? (
+      {lines.length > 0 && collapsed ? (
+        <Pressable
+          testID="booking-move-history-toggle"
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          onPress={() => setOpen((was) => !was)}
+          style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}>
+          <IconSymbol name="clock.fill" size={ICON.small} color={muted} />
+          <Text tone="inkMuted" style={styles.flex}>
+            {t('venueToday.move.historyCount', { count: lines.length })}
+          </Text>
+          <IconSymbol name={open ? 'chevron.up' : 'chevron.down'} size={ICON.small} color={muted} />
+        </Pressable>
+      ) : null}
+      {lines.length > 0 && (!collapsed || open) ? (
         <View testID="booking-move-history" style={styles.history}>
-          <SectionHeader title={t('venueToday.move.history')} />
+          {collapsed ? null : <SectionHeader title={t('venueToday.move.history')} />}
           {lines.map((line) => (
             <ListRow
               key={line.key}
@@ -106,8 +123,28 @@ export function MoveSection({
   );
 }
 
+/** Move, a secondary button: in the section, or beside «Πρότεινε άτομο» on the sheet. */
+export function MoveButton({ onMove, size }: { onMove: () => void; size?: 'sm' }) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      testID="booking-move"
+      label={t('venueToday.move.button')}
+      accessibilityLabel={t('venueToday.move.buttonLabel')}
+      icon="arrow.right"
+      variant="secondary"
+      size={size}
+      fullWidth={size === undefined}
+      onPress={onMove}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
   move: { alignSelf: 'flex-start' },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: MIN_TOUCH },
+  flex: { flex: 1 },
+  pressed: { opacity: 0.7 },
   history: { gap: space.sm },
   wait: { gap: space.sm },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

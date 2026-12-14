@@ -4323,7 +4323,13 @@
       "offRevenue": "{amount} off your revenue. Hand it back at the counter.",
       "pitchReleased": "The pitch is released for new bookings.",
       "cancelIt": "Cancel it",
-      "keepIt": "Keep it"
+      "keepIt": "Keep it",
+      "madeBooking": "Made the booking",
+      "payment": "Payment",
+      "chargedLabel": "Charged",
+      "attendanceLabel": "Attendance",
+      "playersOf": "{joined} of {capacity}",
+      "players": "Players"
     },
     "quote": {
       "intro": "Booking cancelled and pitches released. Every player is told.",
@@ -4352,7 +4358,10 @@
       "closedFlaggedLabel": "{pitch}, {time}, closed, conditions may be unsuitable",
       "tooLateLabel": "{pitch}, {time}, too late to start a game",
       "freeFlaggedLabel": "{pitch}, {time}, free, conditions may be unsuitable. Block or flag this slot, or add a walk-in",
-      "freeLabel": "{pitch}, {time}, free. Add a walk-in or phone booking"
+      "freeLabel": "{pitch}, {time}, free. Add a walk-in or phone booking",
+      "pitches_one": "{count} pitch",
+      "pitches_other": "{count} pitches",
+      "legendLabel": "Colours: app, walk-in and phone bookings"
     },
     "list": {
       "allSources": "All sources",
@@ -4649,7 +4658,9 @@
         "old_cancellation_policy": "Booked before the new cancellation rules",
         "not_venue_staff": "Only the venue’s staff can move bookings",
         "other": "Couldn’t move it. Try again."
-      }
+      },
+      "historyCount_one": "Moves ({count})",
+      "historyCount_other": "Moves ({count})"
     }
   },
   "leagues": {
