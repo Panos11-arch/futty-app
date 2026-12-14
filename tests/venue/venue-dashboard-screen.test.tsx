@@ -4,10 +4,11 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { router } from 'expo-router';
-import { Modal } from 'react-native';
+import { AccessibilityInfo, Modal } from 'react-native';
 
 import VenueDashboardScreen from '@/app/venue-dashboard';
 import { loadWithFile } from '@/components/ui/test-utils';
+import { EXAMPLE_E, formatWait } from '@/lib/venue-move.fixtures';
 import { cyprusToday } from '@/lib/venue-today';
 import {
   appRoster,
@@ -39,7 +40,7 @@ let mockRole = 'venue_owner';
 jest.mock('@/lib/supabase', () => {
   const builder = (table: string) => {
     const query: Record<string, unknown> = {};
-    for (const method of ['select', 'eq', 'in', 'gte', 'order', 'update', 'insert', 'delete']) {
+    for (const method of ['select', 'eq', 'in', 'or', 'gte', 'order', 'update', 'insert', 'delete']) {
       query[method] = (...args: unknown[]) => {
         mockCalls.push({ table, method, args });
         return query;
@@ -737,11 +738,11 @@ describe('Venue dashboard: moving a booking', () => {
     await openMoveFromBooking();
     await act(() => fireEvent.press(screen.getByTestId('move-time-19:00')));
     await waitFor(() =>
-      expect(rpcCalls('booking_move_check')).toEqual([{ p_booking_id: 'b-app', p_day: cyprusToday(), p_start: '19:00', p_pitch_ids: ['p1'] }]),
+      expect(rpcCalls('booking_move_check')).toEqual([{ p_booking_id: 'b-app', p_day: cyprusToday(), p_start: '19:00', p_pitch_ids: ['p1'], p_format: null }]),
     );
     const boards = rpcCalls('venue_day_board').length;
     await act(async () => fireEvent.press(await screen.findByTestId('move-save')));
-    expect(rpcCalls('booking_move')).toEqual([{ p_booking_id: 'b-app', p_day: cyprusToday(), p_start: '19:00', p_pitch_ids: ['p1'] }]);
+    expect(rpcCalls('booking_move')).toEqual([{ p_booking_id: 'b-app', p_day: cyprusToday(), p_start: '19:00', p_pitch_ids: ['p1'], p_format: null }]);
     await waitFor(() => expect(rpcCalls('venue_day_board').length).toBe(boards + 1));
   });
 
@@ -771,13 +772,11 @@ describe('Venue dashboard: moving a booking', () => {
     expect(await screen.findByTestId('move-call-booker')).toBeTruthy();
   });
 
-  it('the format’s combinations are read for the pitch choices', async () => {
+  it('the venue’s combinations, each with its format, are read for the format and pitch choices', async () => {
     await openMoveFromBooking();
     const eqs = mockCalls.filter((c) => c.table === 'pitch_combinations' && c.method === 'eq').map((c) => c.args);
-    expect(eqs).toEqual([
-      ['venue_id', 'v1'],
-      ['format', '5-a-side'],
-    ]);
+    expect(eqs).toEqual([['venue_id', 'v1']]);
+    expect(mockCalls.find((c) => c.table === 'pitch_combinations' && c.method === 'select')?.args).toEqual(['pitch_ids, format']);
   });
 
   it('dropping a dragged booking opens the Move sheet on that slot', async () => {
@@ -799,5 +798,126 @@ describe('Venue dashboard: moving a booking', () => {
     // The sheet asks about the very slot it was dropped on.
     expect(asked.every((a) => a.p_start === asked[0].p_start)).toBe(true);
     expect(await screen.findByTestId('move-to')).toBeTruthy();
+  });
+});
+
+// Spec 13 section 4: moving to another format. A bigger one waits for the
+// booker to pay: the booking says «Αναμονή πληρωμής» with its deadline and
+// its target shows as held; when the wait is gone (paid, or run out:
+// worked example F) the day is read again.
+describe('Venue dashboard: changing format', () => {
+  const day = () => cyprusToday();
+  const slot = (start: string, end: string, pitches: string[]) => ({
+    day: day(),
+    start_time: `${start}:00`,
+    end_time: `${end}:00`,
+    pitch_ids: pitches,
+    pitches: pitches.map((p) => (p === 'p1' ? 'Pitch 1' : 'Pitch 2')).join(' + '),
+  });
+  const waiting = () => formatWait({ to_day: day(), pay_by: '2099-01-01T16:15:00Z' });
+
+  beforeEach(() => {
+    mockRpcData.venue_booking_phones = [];
+    mockTables.pitch_combinations = [{ pitch_ids: ['p1', 'p2'], format: '7-a-side' }];
+  });
+
+  it('reads the day’s open format changes with the board, never their Stripe ids', async () => {
+    await open();
+    await waitFor(() => expect(mockCalls.some((c) => c.table === 'booking_format_moves')).toBe(true));
+    const calls = mockCalls.filter((c) => c.table === 'booking_format_moves');
+    expect(calls.find((c) => c.method === 'select')?.args[0]).not.toMatch(/stripe/);
+    expect(calls.find((c) => c.method === 'in')?.args).toEqual(['status', ['charging', 'awaiting_booker']]);
+    expect(calls.find((c) => c.method === 'or')?.args).toEqual([`to_day.eq.${day()},booking_id.in.(b-app,b-walk)`]);
+  });
+
+  it('a waiting change: «Awaiting payment» on the booking and its sheet, its target held', async () => {
+    mockTables.booking_format_moves = [waiting()];
+    await open();
+    await waitFor(() => expect(screen.getByTestId('booking-b-app')).toHaveTextContent(/Awaiting payment/));
+    expect(screen.getByTestId('cell-p1-19:00')).toHaveTextContent('Held');
+    expect(screen.getByTestId('cell-p2-19:00')).toHaveTextContent('Held');
+    await act(() => fireEvent.press(screen.getByTestId('booking-b-app')));
+    const card = await screen.findByTestId('booking-move-wait');
+    expect(within(card).getByText('Awaiting payment')).toBeTruthy();
+    expect(within(card).getByText('€41.80')).toBeTruthy();
+  });
+
+  it('worked example F: the wait runs out unpaid; on the next minute the slot is free and the day is read again', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    try {
+      mockTables.booking_format_moves = [waiting()];
+      await open();
+      await waitFor(() => expect(screen.getByTestId('cell-p1-19:00')).toHaveTextContent('Held'));
+      const boards = rpcCalls('venue_day_board').length;
+      mockTables.booking_format_moves = [];
+      await act(async () => {
+        jest.advanceTimersByTime(60_000);
+      });
+      await waitFor(() => expect(rpcCalls('venue_day_board').length).toBe(boards + 1));
+      await waitFor(() => expect(screen.getByTestId('cell-p1-19:00')).not.toHaveTextContent('Held'));
+      // Nothing changes: the booking stays a 5 v 5 at its old time.
+      expect(screen.getByTestId('booking-b-app')).not.toHaveTextContent(/Awaiting payment/);
+      expect(screen.getByTestId('booking-b-app')).toHaveTextContent(/18:00–19:00/);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('nothing waiting: the minute passes without asking again', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    try {
+      await open();
+      await waitFor(() => expect(mockCalls.some((c) => c.table === 'booking_format_moves')).toBe(true));
+      const reads = mockCalls.filter((c) => c.table === 'booking_format_moves' && c.method === 'select').length;
+      await act(async () => {
+        jest.advanceTimersByTime(60_000);
+      });
+      expect(mockCalls.filter((c) => c.table === 'booking_format_moves' && c.method === 'select').length).toBe(reads);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('worked example E from the Move sheet: 7-a-side on Pitch 1 + 2, then the booker is asked to pay', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    mockRpcData.booking_move_check = {
+      ok: true,
+      reason: null,
+      booking_id: 'b-app',
+      from: slot('18:00', '19:00', ['p1']),
+      to: slot('18:00', '19:00', ['p1', 'p2']),
+      format_change: EXAMPLE_E,
+    };
+    mockRpcData.booking_move = {
+      booking_id: 'b-app',
+      move_id: 'fm1',
+      status: 'awaiting_payment',
+      pay_by: '2099-01-01T16:15:00Z',
+      from: slot('18:00', '19:00', ['p1']),
+      to: slot('18:00', '19:00', ['p1', 'p2']),
+      format_change: EXAMPLE_E,
+    };
+    await open();
+    await act(() => fireEvent.press(screen.getByTestId('booking-b-app')));
+    await act(async () => fireEvent.press(await screen.findByTestId('booking-move')));
+    await screen.findByTestId('move-sheet');
+    await act(() => fireEvent.press(screen.getByTestId('move-format-7-a-side')));
+    await act(() => fireEvent.press(screen.getByTestId('move-pitch-p1+p2')));
+    expect(await screen.findByText('The booker will be charged €41.80')).toBeTruthy();
+    expect(rpcCalls('booking_move_check')).toContainEqual({
+      p_booking_id: 'b-app',
+      p_day: day(),
+      p_start: '18:00',
+      p_pitch_ids: ['p1', 'p2'],
+      p_format: '7-a-side',
+    });
+    const boards = rpcCalls('venue_day_board').length;
+    await act(async () => fireEvent.press(await screen.findByTestId('move-save')));
+    expect(rpcCalls('booking_move')).toEqual([
+      { p_booking_id: 'b-app', p_day: day(), p_start: '18:00', p_pitch_ids: ['p1', 'p2'], p_format: '7-a-side' },
+    ]);
+    await waitFor(() => expect(rpcCalls('venue_day_board').length).toBe(boards + 1));
+    expect(announce).toHaveBeenCalledWith('Awaiting payment from the booker');
+    announce.mockRestore();
   });
 });

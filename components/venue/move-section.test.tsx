@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { MoveSection, type MoveSectionProps } from '@/components/venue/move-section';
 import { i18n } from '@/lib/i18n';
 import type { MoveHistoryRow } from '@/lib/venue-move';
+import { formatWait } from '@/lib/venue-move.fixtures';
 import { PITCH_1, PITCH_2 } from '@/lib/venue-today.fixtures';
 import { CASES, expectNotCut, show } from '@/tests/r4c/scale';
 
@@ -134,7 +135,47 @@ describe('MoveSection', () => {
   });
 });
 
+describe('MoveSection while a format change waits (spec 13 section 4)', () => {
+  // Example E waiting: €41.80, until 18:15 Cyprus time (16:15 UTC).
+  const now = new Date('2026-12-13T16:00:00Z');
+
+  it('«Awaiting payment» with the deadline, the server’s amount and where it goes', async () => {
+    await draw(props({ now, wait: formatWait() }));
+    const card = screen.getByTestId('booking-move-wait');
+    expect(within(card).getByText('Awaiting payment')).toBeTruthy();
+    expect(within(card).getByText('Pay by 18:15')).toBeTruthy();
+    expect(within(card).getByText('€41.80')).toBeTruthy();
+    expect(within(card).getByText('7-a-side')).toBeTruthy();
+    expect(within(card).getByText('Sun 20 Dec, 19:00, Pitch 1 + Pitch 2')).toBeTruthy();
+  });
+
+  it('nothing waiting: no card', async () => {
+    await draw(props({ wait: null }));
+    expect(screen.queryByTestId('booking-move-wait')).toBeNull();
+  });
+
+  it('in Greek', async () => {
+    await i18n.changeLanguage('el');
+    await draw(props({ now, wait: formatWait() }));
+    const card = screen.getByTestId('booking-move-wait');
+    expect(within(card).getByText('Αναμονή πληρωμής')).toBeTruthy();
+    expect(within(card).getByText('Πληρωμή έως 18:15')).toBeTruthy();
+    expect(within(card).getByText('41,80\u00a0€')).toBeTruthy();
+    expect(within(card).getByText('7x7')).toBeTruthy();
+  });
+});
+
 describe.each(CASES)('MoveSection %s, %s', (scheme, _label, slider, phone) => {
+  it.each(['en', 'el'] as const)('%s: the waiting card’s deadline and amount are never cut', async (lang) => {
+    await i18n.changeLanguage(lang);
+    const now = new Date('2026-12-13T16:00:00Z');
+    await show(<MoveSection {...props({ now, wait: formatWait() })} />, scheme, slider, phone);
+    await act(async () => {});
+    expectNotCut(lang === 'el' ? 'Πληρωμή έως 18:15' : 'Pay by 18:15');
+    expectNotCut(lang === 'el' ? '41,80\u00a0€' : '€41.80');
+    expectNotCut(lang === 'el' ? 'Αναμονή πληρωμής' : 'Awaiting payment');
+  });
+
   it.each(['en', 'el'] as const)('%s: a move’s line is never cut', async (lang) => {
     await i18n.changeLanguage(lang);
     await show(<MoveSection {...props({ loadHistory: jest.fn(async () => ({ data: [move()] })) })} />, scheme, slider, phone);

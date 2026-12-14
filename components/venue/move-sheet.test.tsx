@@ -2,8 +2,9 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { Linking } from 'react-native';
 
 import { MoveSheet, type MoveSheetProps } from '@/components/venue/move-sheet';
-import type { MoveCheck, MoveSlot } from '@/lib/booking-move';
+import type { FormatChange, MoveCheck, MoveSlot } from '@/lib/booking-move';
 import { i18n } from '@/lib/i18n';
+import { EXAMPLE_E, EXAMPLE_G } from '@/lib/venue-move.fixtures';
 import { appBooking, PITCH_1, PITCH_2, walkIn } from '@/lib/venue-today.fixtures';
 import { CASES, expectNotCut, show } from '@/tests/r4c/scale';
 
@@ -35,9 +36,13 @@ jest.mock('@react-native-community/datetimepicker', () => {
 const FROM: MoveSlot = { day: '2026-12-20', start_time: '18:00:00', end_time: '19:00:00', pitch_ids: ['p1'], pitches: 'Pitch 1' };
 const TO: MoveSlot = { day: '2026-12-20', start_time: '19:00:00', end_time: '20:00:00', pitch_ids: ['p2'], pitches: 'Pitch 2' };
 
-function answer(ok: boolean, reason: MoveCheck['reason'] = null, to: MoveSlot = TO) {
-  return { data: { ok, reason, booking_id: 'b-app', from: FROM, to } };
+function answer(ok: boolean, reason: MoveCheck['reason'] = null, to: MoveSlot = TO, change: FormatChange | null = null) {
+  return { data: { ok, reason, booking_id: 'b-app', from: FROM, to, format_change: change } };
 }
+
+const COMBO: MoveSlot = { day: '2026-12-20', start_time: '19:00:00', end_time: '20:00:00', pitch_ids: ['p1', 'p2'], pitches: 'Pitch 1 + Pitch 2' };
+/** A 5 v 5 the booker paid for everyone (examples E and G). */
+const PAID_ALL = appBooking({ payment_mode: 'pay_all', joined: 10, unpaid: 0, cash_to_tick: 0 });
 
 function props(overrides: Partial<MoveSheetProps> = {}): MoveSheetProps {
   return {
@@ -51,7 +56,10 @@ function props(overrides: Partial<MoveSheetProps> = {}): MoveSheetProps {
     check: jest.fn(async () => answer(true)),
     move: jest.fn(async () => ({ data: { booking_id: 'b-app', move_id: 'm1', from: FROM, to: TO } })),
     loadPhone: jest.fn(async () => ({ name: 'Nikos Georgiou', phone: '+35799123456' })),
-    loadCombinations: jest.fn(async () => [{ pitch_ids: ['p1', 'p2'] }]),
+    loadCombinations: jest.fn(async () => [
+      { pitch_ids: ['p1', 'p2'], format: '5-a-side' },
+      { pitch_ids: ['p1', 'p2'], format: '7-a-side' },
+    ]),
     onMoved: jest.fn(),
     ...overrides,
   };
@@ -77,7 +85,7 @@ afterEach(async () => {
 describe('MoveSheet from a drop', () => {
   it('asks the server about the slot, then shows now → new as facts', async () => {
     const p = await draw();
-    expect(p.check).toHaveBeenCalledWith('b-app', '2026-12-20', '19:00', ['p2']);
+    expect(p.check).toHaveBeenCalledWith('b-app', '2026-12-20', '19:00', ['p2'], null);
     expect(screen.getByText('Move booking')).toBeTruthy();
     const from = screen.getByTestId('move-from');
     expect(within(from).getByText('Now')).toBeTruthy();
@@ -95,7 +103,7 @@ describe('MoveSheet from a drop', () => {
   it('Save moves it with ids, the day and the time only, then tells the dashboard', async () => {
     const p = await draw();
     await fireEvent.press(save());
-    expect(p.move).toHaveBeenCalledWith('b-app', '2026-12-20', '19:00', ['p2']);
+    expect(p.move).toHaveBeenCalledWith('b-app', '2026-12-20', '19:00', ['p2'], null);
     expect(p.onMoved).toHaveBeenCalled();
   });
 
@@ -135,10 +143,10 @@ describe('MoveSheet from the Move button', () => {
     const p = await draw(fromButton());
     await fireEvent.press(screen.getByTestId('move-time-19:00'));
     await settle();
-    expect(p.check).toHaveBeenLastCalledWith('b-app', '2026-12-20', '19:00', ['p1']);
+    expect(p.check).toHaveBeenLastCalledWith('b-app', '2026-12-20', '19:00', ['p1'], null);
     await fireEvent.press(screen.getByTestId('move-pitch-p2'));
     await settle();
-    expect(p.check).toHaveBeenLastCalledWith('b-app', '2026-12-20', '19:00', ['p2']);
+    expect(p.check).toHaveBeenLastCalledWith('b-app', '2026-12-20', '19:00', ['p2'], null);
     expect(screen.getByTestId('move-time-19:00').props.accessibilityState?.selected).toBe(true);
     expect(screen.getByTestId('move-pitch-p2').props.accessibilityState?.selected).toBe(true);
     expect(screen.getByTestId('move-pitch-p1').props.accessibilityState?.selected).toBe(false);
@@ -159,7 +167,7 @@ describe('MoveSheet from the Move button', () => {
       picker.props.onChange({ type: 'set' }, new Date(2026, 11, 22, 12));
     });
     await settle();
-    expect(p.check).toHaveBeenLastCalledWith('b-app', '2026-12-22', '18:00', ['p1']);
+    expect(p.check).toHaveBeenLastCalledWith('b-app', '2026-12-22', '18:00', ['p1'], null);
   });
 
   it('a walk-in moves the same way', async () => {
@@ -167,7 +175,137 @@ describe('MoveSheet from the Move button', () => {
     expect(screen.getByTestId('move-time-20:00').props.accessibilityState?.selected).toBe(true);
     await fireEvent.press(screen.getByTestId('move-time-21:00'));
     await settle();
-    expect(p.check).toHaveBeenLastCalledWith('b-walk', '2026-12-20', '21:00', ['p2']);
+    expect(p.check).toHaveBeenLastCalledWith('b-walk', '2026-12-20', '21:00', ['p2'], null);
+  });
+});
+
+describe('MoveSheet: another format (spec 13 section 4)', () => {
+  const fromButton = (o: Partial<MoveSheetProps> = {}) => props({ initial: null, booking: PAID_ALL, ...o });
+
+  it('offers the venue’s formats; the booking’s own is filled and announced', async () => {
+    await draw(fromButton());
+    expect(screen.getByText('Format')).toBeTruthy();
+    expect(screen.getByTestId('move-format-5-a-side').props.accessibilityState?.selected).toBe(true);
+    expect(screen.getByTestId('move-format-7-a-side').props.accessibilityState?.selected).toBe(false);
+  });
+
+  it('picking 7-a-side offers what takes it and asks the server with that format', async () => {
+    const p = await draw(fromButton());
+    await fireEvent.press(screen.getByTestId('move-format-7-a-side'));
+    await settle();
+    expect(screen.getByTestId('move-format-7-a-side').props.accessibilityState?.selected).toBe(true);
+    expect(screen.queryByTestId('move-pitch-p1')).toBeNull();
+    expect(screen.getByTestId('move-pitch-p2')).toBeTruthy();
+    expect(screen.getByTestId('move-pitch-p1+p2')).toBeTruthy();
+    // Pitch 1 doesn't take it: the first choice is picked.
+    expect(screen.getByTestId('move-pitch-p2').props.accessibilityState?.selected).toBe(true);
+    expect(p.check).toHaveBeenLastCalledWith('b-app', '2026-12-20', '18:00', ['p2'], '7-a-side');
+    await fireEvent.press(screen.getByTestId('move-pitch-p1+p2'));
+    await settle();
+    expect(p.check).toHaveBeenLastCalledWith('b-app', '2026-12-20', '18:00', ['p1', 'p2'], '7-a-side');
+  });
+
+  it('back to its own format sends none: the server takes the pitches’ own', async () => {
+    const p = await draw(fromButton());
+    await fireEvent.press(screen.getByTestId('move-format-7-a-side'));
+    await settle();
+    await fireEvent.press(screen.getByTestId('move-format-5-a-side'));
+    await settle();
+    expect(p.check).toHaveBeenLastCalledWith('b-app', '2026-12-20', '18:00', ['p2'], null);
+  });
+
+  it('worked example E: the booker will be charged €41.80, as the server says', async () => {
+    const check = jest.fn(async () => answer(true, null, COMBO, EXAMPLE_E));
+    const p = await draw(fromButton({ check }));
+    await fireEvent.press(screen.getByTestId('move-format-7-a-side'));
+    await settle();
+    const box = screen.getByTestId('move-format-change');
+    expect(within(box).getByText('5-a-side')).toBeTruthy();
+    expect(within(box).getByText('7-a-side')).toBeTruthy();
+    expect(within(box).getByText('The booker will be charged €41.80')).toBeTruthy();
+    expect(within(box).getByText('Pitch price difference: €40.00')).toBeTruthy();
+    expect(within(box).getByText('4 more people × €0.45')).toBeTruthy();
+    expect(within(box).getByText('Paid in total: €106.30')).toBeTruthy();
+    expect(within(box).getByText('Venue gets: €99.30')).toBeTruthy();
+    expect(within(box).getByText('The booking moves once the booker pays')).toBeTruthy();
+    await fireEvent.press(save());
+    expect(p.move).toHaveBeenCalledWith('b-app', '2026-12-20', '18:00', ['p2'], '7-a-side');
+  });
+
+  it('worked example G: €40.00 back to the booker, the fee stays', async () => {
+    const seven = appBooking({ payment_mode: 'pay_all', format: '7-a-side', capacity: 14, pitch_ids: ['p1', 'p2'] });
+    const check = jest.fn(async () => answer(true, null, TO, EXAMPLE_G));
+    await draw(fromButton({ booking: seven, check }));
+    await fireEvent.press(screen.getByTestId('move-format-5-a-side'));
+    await settle();
+    const box = screen.getByTestId('move-format-change');
+    expect(within(box).getByText('€40.00 back to the booker')).toBeTruthy();
+    expect(within(box).getByText('The service fee stays as paid')).toBeTruthy();
+    expect(within(box).getByText('Venue gets: €59.50')).toBeTruthy();
+    expect(within(box).queryByText('The booking moves once the booker pays')).toBeNull();
+  });
+
+  it('shows only the server’s numbers: nothing is worked out in the app', async () => {
+    const odd = { ...EXAMPLE_E, charge_cents: 1234, total_paid_cents: 1, venue_gets_cents: 2 };
+    await draw(fromButton({ check: jest.fn(async () => answer(true, null, COMBO, odd)) }));
+    await fireEvent.press(screen.getByTestId('move-format-7-a-side'));
+    await settle();
+    expect(screen.getByText('The booker will be charged €12.34')).toBeTruthy();
+    expect(screen.getByText('Paid in total: €0.01')).toBeTruthy();
+    expect(screen.getByText('Venue gets: €0.02')).toBeTruthy();
+  });
+
+  it('a bigger format waits for the booker: the dashboard gets awaiting_payment', async () => {
+    const result = { booking_id: 'b-app', move_id: 'fm1', status: 'awaiting_payment' as const, pay_by: '2026-12-13T16:15:00Z', from: FROM, to: COMBO, format_change: EXAMPLE_E };
+    const p = await draw(fromButton({ check: jest.fn(async () => answer(true, null, COMBO, EXAMPLE_E)), move: jest.fn(async () => ({ data: result })) }));
+    await fireEvent.press(screen.getByTestId('move-format-7-a-side'));
+    await settle();
+    await fireEvent.press(save());
+    expect(p.onMoved).toHaveBeenCalledWith(result);
+  });
+
+  it('a refusal shows its reason and no amounts', async () => {
+    await draw(fromButton({ check: jest.fn(async () => answer(false, 'remove_players_first', TO, EXAMPLE_G)) }));
+    await fireEvent.press(screen.getByTestId('move-format-7-a-side'));
+    await settle();
+    expect(within(screen.getByTestId('move-reason')).getByText('The booker must remove players first')).toBeTruthy();
+    expect(screen.queryByTestId('move-format-change')).toBeNull();
+    expect(saveDisabled()).toBe(true);
+  });
+
+  it('worked example H: a 5 v 5 where each player pays can’t become a 7 v 7', async () => {
+    await i18n.changeLanguage('el');
+    const each = appBooking({ payment_mode: 'each_pays_own_spot' });
+    const p = await draw(fromButton({ booking: each, check: jest.fn(async () => answer(false, 'same_format_only', COMBO)) }));
+    await fireEvent.press(screen.getByTestId('move-format-7-a-side'));
+    await settle();
+    expect(p.check).toHaveBeenLastCalledWith('b-app', '2026-12-20', '18:00', ['p2'], '7-a-side');
+    expect(
+      within(screen.getByTestId('move-reason')).getByText('Αυτή η κράτηση μπορεί να μετακινηθεί μόνο στην ίδια μορφή'),
+    ).toBeTruthy();
+    expect(saveDisabled()).toBe(true);
+  });
+
+  it('a drop on a pitch of another format: the server picks it, and its chip is filled', async () => {
+    const fivesOnly = { ...PITCH_2, formats: ['7-a-side'] };
+    const check = jest.fn(async () => answer(true, null, TO, EXAMPLE_E));
+    const p = await draw(props({ booking: PAID_ALL, pitches: [PITCH_1, fivesOnly], check }));
+    expect(p.check).toHaveBeenCalledWith('b-app', '2026-12-20', '19:00', ['p2'], null);
+    expect(screen.getByTestId('move-format-7-a-side').props.accessibilityState?.selected).toBe(true);
+    expect(screen.getByText('The booker will be charged €41.80')).toBeTruthy();
+    await fireEvent.press(save());
+    expect(p.move).toHaveBeenCalledWith('b-app', '2026-12-20', '19:00', ['p2'], null);
+  });
+
+  it('in Greek, as the step words it', async () => {
+    await i18n.changeLanguage('el');
+    await draw(fromButton({ check: jest.fn(async () => answer(true, null, COMBO, EXAMPLE_E)) }));
+    expect(screen.getByText('Μορφή')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('move-format-7-a-side'));
+    await settle();
+    expect(screen.getByText('Ο διοργανωτής θα χρεωθεί 41,80\u00a0€')).toBeTruthy();
+    expect(screen.getByText('4 άτομα ακόμα × 0,45\u00a0€')).toBeTruthy();
+    expect(screen.getByText('Η κράτηση μετακινείται μόλις πληρώσει ο διοργανωτής')).toBeTruthy();
   });
 });
 
@@ -211,5 +349,21 @@ describe.each(CASES)('MoveSheet %s, %s', (scheme, _label, slider, phone) => {
     for (const text of ['18:00–19:00', '19:00–20:00', 'Pitch 1', 'Pitch 2']) expectNotCut(text);
     expectNotCut(lang === 'el' ? 'Κάλεσε τον διοργανωτή' : 'Call the booker');
     expect(screen.getByTestId('move-reason-slot')).toBeTruthy();
+  });
+
+  it.each(['en', 'el'] as const)('%s: a format change’s amounts are never cut', async (lang) => {
+    await i18n.changeLanguage(lang);
+    const check = jest.fn(async () => answer(true, null, COMBO, EXAMPLE_E));
+    await show(<MoveSheet {...props({ booking: PAID_ALL, check })} />, scheme, slider, phone);
+    await settle();
+    const el = lang === 'el';
+    for (const text of [
+      el ? 'Ο διοργανωτής θα χρεωθεί 41,80\u00a0€' : 'The booker will be charged €41.80',
+      el ? 'Σύνολο πληρωμής: 106,30\u00a0€' : 'Paid in total: €106.30',
+      el ? 'Το γήπεδο παίρνει: 99,30\u00a0€' : 'Venue gets: €99.30',
+      el ? '7x7' : '7-a-side',
+    ]) {
+      expectNotCut(text);
+    }
   });
 });

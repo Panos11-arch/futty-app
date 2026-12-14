@@ -1,7 +1,9 @@
 // Moving bookings and refunds until kickoff on a Greek phone (spec 13,
 // "Moving bookings, refunds until kickoff and phone numbers", sections 2 and
 // 3): the policy's «Μέχρι την έναρξη», the Move sheet with a refusal and
-// «Κάλεσε τον διοργανωτή», and the booking's moves. The Greek words are
+// «Κάλεσε τον διοργανωτή», and the booking's moves. Section 4: the Move
+// sheet changing format with the server's amounts (worked examples E and
+// G), and a booking waiting for the booker to pay («Αναμονή πληρωμής»). The Greek words are
 // there, no English is left but the fixtures' names, and nothing that
 // matters is cut, at 100% and 200% (the app's slider and the phone's text
 // size), light and dark. English is pinned by each component's own tests.
@@ -10,9 +12,10 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { MoveSection } from '@/components/venue/move-section';
 import { MoveSheet } from '@/components/venue/move-sheet';
 import { VenueCancellationView } from '@/components/venue/venue-cancellation-view';
-import type { MoveSlot } from '@/lib/booking-move';
+import type { FormatChange, MoveSlot } from '@/lib/booking-move';
 import { i18n } from '@/lib/i18n';
 import type { MoveHistoryRow } from '@/lib/venue-move';
+import { EXAMPLE_E, EXAMPLE_G, formatWait } from '@/lib/venue-move.fixtures';
 import { appBooking, PITCH_1, PITCH_2 } from '@/lib/venue-today.fixtures';
 import { englishLeft } from '@/tests/n4b2/english-left';
 import { CASES, expectNotCut, show } from '@/tests/r4c/scale';
@@ -60,7 +63,78 @@ afterEach(async () => {
 const FROM: MoveSlot = { day: '2026-12-20', start_time: '18:00:00', end_time: '19:00:00', pitch_ids: ['p1'], pitches: 'Pitch 1' };
 const TO: MoveSlot = { day: '2026-12-20', start_time: '19:00:00', end_time: '20:00:00', pitch_ids: ['p2'], pitches: 'Pitch 2' };
 
+const COMBO: MoveSlot = { day: '2026-12-20', start_time: '19:00:00', end_time: '20:00:00', pitch_ids: ['p1', 'p2'], pitches: 'Pitch 1 + Pitch 2' };
+const COMBINATIONS = [{ pitch_ids: ['p1', 'p2'], format: '7-a-side' }];
+
+function formatSheet(change: FormatChange, booking = appBooking({ payment_mode: 'pay_all' })) {
+  return (
+    <MoveSheet
+      visible
+      onClose={jest.fn()}
+      booking={booking}
+      day="2026-12-20"
+      today="2026-12-13"
+      pitches={[PITCH_1, PITCH_2]}
+      initial={{ day: '2026-12-20', start: '19:00', pitchIds: ['p1', 'p2'] }}
+      check={jest.fn(async () => ({ data: { ok: true, reason: null, booking_id: 'b-app', from: FROM, to: COMBO, format_change: change } }))}
+      move={jest.fn()}
+      loadPhone={jest.fn(async () => null)}
+      loadCombinations={jest.fn(async () => COMBINATIONS)}
+      onMoved={jest.fn()}
+    />
+  );
+}
+
 describe.each(CASES)('%s, %s', (scheme, _label, slider, phone) => {
+  it('changing format, worked example E: «Ο διοργανωτής θα χρεωθεί 41,80 €»', async () => {
+    await show(formatSheet(EXAMPLE_E), scheme, slider, phone);
+    await settle();
+    expectGreek([
+      'Μορφή',
+      '5x5',
+      '7x7',
+      'Ο διοργανωτής θα χρεωθεί 41,80\u00a0€',
+      'Διαφορά τιμής γηπέδου: 40,00\u00a0€',
+      '4 άτομα ακόμα × 0,45\u00a0€',
+      'Σύνολο πληρωμής: 106,30\u00a0€',
+      'Το γήπεδο παίρνει: 99,30\u00a0€',
+      'Η κράτηση μετακινείται μόλις πληρώσει ο διοργανωτής',
+      'Ελεύθερο για μετακίνηση',
+    ]);
+  });
+
+  it('changing format, worked example G: «Επιστροφή 40,00 € στον διοργανωτή»', async () => {
+    const seven = appBooking({ payment_mode: 'pay_all', format: '7-a-side', capacity: 14, pitch_ids: ['p1', 'p2'] });
+    await show(formatSheet(EXAMPLE_G, seven), scheme, slider, phone);
+    await settle();
+    expectGreek([
+      'Επιστροφή 40,00\u00a0€ στον διοργανωτή',
+      'Η χρέωση υπηρεσίας μένει ως έχει',
+      'Σύνολο πληρωμής: 66,30\u00a0€',
+      'Το γήπεδο παίρνει: 59,50\u00a0€',
+    ]);
+  });
+
+  it('a booking waiting for the booker: «Αναμονή πληρωμής» with the deadline', async () => {
+    await show(
+      <MoveSection
+        bookingId="b-app"
+        canMove
+        pitches={[PITCH_1, PITCH_2]}
+        me={null}
+        now={new Date('2026-12-13T16:00:00Z')}
+        onMove={jest.fn()}
+        wait={formatWait()}
+        loadHistory={jest.fn(async () => ({ data: [] }))}
+      />,
+      scheme,
+      slider,
+      phone,
+    );
+    await settle();
+    expectGreek(['Αναμονή πληρωμής', 'Πληρωμή έως 18:15', '41,80\u00a0€', '7x7', 'Κυρ 20 Δεκ, 19:00, Pitch 1 + Pitch 2']);
+  });
+
   it('the cancellation policy: «Μέχρι την έναρξη», chosen and saved', async () => {
     await show(
       <VenueCancellationView

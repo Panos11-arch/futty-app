@@ -31,6 +31,7 @@ import type { CancellationQuote } from '@/lib/booking-actions';
 import { useTranslation } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 import { useTextScale } from '@/lib/use-text-scale';
+import type { FormatWait } from '@/lib/venue-move';
 import { callUrl, useBookingPhones, whatsAppUrl, type BookingPhone } from '@/lib/venue-phones';
 import {
   attendanceLabel,
@@ -103,6 +104,8 @@ export type BookingSheetProps = {
     pitches: BoardPitch[];
     me: { id: string; name: string | null } | null;
     reloadKey?: number;
+    /** The booking's format change waiting for the booker to pay, or null. */
+    wait?: FormatWait | null;
   };
 };
 
@@ -170,6 +173,7 @@ export function BookingSheet({
             pitches={move.pitches}
             me={move.me}
             reloadKey={move.reloadKey}
+            wait={move.wait ?? null}
             onMove={() => {
               pendingMove.current = booking;
               onClose();

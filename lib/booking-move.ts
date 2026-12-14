@@ -1,5 +1,5 @@
-// Moving a booking within its format (spec 13, "Moving bookings, refunds
-// until kickoff and phone numbers", sections 3 and 5). The server decides
+// Moving a booking, within its format or to another one (spec 13, "Moving
+// bookings, refunds until kickoff and phone numbers", sections 3, 4 and 5). The server decides
 // everything: whether a move is allowed (booking_move_check, booking_move,
 // staff of the venue only), what the player sees (booking_move_notice) and
 // whether a player gets a full refund for not making the new time. This file
@@ -10,7 +10,8 @@ import { formatDate } from '@/lib/i18n/format';
 import { supabase } from '@/lib/supabase';
 
 /** booking_move_check's and booking_move's reasons, in the order the server
- *  checks them (supabase/migrations/*_pay_move_bookings.sql). */
+ *  checks them (supabase/migrations/*_pay_move_bookings.sql, and the format
+ *  change's from *_pay_move_format.sql). */
 export type MoveReason =
   | 'already_cancelled'
   | 'not_movable'
@@ -19,6 +20,7 @@ export type MoveReason =
   | 'league_game'
   | 'tournament_game'
   | 'booking_started'
+  | 'awaiting_payment'
   | 'invalid_time_range'
   | 'slot_not_on_grid'
   | 'outside_opening_hours'
@@ -30,7 +32,15 @@ export type MoveReason =
   | 'slot_blocked'
   | 'slot_taken'
   | 'duplicate_booking'
-  | 'too_far_ahead';
+  | 'too_far_ahead'
+  | 'slot_held'
+  | 'format_not_on_pitches'
+  | 'already_switched'
+  | 'not_paid_by_card'
+  | 'no_price'
+  | 'price_difference'
+  | 'remove_players_first'
+  | 'old_cancellation_policy';
 
 /** A booking's time and pitches, as the server sends them. */
 export type MoveSlot = {
@@ -41,17 +51,53 @@ export type MoveSlot = {
   pitches: string | null;
 };
 
-/** booking_move_check: ok, or why not, with the old and new slot. */
+/** A move to another format, as the server works it out from the venue's
+ *  prices (booking_move_format_amounts). Integer cents; the app only shows
+ *  them. Bigger: the booker is charged charge_cents (the pitch price
+ *  difference plus the fee for each extra player). Smaller: refund_cents
+ *  goes back to the booker's card. */
+export type FormatChange = {
+  direction: 'bigger' | 'smaller';
+  from_format: string;
+  to_format: string;
+  from_capacity: number;
+  to_capacity: number;
+  old_price_cents: number;
+  new_price_cents: number;
+  price_difference_cents: number;
+  extra_players: number;
+  fee_per_player_cents: number;
+  charge_cents: number;
+  fee_cents: number;
+  refund_cents: number;
+  total_paid_cents: number;
+  venue_gets_cents: number;
+};
+
+/** booking_move_check: ok, or why not, with the old and new slot, and the
+ *  format change's amounts (null within the format). */
 export type MoveCheck = {
   ok: boolean;
   reason: MoveReason | null;
   booking_id: string;
   from: MoveSlot;
   to: MoveSlot;
+  format_change?: FormatChange | null;
 };
 
-/** booking_move: the booking (same id) and its move. */
-export type MoveResult = { booking_id: string; move_id: string; from: MoveSlot; to: MoveSlot };
+/** booking_move: the booking (same id) and its move. moved: it has moved
+ *  (within the format, or to a smaller one). awaiting_payment: a bigger
+ *  format waits for the booker to pay the difference by pay_by; the booking
+ *  moves only once it is paid. */
+export type MoveResult = {
+  booking_id: string;
+  move_id: string;
+  status?: 'moved' | 'awaiting_payment';
+  pay_by?: string | null;
+  from: MoveSlot;
+  to: MoveSlot;
+  format_change?: FormatChange | null;
+};
 
 /** booking_move_notice: shown on the player's booking until kickoff. */
 export type MoveNotice = {
@@ -102,25 +148,41 @@ export function moveNoticeLine(notice: MoveNotice): string {
   return t('booking.detail.moved.notice', { time: t('cancel.dayTime', { day, time }) });
 }
 
-/** The dashboard asks first. Ids, the day and the time only: the server
- *  works out the rest. */
-export async function checkMove(bookingId: string, day: string, start: string, pitchIds: string[]): Promise<Answer<MoveCheck>> {
+/** The dashboard asks first. Ids, the day, the time and the format staff
+ *  picked (null: the target pitches' format) only: the server works out the
+ *  rest, the amounts included. */
+export async function checkMove(
+  bookingId: string,
+  day: string,
+  start: string,
+  pitchIds: string[],
+  format: string | null = null,
+): Promise<Answer<MoveCheck>> {
   const { data, error } = await supabase.rpc('booking_move_check', {
     p_booking_id: bookingId,
     p_day: day,
     p_start: start,
     p_pitch_ids: pitchIds,
+    p_format: format,
   });
   return error ? { reason: error.message } : { data: data as MoveCheck };
 }
 
-/** Moves the booking; a refusal comes back as the server's reason. */
-export async function moveBooking(bookingId: string, day: string, start: string, pitchIds: string[]): Promise<Answer<MoveResult>> {
+/** Moves the booking (or, to a bigger format, asks the booker for the
+ *  difference); a refusal comes back as the server's reason. */
+export async function moveBooking(
+  bookingId: string,
+  day: string,
+  start: string,
+  pitchIds: string[],
+  format: string | null = null,
+): Promise<Answer<MoveResult>> {
   const { data, error } = await supabase.rpc('booking_move', {
     p_booking_id: bookingId,
     p_day: day,
     p_start: start,
     p_pitch_ids: pitchIds,
+    p_format: format,
   });
   return error ? { reason: error.message } : { data: data as MoveResult };
 }

@@ -3,6 +3,7 @@ import { Linking, Modal } from 'react-native';
 
 import { BookingSheet, type BookingSheetActions } from '@/components/venue/booking-sheet';
 import { loadWithFile } from '@/components/ui/test-utils';
+import { formatWait } from '@/lib/venue-move.fixtures';
 import {
   appBooking,
   appRoster,
@@ -822,5 +823,23 @@ describe('BookingSheet: Move and the moves', () => {
   it('without move, no Move button', async () => {
     await open(appRoster());
     expect(screen.queryByTestId('booking-move')).toBeNull();
+  });
+
+  it('a format change waiting for the booker shows «Awaiting payment» on the booking (spec 13 section 4)', async () => {
+    await render(
+      <BookingSheet
+        venueId="v1"
+        visible
+        onClose={jest.fn()}
+        booking={appBooking()}
+        state={{ status: 'ready', roster: appRoster() }}
+        onRetry={jest.fn()}
+        actions={actions()}
+        move={{ onMove: jest.fn(), pitches, me: null, wait: formatWait() }}
+      />,
+    );
+    await settle();
+    expect(within(screen.getByTestId('booking-move-wait')).getByText('Awaiting payment')).toBeTruthy();
+    expect(within(screen.getByTestId('booking-move-wait')).getByText('€41.80')).toBeTruthy();
   });
 });
