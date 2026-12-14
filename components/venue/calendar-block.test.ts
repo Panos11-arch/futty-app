@@ -1,6 +1,7 @@
 import {
   BLOCK_GAP,
   blockDetail,
+  blockFormat,
   blockKind,
   blockLines,
   blockTextWidth,
@@ -54,8 +55,8 @@ describe('booking block lines', () => {
   });
 
   it('puts the time first, then the format, then the pitches it spans', () => {
-    expect(blockDetail(appBooking())).toBe('18:00–19:00 · 5-a-side');
-    expect(blockDetail(appBooking({ pitch_ids: ['p1', 'p2'] }))).toBe('18:00–19:00 · 5-a-side · 2 pitches');
+    expect(blockDetail(appBooking())).toBe('18:00–19:00 · 5x5');
+    expect(blockDetail(appBooking({ pitch_ids: ['p1', 'p2'] }))).toBe('18:00–19:00 · 5x5 · 2 pitches');
     expect(blockDetail(appBooking({ format: null }))).toBe('18:00–19:00');
   });
 
@@ -71,7 +72,7 @@ describe('booking block lines', () => {
     const lines = blockLines(appBooking());
     expect(lines.map((l) => l.text)).toEqual([
       'Nikos Georgiou',
-      '18:00–19:00 · 5-a-side',
+      '18:00–19:00 · 5x5',
       '7 of 10 in · 1 unpaid · 2 cash to tick',
     ]);
     expect(lines[2].icon).toBe('person.2.fill');
@@ -112,10 +113,18 @@ describe('booking block lines', () => {
     });
   });
 
+  it('a block says «5x5» and «7x7» in English too; a format with no size as the app names it', async () => {
+    expect(blockFormat('5-a-side')).toBe('5x5');
+    expect(blockFormat('7-a-side')).toBe('7x7');
+    expect(blockFormat('futsal')).toBe('futsal');
+    await i18n.changeLanguage('el');
+    expect(blockFormat('7-a-side')).toBe('7x7');
+  });
+
   // On a 390-point phone: 116 points of text at 100%, 254 at 200%.
   it.each([
-    ['en', 1, '11:30–12:30'],
-    ['en', 2, '11:30–12:30'],
+    ['en', 1, '11:30–12:30 · 5x5'],
+    ['en', 2, '11:30–12:30 · 5x5'],
     ['el', 1, '11:30–12:30 · 5x5'],
     ['el', 2, '11:30–12:30 · 5x5'],
   ])('%s at %sx: the extras go from the end, the pitch count first, then the format', async (language, scale, text) => {

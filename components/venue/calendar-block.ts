@@ -16,7 +16,7 @@ import type { ColorName } from '@/constants/futty-theme';
 import { space, typeSpec } from '@/constants/futty-theme';
 import { t } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
-import { gameFormatLabel } from '@/lib/i18n/game-format';
+import { formatSize, gameFormatLabel } from '@/lib/i18n/game-format';
 import { bookingSummary, bookingTitle, hhmm, type BoardBooking } from '@/lib/venue-today';
 
 export type BlockKind = 'app' | 'walk_in' | 'phone' | 'other';
@@ -54,11 +54,19 @@ export type BlockLine = {
   wrap?: boolean;
 };
 
+/** A format on a block: «5x5», «7x7» in every language (English «5-a-side»
+ *  is too wide for a pitch column; the sheet and everything else keep it).
+ *  A format with no size shows as the app names it. */
+export function blockFormat(format: string): string {
+  const size = formatSize(format);
+  return size ? `${size}x${size}` : gameFormatLabel(format);
+}
+
 /** Line 2's parts in the order they are kept: the time, the format, and
  *  «2 γήπεδα» when the booking spans more than one pitch. */
 export function detailParts(booking: BoardBooking): string[] {
   const parts = [`${hhmm(booking.start_time)}–${hhmm(booking.end_time)}`];
-  if (booking.format) parts.push(gameFormatLabel(booking.format));
+  if (booking.format) parts.push(blockFormat(booking.format));
   if (booking.pitch_ids.length > 1) parts.push(tCount('venueToday.calendar.pitches', booking.pitch_ids.length));
   return parts;
 }

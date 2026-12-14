@@ -61,8 +61,8 @@ describe('DayCalendar', () => {
     const walk = screen.getByTestId('booking-b-walk');
     expect(walk.props.accessibilityLabel).toMatch(/^Walk-in, Andreas/);
     expect(walk).toHaveTextContent(/Andreas/);
-    // A 148-point column at 100%: the time, with no room for «5-a-side».
-    expect(within(walk).getByTestId('block-line-detail')).toHaveTextContent('20:00–21:00');
+    // A block's format is the short «5x5» in English too (the sheet keeps «5-a-side»).
+    expect(within(walk).getByTestId('block-line-detail')).toHaveTextContent('20:00–21:00 · 5x5');
     expect(walk).toHaveTextContent(/Paid cash · €45\.50/);
     const phone = screen.getByTestId('booking-b-phone');
     expect(phone.props.accessibilityLabel).toMatch(/^Phone, Maria/);
