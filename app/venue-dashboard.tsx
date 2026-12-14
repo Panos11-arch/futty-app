@@ -35,6 +35,13 @@
 // sheet, opens the Move sheet (booking_move_check, booking_move); after a
 // move the day is read again. The page holds its scroll while a booking is
 // dragged.
+//
+// Section 4: the Move sheet can change the format. A move to a bigger format
+// waits for the booker to pay (awaiting_payment): the day's open format
+// changes (booking_format_moves) are read with the board and again on each
+// minute of the clock while one is open (my call: no timer of its own);
+// the booking says «Αναμονή πληρωμής» and its target shows as held. When one
+// is gone (paid, or its time ran out), the day is read again.
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, ScrollView, Switch, View } from 'react-native';
@@ -85,7 +92,10 @@ import {
   createMoveChecker,
   fetchBookerPhone,
   fetchCounterPhone,
+  fetchFormatWaits,
   fetchMoveCombinations,
+  waitFor,
+  type FormatWait,
   type MoveTarget,
 } from '@/lib/venue-move';
 import { isVenueStaff } from '@/lib/venue-staff';
@@ -214,14 +224,50 @@ function useDayBoard(venueId: string | null, day: string) {
 }
 
 /** Today's date and the time now in Cyprus, refreshed every minute so past
- *  slots stop taking taps while the dashboard stays open. */
+ *  slots stop taking taps while the dashboard stays open. tick counts the
+ *  minutes. */
 function useCyprusClock() {
-  const [, setTick] = useState(0);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setTick((n) => n + 1), 60_000);
     return () => clearInterval(timer);
   }, []);
-  return { today: cyprusToday(), now: cyprusNow() };
+  return { today: cyprusToday(), now: cyprusNow(), tick };
+}
+
+/** Spec 13 section 4: the format changes waiting for the booker to pay that
+ *  hold a slot on the board's day or belong to one of its bookings. Read
+ *  with the board, and on each clock tick while one is open; when one is
+ *  gone (paid or run out) the day is read again. A failed read keeps what
+ *  is shown. */
+function useFormatWaits(board: BoardState, tick: number, reloadBoard: () => void): FormatWait[] {
+  const [waits, setWaits] = useState<FormatWait[]>([]);
+  const ready = board.status === 'ready' ? board.board : null;
+  const shown = useRef<{ day: string; waits: FormatWait[] }>({ day: '', waits: [] });
+  const requestId = useRef(0);
+
+  const read = useCallback(async () => {
+    if (!ready) return;
+    const id = ++requestId.current;
+    const result = await fetchFormatWaits(ready.day, ready.bookings.map((b) => b.id));
+    if (id !== requestId.current || !('data' in result)) return;
+    const was = shown.current;
+    const gone = was.day === ready.day && was.waits.some((w) => !result.data.some((now) => now.id === w.id));
+    shown.current = { day: ready.day, waits: result.data };
+    setWaits(result.data);
+    if (gone) reloadBoard();
+  }, [ready, reloadBoard]);
+
+  useEffect(() => {
+    void read();
+  }, [read]);
+  useEffect(() => {
+    if (shown.current.waits.length > 0) void read();
+    // Only the clock's tick asks again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick]);
+
+  return ready && shown.current.day === ready.day ? waits : [];
 }
 
 export default function VenueDashboardScreen() {
@@ -237,6 +283,7 @@ export default function VenueDashboardScreen() {
   const [day, setDay] = useState(today);
   const datePill = dayDatePill(day, today);
   const { state: board, reload: reloadBoard } = useDayBoard(venueId, day);
+  const waits = useFormatWaits(board, clock.tick, reloadBoard);
 
   const [opened, setOpened] = useState<BoardBooking | null>(null);
   // N2: the sheet was opened from Player requests, so its name field starts open.
@@ -632,6 +679,7 @@ export default function VenueDashboardScreen() {
                   onMoveDrop={(booking, target) => setMoving({ booking, initial: target, key: Date.now() })}
                   checkMove={(booking, target) => checkerFor(booking).ask(target)}
                   onDragChange={setDragging}
+                  waits={waits}
                 />
                 {unassignedBookings(ready).length > 0 ? (
                   <View style={styles.section}>
@@ -767,6 +815,7 @@ export default function VenueDashboardScreen() {
                 pitches: ready.pitches,
                 me,
                 reloadKey: movedKey,
+                wait: waitFor(waits, (opened ?? sheet?.booking)?.id ?? ''),
               }
             : undefined
         }
@@ -787,12 +836,14 @@ export default function VenueDashboardScreen() {
           loadPhone={() =>
             moving.booking.kind === 'counter' ? fetchCounterPhone(moving.booking.id) : fetchBookerPhone(venue.id, moving.booking.id)
           }
-          loadCombinations={() => fetchMoveCombinations(venue.id, moving.booking.format)}
-          onMoved={() => {
+          loadCombinations={() => fetchMoveCombinations(venue.id)}
+          onMoved={(result) => {
             setMoving(null);
             setMovedKey((k) => k + 1);
             reloadBoard();
-            AccessibilityInfo.announceForAccessibility(t('venueToday.move.moved'));
+            AccessibilityInfo.announceForAccessibility(
+              t(result.status === 'awaiting_payment' ? 'venueToday.move.awaitingSaved' : 'venueToday.move.moved'),
+            );
           }}
         />
       ) : null}

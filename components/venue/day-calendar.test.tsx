@@ -8,6 +8,7 @@ import { StyleSheet } from 'react-native';
 import { DayCalendar } from '@/components/venue/day-calendar';
 import { paletteFor } from '@/constants/futty-theme';
 import { i18n } from '@/lib/i18n';
+import { formatWait } from '@/lib/venue-move.fixtures';
 import { appBooking, dayBoard, phoneBooking, PITCH_1, PITCH_2, walkIn } from '@/lib/venue-today.fixtures';
 
 // The day calendar per pitch (spec 05 section 12, item 1; spec 15 "Venue
@@ -331,6 +332,79 @@ describe('DayCalendar: drag to move', () => {
     await drawDrag(jest.fn(async () => ({ status: 'refused', reason: 'Πολύ μακριά για αυτή την κράτηση', check: null }) as never));
     await drag('b-app', 0, 88, false);
     expect(screen.getByTestId('drag-status')).toHaveTextContent('Πολύ μακριά για αυτή την κράτηση');
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+  });
+});
+
+describe('DayCalendar: format changes waiting for the booker (spec 13 section 4)', () => {
+  // Example E: the 5 v 5 at 18:00 on Pitch 1 waits to become a 7 v 7 on
+  // Pitch 1 + 2 at 19:00 the same day.
+  const wait = formatWait({ to_day: '2026-11-16' });
+
+  async function drawWaits(waits = [wait]) {
+    const handlers = { onOpenBooking: jest.fn(), onAddAt: jest.fn(), onFlagAt: jest.fn(), onBlockAt: jest.fn() };
+    await render(<DayCalendar board={dayBoard()} clock={{ today: '2026-11-15', now: '12:00' }} waits={waits} {...handlers} />);
+    return handlers;
+  }
+
+  it('the target slot shows as held on each of its pitches, and takes no walk-in', async () => {
+    const { onAddAt, onFlagAt } = await drawWaits();
+    for (const id of ['cell-p1-19:00', 'cell-p1-19:30', 'cell-p2-19:00']) {
+      const cell = screen.getByTestId(id);
+      expect(cell).toHaveTextContent('Held');
+    }
+    const cell = screen.getByTestId('cell-p1-19:00');
+    expect(cell.props.accessibilityLabel).toBe('Pitch 1, 19:00, held for a format change');
+    await fireEvent.press(cell);
+    expect(onAddAt).not.toHaveBeenCalled();
+    expect(onFlagAt).not.toHaveBeenCalled();
+    expect(screen.getByTestId('cell-p1-20:00')).not.toHaveTextContent('Held');
+  });
+
+  it('the booking shows «Awaiting payment», and says it to screen readers', async () => {
+    await drawWaits();
+    const tile = screen.getByTestId('booking-b-app');
+    expect(tile).toHaveTextContent(/Awaiting payment/);
+    expect(tile.props.accessibilityLabel).toMatch(/Awaiting payment/);
+    expect(screen.getByTestId('booking-b-walk')).not.toHaveTextContent(/Awaiting payment/);
+  });
+
+  it('worked example F: once the wait is gone (unpaid), the slot is free again and the booking unchanged', async () => {
+    const view = await render(
+      <DayCalendar
+        board={dayBoard()}
+        clock={{ today: '2026-11-15', now: '12:00' }}
+        waits={[wait]}
+        onOpenBooking={jest.fn()}
+        onAddAt={jest.fn()}
+        onFlagAt={jest.fn()}
+        onBlockAt={jest.fn()}
+      />,
+    );
+    expect(screen.getByTestId('cell-p1-19:00')).toHaveTextContent('Held');
+    await view.rerender(
+      <DayCalendar
+        board={dayBoard()}
+        clock={{ today: '2026-11-15', now: '12:00' }}
+        waits={[]}
+        onOpenBooking={jest.fn()}
+        onAddAt={jest.fn()}
+        onFlagAt={jest.fn()}
+        onBlockAt={jest.fn()}
+      />,
+    );
+    expect(screen.getByTestId('cell-p1-19:00')).not.toHaveTextContent('Held');
+    expect(screen.getByTestId('booking-b-app')).not.toHaveTextContent(/Awaiting payment/);
+    expect(screen.getByTestId('booking-b-app')).toHaveTextContent(/18:00–19:00/);
+  });
+
+  it('in Greek', async () => {
+    await i18n.changeLanguage('el');
+    await drawWaits();
+    expect(screen.getByTestId('cell-p1-19:00')).toHaveTextContent('Κρατημένη');
+    expect(screen.getByTestId('booking-b-app')).toHaveTextContent(/Αναμονή πληρωμής/);
     await act(async () => {
       await i18n.changeLanguage('en');
     });

@@ -2,14 +2,17 @@
 // until kickoff and phone numbers", section 3): Move, which opens the Move
 // sheet (also the screen-reader path for every move, since dragging on the
 // calendar needs a finger), and the booking's moves from booking_moves:
-// who, when, from and to, newest first by seq.
+// who, when, from and to, newest first by seq. While a move to a bigger
+// format waits for the booker to pay (section 4): «Αναμονή πληρωμής», the
+// deadline, the server's amount and where the booking goes once paid.
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, ListRow, SectionHeader } from '@/components/ui';
+import { FactPill } from '@/components/booking/booking-pills';
+import { Button, Card, ListRow, SectionHeader, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
-import { fetchMoveHistory, moveHistoryLines, type MoveHistoryRow } from '@/lib/venue-move';
+import { fetchMoveHistory, moveHistoryLines, waitWords, type FormatWait, type MoveHistoryRow } from '@/lib/venue-move';
 import type { BoardPitch } from '@/lib/venue-today';
 
 export type MoveSectionProps = {
@@ -20,6 +23,8 @@ export type MoveSectionProps = {
   /** The viewer: staff are only the venue's owner today. */
   me: { id: string; name: string | null } | null;
   onMove: () => void;
+  /** The booking's open format change (booking_format_moves), or null. */
+  wait?: FormatWait | null;
   /** A new value reads the history again (after a move). */
   reloadKey?: number;
   /** For tests; the dashboard uses the clock. */
@@ -33,6 +38,7 @@ export function MoveSection({
   pitches,
   me,
   onMove,
+  wait = null,
   reloadKey = 0,
   now,
   loadHistory = fetchMoveHistory,
@@ -51,9 +57,23 @@ export function MoveSection({
   }, [bookingId, loadHistory, reloadKey]);
 
   const lines = moveHistoryLines(rows, pitches, me, now ?? new Date());
+  const waiting = wait ? waitWords(wait, pitches, now ?? new Date()) : null;
 
   return (
     <>
+      {waiting ? (
+        <Card testID="booking-move-wait" style={styles.wait}>
+          <Text variant="headline">{waiting.title}</Text>
+          <View style={styles.facts}>
+            <FactPill label={waiting.payBy} wrap />
+            <FactPill label={waiting.amount} wrap />
+            <FactPill label={waiting.format} wrap />
+          </View>
+          <Text variant="callout" tone="inkMuted">
+            {waiting.to}
+          </Text>
+        </Card>
+      ) : null}
       {canMove ? (
         <View style={styles.move}>
           <Button
@@ -89,4 +109,6 @@ export function MoveSection({
 const styles = StyleSheet.create({
   move: { alignSelf: 'flex-start' },
   history: { gap: space.sm },
+  wait: { gap: space.sm },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

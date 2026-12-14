@@ -18,6 +18,10 @@
 // nothing below moves); dropping opens the Move sheet. A combination keeps
 // its pitches and changes only its time (my call; the Move sheet changes the
 // combination). Screen readers use Move on the booking instead.
+// Section 4: a drop on a pitch of another format opens the Move sheet too
+// (the server picks the format). While a format change waits for the booker
+// to pay (booking_format_moves), its booking says «Αναμονή πληρωμής» and
+// its target half hours show as held, taking no tap.
 import { useRef, useState, type ReactElement } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -27,7 +31,7 @@ import { tapHaptic } from '@/components/ui/button';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
-import { dropTarget, type CheckAnswer, type MoveTarget } from '@/lib/venue-move';
+import { dropTarget, heldOn, waitFor, type CheckAnswer, type FormatWait, type MoveTarget } from '@/lib/venue-move';
 import {
   bookingSummary,
   bookingTitle,
@@ -82,6 +86,8 @@ export type DayCalendarProps = {
   checkMove?: (booking: BoardBooking, target: MoveTarget) => Promise<CheckAnswer | null>;
   /** A drag started (true) or ended: the dashboard holds its scroll meanwhile. */
   onDragChange?: (dragging: boolean) => void;
+  /** Format changes waiting for the booker to pay (spec 13 section 4). */
+  waits?: FormatWait[];
 };
 
 /** How long a booking is held before it lifts. */
@@ -116,7 +122,7 @@ function hasStarted(booking: BoardBooking, day: string, clock: CalendarClock): b
   return day < clock.today || (day === clock.today && hhmm(booking.start_time) <= clock.now);
 }
 
-export function DayCalendar({ board, clock, onMoveDrop, checkMove, onDragChange, ...handlers }: DayCalendarProps) {
+export function DayCalendar({ board, clock, onMoveDrop, checkMove, onDragChange, waits = [], ...handlers }: DayCalendarProps) {
   const styles = useStyles();
   const { t } = useTranslation();
   const { fontScale } = useWindowDimensions();
@@ -190,6 +196,7 @@ export function DayCalendar({ board, clock, onMoveDrop, checkMove, onDragChange,
             column={column}
             sizes={sizes}
             drag={dragging}
+            waits={waits}
             {...handlers}
           />
         ))}
@@ -284,7 +291,7 @@ function DragHandle({
   return <GestureDetector gesture={gesture}>{children}</GestureDetector>;
 }
 
-type Handlers = Omit<DayCalendarProps, 'board' | 'clock' | 'onMoveDrop' | 'checkMove' | 'onDragChange'>;
+type Handlers = Omit<DayCalendarProps, 'board' | 'clock' | 'onMoveDrop' | 'checkMove' | 'onDragChange' | 'waits'>;
 
 /** "Walk-in · 18:00–19:00": a booking's first line on the calendar. */
 function bookingLine(booking: BoardBooking): string {
@@ -298,9 +305,18 @@ function PitchColumn({
   column,
   sizes,
   drag,
+  waits,
   onOpenBooking,
   ...cellHandlers
-}: { board: DayBoard; clock: CalendarClock; pitch: BoardPitch; column: number; sizes: Sizes; drag: Drag | null } & Handlers) {
+}: {
+  board: DayBoard;
+  clock: CalendarClock;
+  pitch: BoardPitch;
+  column: number;
+  sizes: Sizes;
+  drag: Drag | null;
+  waits: FormatWait[];
+} & Handlers) {
   const styles = useStyles();
   const { t } = useTranslation();
   const { bookings, cells } = pitchColumn(board, pitch.id);
@@ -321,6 +337,7 @@ function PitchColumn({
             pitch={pitch}
             cell={cell}
             past={slotIsPast(cell.start, board.day, clock.today, clock.now)}
+            held={heldOn(waits, board, pitch.id, cell.start) !== null}
             height={sizes.row}
             {...cellHandlers}
           />
@@ -343,6 +360,7 @@ function PitchColumn({
                 t('venueToday.calendar.timeRangeLabel', { start: hhmm(booking.start_time), end: hhmm(booking.end_time) }),
                 bookingSummary(booking),
                 flagged ? t('venueToday.calendar.conditionsLabel') : '',
+                waitFor(waits, booking.id) ? t('venueToday.move.awaiting') : '',
               ]
                 .filter(Boolean)
                 .join(', ')}
@@ -370,6 +388,11 @@ function PitchColumn({
                   {t('venueToday.marks.conditions')}
                 </Text>
               ) : null}
+              {waitFor(waits, booking.id) ? (
+                <Text variant="caption" tone="warning" numberOfLines={1}>
+                  {t('venueToday.move.awaiting')}
+                </Text>
+              ) : null}
             </Pressable>
           </DragHandle>
         ))}
@@ -382,6 +405,7 @@ function Cell({
   pitch,
   cell,
   past,
+  held,
   height,
   onAddAt,
   onFlagAt,
@@ -390,6 +414,8 @@ function Cell({
   pitch: BoardPitch;
   cell: CalendarCell;
   past: boolean;
+  /** Held for a format change waiting for the booker to pay. */
+  held: boolean;
   height: number;
 } & Omit<Handlers, 'onOpenBooking'>) {
   const styles = useStyles();
@@ -406,6 +432,19 @@ function Cell({
         accessibilityLabel={t('venueToday.calendar.pastLabel', where)}
         style={[style, styles.past, cell.blocked && styles.blocked]}
       />
+    );
+  }
+  if (held) {
+    return (
+      <View
+        testID={testID}
+        accessible
+        accessibilityLabel={t('venueToday.move.heldLabel', where)}
+        style={[style, styles.blocked]}>
+        <Text variant="caption" tone="danger">
+          {t('venueToday.move.held')}
+        </Text>
+      </View>
     );
   }
   if (cell.blocked) {

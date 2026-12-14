@@ -1,5 +1,6 @@
-// The venue dashboard's side of moving a booking within its format (spec 13,
-// "Moving bookings, refunds until kickoff and phone numbers", section 3).
+// The venue dashboard's side of moving a booking, within its format or to
+// another one (spec 13, "Moving bookings, refunds until kickoff and phone
+// numbers", sections 3 and 4).
 // The server decides every move (booking_move_check, booking_move in
 // lib/booking-move.ts, staff of the venue only). This file only:
 // - words the server's reasons (MoveReason) in English and Greek;
@@ -9,15 +10,28 @@
 // - fetches the booker's phone for «Κάλεσε τον διοργανωτή» from
 //   venue_booking_phones each time the sheet opens, never stored;
 // - works out where a drag on the day calendar lands, and the pitches (and
-//   combinations) the Move sheet offers;
+//   combinations) and formats the Move sheet offers;
 // - asks the server about each slot under the finger once, keeping only the
-//   latest answer.
-import type { MoveCheck, MoveReason } from '@/lib/booking-move';
+//   latest answer;
+// - words a format change's amounts exactly as the server sends them (never
+//   working one out), and reads the format changes still waiting for the
+//   booker to pay (booking_format_moves, readable by the venue's staff):
+//   «Αναμονή πληρωμής» on the booking, its target slot held.
+import type { FormatChange, MoveCheck, MoveReason } from '@/lib/booking-move';
 import { t } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
 import { momentLabel } from '@/lib/cancel-moments';
+import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
-import { fetchRoster, hhmm, SLOT_STARTS, type BoardBooking, type BoardPitch, type DayBoard } from '@/lib/venue-today';
+import {
+  fetchRoster,
+  formatLabel,
+  hhmm,
+  SLOT_STARTS,
+  type BoardBooking,
+  type BoardPitch,
+  type DayBoard,
+} from '@/lib/venue-today';
 
 /** Every reason booking_move_check and booking_move give. */
 export const MOVE_REASONS: readonly MoveReason[] = [
@@ -28,6 +42,7 @@ export const MOVE_REASONS: readonly MoveReason[] = [
   'league_game',
   'tournament_game',
   'booking_started',
+  'awaiting_payment',
   'invalid_time_range',
   'slot_not_on_grid',
   'outside_opening_hours',
@@ -40,6 +55,14 @@ export const MOVE_REASONS: readonly MoveReason[] = [
   'slot_taken',
   'duplicate_booking',
   'too_far_ahead',
+  'slot_held',
+  'format_not_on_pitches',
+  'already_switched',
+  'not_paid_by_card',
+  'no_price',
+  'price_difference',
+  'remove_players_first',
+  'old_cancellation_policy',
 ];
 
 /** The server's reason in words; staff refusals and anything else plainly. */
@@ -149,7 +172,9 @@ export async function fetchCounterPhone(bookingId: string): Promise<{ name: stri
 
 // ---- Where a move goes --------------------------------------------------------
 
-export type MoveTarget = { day: string; start: string; pitchIds: string[] };
+/** format: the one staff picked; null or missing: the server takes the
+ *  target pitches' format. */
+export type MoveTarget = { day: string; start: string; pitchIds: string[]; format?: string | null };
 
 /** The slot under the finger: the column's pitch and the row's half hour on
  *  the board's day. A combination keeps its pitches and changes only its
@@ -167,8 +192,12 @@ export function dropTarget(board: DayBoard, booking: BoardBooking, column: numbe
   return same ? null : { day: board.day, start, pitchIds };
 }
 
-export type MoveCombination = { pitch_ids: string[] };
+export type MoveCombination = { pitch_ids: string[]; format: string };
 export type MovePitchChoice = { key: string; pitchIds: string[]; label: string };
+
+function onBoard(c: MoveCombination, pitches: BoardPitch[]): boolean {
+  return c.pitch_ids.length > 1 && c.pitch_ids.every((id) => pitches.some((p) => p.id === id));
+}
 
 /** The Move sheet's pitch choices: each open pitch that takes the format,
  *  then the venue's combinations for it. The server checks the rest. */
@@ -177,16 +206,149 @@ export function movePitchChoices(pitches: BoardPitch[], combinations: MoveCombin
     .filter((p) => p.is_open && format !== null && p.formats.includes(format))
     .map((p) => ({ key: p.id, pitchIds: [p.id], label: p.name }));
   const combos = combinations
-    .filter((c) => c.pitch_ids.length > 1 && c.pitch_ids.every((id) => pitches.some((p) => p.id === id)))
+    .filter((c) => c.format === format && onBoard(c, pitches))
     .map((c) => ({ key: c.pitch_ids.join('+'), pitchIds: c.pitch_ids, label: pitchNames(c.pitch_ids, pitches) }));
   return [...single, ...combos];
 }
 
-/** The venue's combinations for one format (pitch_combinations' RLS). */
-export async function fetchMoveCombinations(venueId: string, format: string | null): Promise<MoveCombination[]> {
-  if (!format) return [];
-  const { data, error } = await supabase.from('pitch_combinations').select('pitch_ids').eq('venue_id', venueId).eq('format', format);
+function players(format: string): number {
+  return Number(/^(\d+)/.exec(format)?.[1] ?? Number.POSITIVE_INFINITY);
+}
+
+/** The formats the Move sheet offers (spec 13 section 4): every one an open
+ *  pitch or a combination of the venue takes, smallest first. Whether the
+ *  booking may change format is the server's to say. */
+export function moveFormatChoices(pitches: BoardPitch[], combinations: MoveCombination[]): string[] {
+  const formats = new Set<string>();
+  pitches.filter((p) => p.is_open).forEach((p) => p.formats.forEach((f) => formats.add(f)));
+  combinations.filter((c) => onBoard(c, pitches)).forEach((c) => formats.add(c.format));
+  return [...formats].sort((a, b) => players(a) - players(b) || a.localeCompare(b));
+}
+
+/** The venue's combinations, each with its format (pitch_combinations' RLS). */
+export async function fetchMoveCombinations(venueId: string): Promise<MoveCombination[]> {
+  const { data, error } = await supabase.from('pitch_combinations').select('pitch_ids, format').eq('venue_id', venueId);
   return error || !Array.isArray(data) ? [] : (data as MoveCombination[]);
+}
+
+// ---- A format change's amounts, in words ---------------------------------------
+
+export type FormatChangeWords = {
+  from: string;
+  to: string;
+  /** «Ο διοργανωτής θα χρεωθεί 41,80 €» or «Επιστροφή 40,00 € στον διοργανωτή». */
+  main: string;
+  lines: string[];
+  /** Bigger: the booking moves only once the booker pays. */
+  note: string | null;
+};
+
+/** The server's amounts (booking_move_check's format_change) in words, each
+ *  number as it was sent: the app adds, takes away and multiplies nothing.
+ *  "4 more people × €0.45" shows the server's two numbers side by side. */
+export function formatChangeWords(change: FormatChange): FormatChangeWords {
+  const from = formatLabel(change.from_format);
+  const to = formatLabel(change.to_format);
+  const total = t('venueToday.move.formatChange.totalPaid', { amount: formatEuros(change.total_paid_cents) });
+  const venue = t('venueToday.move.formatChange.venueGets', { amount: formatEuros(change.venue_gets_cents) });
+  if (change.direction === 'bigger') {
+    return {
+      from,
+      to,
+      main: t('venueToday.move.formatChange.charge', { amount: formatEuros(change.charge_cents) }),
+      lines: [
+        t('venueToday.move.formatChange.priceDifference', { amount: formatEuros(change.price_difference_cents) }),
+        t('venueToday.move.formatChange.extraPeople', {
+          count: change.extra_players,
+          fee: formatEuros(change.fee_per_player_cents),
+        }),
+        total,
+        venue,
+      ],
+      note: t('venueToday.move.formatChange.movesWhenPaid'),
+    };
+  }
+  return {
+    from,
+    to,
+    main: t('venueToday.move.formatChange.refund', { amount: formatEuros(change.refund_cents) }),
+    lines: [t('venueToday.move.formatChange.feeStays'), total, venue],
+    note: null,
+  };
+}
+
+// ---- Format changes waiting for the booker -----------------------------------
+
+/** An open format change (booking_format_moves; never its Stripe ids):
+ *  charging (the card is being charged) or awaiting_booker (the booker has
+ *  until pay_by to pay in the app). Its target is held meanwhile. */
+export type FormatWait = {
+  id: string;
+  booking_id: string;
+  direction: 'bigger' | 'smaller';
+  to_day: string;
+  to_start_time: string;
+  to_end_time: string;
+  to_pitch_ids: string[];
+  to_format: string;
+  amount_cents: number;
+  status: 'charging' | 'awaiting_booker';
+  pay_by: string;
+};
+
+const WAIT_COLUMNS = 'id, booking_id, direction, to_day, to_start_time, to_end_time, to_pitch_ids, to_format, amount_cents, status, pay_by';
+const OPEN = ['charging', 'awaiting_booker'];
+
+/** The open format changes that hold a slot on day, or belong to one of the
+ *  day's bookings (whose target may be another day). */
+export async function fetchFormatWaits(day: string, bookingIds: string[]): Promise<{ data: FormatWait[] } | { error: string }> {
+  const query = supabase.from('booking_format_moves').select(WAIT_COLUMNS).in('status', OPEN);
+  const { data, error } =
+    bookingIds.length > 0
+      ? await query.or(`to_day.eq.${day},booking_id.in.(${bookingIds.join(',')})`)
+      : await query.eq('to_day', day);
+  if (error || !Array.isArray(data)) return { error: error?.message ?? 'no_data' };
+  return { data: data as FormatWait[] };
+}
+
+function minutes(time: string): number {
+  const [h, m] = time.split(':').map(Number);
+  return h * 60 + m;
+}
+
+/** The change holding this pitch's half hour from start on the board's day,
+ *  or null. Another venue's pitches never match. */
+export function heldOn(waits: FormatWait[], board: DayBoard, pitchId: string, start: string): FormatWait | null {
+  const from = minutes(start);
+  return (
+    waits.find(
+      (w) =>
+        w.to_day === board.day &&
+        w.to_pitch_ids.includes(pitchId) &&
+        board.pitches.some((p) => p.id === pitchId) &&
+        minutes(w.to_start_time) < from + 30 &&
+        from < minutes(w.to_end_time),
+    ) ?? null
+  );
+}
+
+/** The booking's own open change, or null. */
+export function waitFor(waits: FormatWait[], bookingId: string): FormatWait | null {
+  return waits.find((w) => w.booking_id === bookingId) ?? null;
+}
+
+export type WaitWords = { title: string; payBy: string; amount: string; to: string; format: string };
+
+/** «Αναμονή πληρωμής», «Πληρωμή έως 18:15» (Cyprus time), the server's
+ *  amount and where the booking goes once it is paid. */
+export function waitWords(wait: FormatWait, pitches: BoardPitch[], now: Date): WaitWords {
+  return {
+    title: t('venueToday.move.awaiting'),
+    payBy: t('venueToday.move.payBy', { time: momentLabel(wait.pay_by, now) }),
+    amount: formatEuros(wait.amount_cents),
+    to: slotWords(wait.to_day, wait.to_start_time, wait.to_pitch_ids, pitches),
+    format: formatLabel(wait.to_format),
+  };
 }
 
 // ---- Asking the server ------------------------------------------------------
@@ -195,7 +357,13 @@ export type CheckAnswer =
   | { status: 'ok'; check: MoveCheck }
   | { status: 'refused'; reason: string; check: MoveCheck | null };
 
-type CheckFn = (bookingId: string, day: string, start: string, pitchIds: string[]) => Promise<{ data: MoveCheck } | { reason: string }>;
+type CheckFn = (
+  bookingId: string,
+  day: string,
+  start: string,
+  pitchIds: string[],
+  format: string | null,
+) => Promise<{ data: MoveCheck } | { reason: string }>;
 
 /** One booking's checks while it is dragged or picked: each slot is asked
  *  once; an answer to an older question than the latest comes back null. */
@@ -205,10 +373,11 @@ export function createMoveChecker(bookingId: string, check: CheckFn) {
   return {
     async ask(target: MoveTarget): Promise<CheckAnswer | null> {
       const id = ++latest;
-      const key = `${target.day}|${target.start}|${target.pitchIds.join(',')}`;
+      const format = target.format ?? null;
+      const key = `${target.day}|${target.start}|${target.pitchIds.join(',')}|${format ?? ''}`;
       let answer = answers.get(key);
       if (!answer) {
-        const result = await check(bookingId, target.day, target.start, target.pitchIds);
+        const result = await check(bookingId, target.day, target.start, target.pitchIds, format);
         if ('data' in result) {
           answer = result.data.ok
             ? { status: 'ok', check: result.data }

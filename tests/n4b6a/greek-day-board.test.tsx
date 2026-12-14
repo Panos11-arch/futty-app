@@ -33,7 +33,7 @@ const mockRpcData: Record<string, unknown> = {};
 jest.mock('@/lib/supabase', () => {
   const builder = (table: string) => {
     const query: Record<string, unknown> = {};
-    for (const method of ['select', 'eq', 'in', 'gte', 'order']) query[method] = () => query;
+    for (const method of ['select', 'eq', 'in', 'or', 'gte', 'order']) query[method] = () => query;
     query.then = (resolve: (value: unknown) => unknown) => Promise.resolve({ data: mockTables[table] ?? [], error: null }).then(resolve);
     return query;
   };

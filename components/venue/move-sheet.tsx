@@ -7,7 +7,14 @@
 // The server checks each slot (booking_move_check) and makes the move
 // (booking_move); a refusal is its reason in words. «Κάλεσε τον
 // διοργανωτή» calls the number venue_booking_phones gives when the sheet
-// opens; it is never stored. No money moves (same format).
+// opens; it is never stored. No money moves within the format.
+//
+// Section 4 (13 December): staff may pick another format, then a pitch or
+// combination that takes it; a drop on a pitch of another format lets the
+// server pick the format. The server's amounts (format_change) are shown
+// exactly as sent: «Ο διοργανωτής θα χρεωθεί 41,80 €» or «Επιστροφή 40,00 €
+// στον διοργανωτή». A bigger format waits for the booker to pay
+// (awaiting_payment); the dashboard says so.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -15,18 +22,20 @@ import { FactPill } from '@/components/booking/booking-pills';
 import { Button, Chip, Sheet, Text } from '@/components/ui';
 import { DayField } from '@/components/venue/closure-sheet';
 import { space } from '@/constants/futty-theme';
-import type { MoveCheck, MoveResult, MoveSlot } from '@/lib/booking-move';
+import type { FormatChange, MoveCheck, MoveResult, MoveSlot } from '@/lib/booking-move';
 import { useTranslation } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
 import {
   createMoveChecker,
+  formatChangeWords,
+  moveFormatChoices,
   movePitchChoices,
   moveReasonWords,
   type CheckAnswer,
   type MoveCombination,
   type MoveTarget,
 } from '@/lib/venue-move';
-import { hhmm, slotIsPast, SLOT_STARTS, type BoardBooking, type BoardPitch } from '@/lib/venue-today';
+import { formatLabel, hhmm, slotIsPast, SLOT_STARTS, type BoardBooking, type BoardPitch } from '@/lib/venue-today';
 
 type Answer<T> = { data: T } | { reason: string };
 
@@ -43,12 +52,14 @@ export type MoveSheetProps = {
   pitches: BoardPitch[];
   /** From a drop: the slot it landed on. Null from the Move button. */
   initial: MoveTarget | null;
-  check: (bookingId: string, day: string, start: string, pitchIds: string[]) => Promise<Answer<MoveCheck>>;
-  move: (bookingId: string, day: string, start: string, pitchIds: string[]) => Promise<Answer<MoveResult>>;
+  /** format: the one staff picked, or null for the target pitches' own. */
+  check: (bookingId: string, day: string, start: string, pitchIds: string[], format: string | null) => Promise<Answer<MoveCheck>>;
+  move: (bookingId: string, day: string, start: string, pitchIds: string[], format: string | null) => Promise<Answer<MoveResult>>;
   /** The booker's name and number, or the walk-in's; null for none. */
   loadPhone: () => Promise<{ name: string | null; phone: string } | null>;
   loadCombinations: () => Promise<MoveCombination[]>;
-  /** Moved: the dashboard reloads and closes the sheet. */
+  /** Moved, or (a bigger format) waiting for the booker to pay: the
+   *  dashboard reloads and closes the sheet. */
   onMoved: (result: MoveResult) => void;
 };
 
@@ -81,8 +92,10 @@ export function MoveSheet({
 }: MoveSheetProps) {
   const { t } = useTranslation();
   const { height } = useWindowDimensions();
-  const own: MoveTarget = { day, start: hhmm(booking.start_time), pitchIds: booking.pitch_ids };
-  const [target, setTarget] = useState<MoveTarget>(initial ?? own);
+  const own: MoveTarget = { day, start: hhmm(booking.start_time), pitchIds: booking.pitch_ids, format: null };
+  const [target, setTarget] = useState<MoveTarget>(initial ? { ...initial, format: initial.format ?? null } : own);
+  // The format chip staff tapped; null after a drop until they tap one.
+  const [picked, setPicked] = useState<string | null>(initial ? (initial.format ?? null) : booking.format);
   const [answer, setAnswer] = useState<CheckAnswer | { status: 'checking' } | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveRefusal, setSaveRefusal] = useState<string | null>(null);
@@ -102,7 +115,8 @@ export function MoveSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const unchanged = target.day === own.day && target.start === own.start && sameIds(target.pitchIds, own.pitchIds);
+  const unchanged =
+    target.day === own.day && target.start === own.start && sameIds(target.pitchIds, own.pitchIds) && !target.format;
   useEffect(() => {
     setSaveRefusal(null);
     if (unchanged) {
@@ -115,19 +129,34 @@ export function MoveSheet({
     });
     // target's parts are what matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checker, target.day, target.start, target.pitchIds.join(','), unchanged]);
+  }, [checker, target.day, target.start, target.pitchIds.join(','), target.format, unchanged]);
 
-  const choices = movePitchChoices(pitches, combinations, booking.format);
+  const checked = answer && answer.status !== 'checking' ? answer.check : null;
+  // The format shown: the one picked; after a drop, the one the server
+  // says the slot gives; else the booking's own.
+  const format = picked ?? checked?.format_change?.to_format ?? booking.format;
+  const formats = moveFormatChoices(pitches, combinations);
+  const choices = movePitchChoices(pitches, combinations, format);
   const times = SLOT_STARTS.filter((s) => !slotIsPast(s, target.day, today, now));
   const ok = answer?.status === 'ok';
   const reason = saveRefusal ?? (answer?.status === 'refused' ? answer.reason : null);
-  const checked = answer && answer.status !== 'checking' ? answer.check : null;
+  const change = ok ? (checked?.format_change ?? null) : null;
+
+  function pickFormat(next: string) {
+    setPicked(next);
+    setTarget((was) => {
+      // The booking's own format goes as null: the server takes it from the pitches.
+      const fits = movePitchChoices(pitches, combinations, next);
+      const keep = fits.some((c) => sameIds(c.pitchIds, was.pitchIds));
+      return { ...was, format: next === booking.format ? null : next, pitchIds: keep || fits.length === 0 ? was.pitchIds : fits[0].pitchIds };
+    });
+  }
 
   async function save() {
     if (!ok || saving) return;
     setSaving(true);
     setSaveRefusal(null);
-    const result = await move(booking.id, target.day, target.start, target.pitchIds);
+    const result = await move(booking.id, target.day, target.start, target.pitchIds, target.format ?? null);
     if (!alive.current) return;
     setSaving(false);
     if ('data' in result) onMoved(result.data);
@@ -166,6 +195,23 @@ export function MoveSheet({
           </ScrollView>
         </View>
 
+        {formats.length > 1 ? (
+          <View style={styles.section}>
+            <Text variant="headline">{t('venueToday.move.format')}</Text>
+            <View style={styles.wrap}>
+              {formats.map((f) => (
+                <Chip
+                  key={f}
+                  testID={`move-format-${f}`}
+                  label={formatLabel(f)}
+                  selected={f === format}
+                  onPress={() => pickFormat(f)}
+                />
+              ))}
+            </View>
+          </View>
+        ) : null}
+
         <View style={styles.section}>
           <Text variant="headline">{t('venueToday.move.pitch')}</Text>
           <View style={styles.wrap}>
@@ -187,6 +233,8 @@ export function MoveSheet({
             <SlotFacts testID="move-to" title={t('venueToday.move.to')} slot={checked.to} />
           </>
         ) : null}
+
+        {change ? <FormatChangeFacts change={change} /> : null}
 
         {/* A fixed slot: checking, free or refused never moves what's under it. */}
         <View testID="move-reason-slot" style={styles.reasonSlot}>
@@ -214,6 +262,33 @@ export function MoveSheet({
         ) : null}
       </ScrollView>
     </Sheet>
+  );
+}
+
+/** A move to another format: from and to (one fact per pill), then the
+ *  server's amounts in words, never worked out here. */
+function FormatChangeFacts({ change }: { change: FormatChange }) {
+  const words = formatChangeWords(change);
+  return (
+    <View testID="move-format-change" style={styles.section}>
+      <View style={styles.wrap}>
+        <FactPill label={words.from} wrap />
+        <FactPill label={words.to} wrap />
+      </View>
+      <Text variant="headline" testID="move-format-amount">
+        {words.main}
+      </Text>
+      {words.lines.map((line) => (
+        <Text key={line} variant="callout" tone="inkMuted" tabular>
+          {line}
+        </Text>
+      ))}
+      {words.note ? (
+        <Text variant="callout" tone="inkMuted">
+          {words.note}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 

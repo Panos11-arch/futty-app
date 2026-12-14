@@ -12,17 +12,31 @@ import {
   fetchBookerPhone,
   fetchCounterPhone,
   fetchMoveCombinations,
+  fetchFormatWaits,
   fetchMoveHistory,
+  formatChangeWords,
+  heldOn,
   MOVE_REASONS,
+  moveFormatChoices,
   moveHistoryLines,
   movePitchChoices,
   moveReasonWords,
+  waitFor,
+  waitWords,
   type MoveHistoryRow,
 } from '@/lib/venue-move';
+import { EXAMPLE_E, EXAMPLE_G, formatWait } from '@/lib/venue-move.fixtures';
 import { appBooking, dayBoard, PITCH_1, PITCH_2, walkIn } from '@/lib/venue-today.fixtures';
 
 const mockRpc = jest.fn();
-const mockQuery = { table: '', select: '', eq: [] as [string, unknown][], order: null as null | [string, unknown] };
+const mockQuery = {
+  table: '',
+  select: '',
+  eq: [] as [string, unknown][],
+  order: null as null | [string, unknown],
+  in: [] as [string, unknown][],
+  or: null as string | null,
+};
 let mockRows: { data: unknown; error: unknown } = { data: [], error: null };
 jest.mock('@/lib/supabase', () => ({
   supabase: {
@@ -31,7 +45,17 @@ jest.mock('@/lib/supabase', () => ({
       mockQuery.table = table;
       mockQuery.eq = [];
       mockQuery.order = null;
+      mockQuery.in = [];
+      mockQuery.or = null;
       const chain = {
+        in: (column: string, values: unknown) => {
+          mockQuery.in.push([column, values]);
+          return chain;
+        },
+        or: (filter: string) => {
+          mockQuery.or = filter;
+          return chain;
+        },
         select: (columns: string) => {
           mockQuery.select = columns;
           return chain;
@@ -77,6 +101,12 @@ describe('moveReasonWords', () => {
     await i18n.changeLanguage('el');
     expect(moveReasonWords('too_far_ahead')).toBe('Πολύ μακριά για αυτή την κράτηση');
     expect(moveReasonWords('same_format_only')).toBe('Αυτή η κράτηση μπορεί να μετακινηθεί μόνο στην ίδια μορφή');
+  });
+
+  it('not_paid_by_card says the payment must already be taken in full by card', async () => {
+    expect(moveReasonWords('not_paid_by_card')).toBe('Only for bookings already paid in full by card');
+    await i18n.changeLanguage('el');
+    expect(moveReasonWords('not_paid_by_card')).toBe('Μόνο για κρατήσεις ήδη πληρωμένες πλήρως με κάρτα');
   });
 
   it('staff refusals and anything unknown in plain words, never a code', () => {
@@ -220,7 +250,14 @@ describe('dropTarget', () => {
 describe('movePitchChoices', () => {
   it('each open pitch that takes the format, then the format’s combinations', () => {
     const closed = { ...PITCH_2, id: 'p3', name: 'Pitch 3', is_open: false };
-    const choices = movePitchChoices([PITCH_1, PITCH_2, closed], [{ pitch_ids: ['p1', 'p2'] }], '5-a-side');
+    const choices = movePitchChoices(
+      [PITCH_1, PITCH_2, closed],
+      [
+        { pitch_ids: ['p1', 'p2'], format: '5-a-side' },
+        { pitch_ids: ['p1', 'p2'], format: '7-a-side' },
+      ],
+      '5-a-side',
+    );
     expect(choices).toEqual([
       { key: 'p1', pitchIds: ['p1'], label: 'Pitch 1' },
       { key: 'p2', pitchIds: ['p2'], label: 'Pitch 2' },
@@ -229,26 +266,44 @@ describe('movePitchChoices', () => {
   });
 
   it('a 7-a-side booking: only pitches and combinations that take it', () => {
-    const choices = movePitchChoices([PITCH_1, PITCH_2], [], '7-a-side');
+    const choices = movePitchChoices([PITCH_1, PITCH_2], [{ pitch_ids: ['p1', 'p2'], format: '9-a-side' }], '7-a-side');
     expect(choices.map((c) => c.key)).toEqual(['p2']);
+  });
+
+  it('the picked format decides (spec 13 section 4): 7-a-side on Pitch 1 + 2', () => {
+    const fivesOnly = { ...PITCH_2, formats: ['5-a-side'] };
+    const choices = movePitchChoices([PITCH_1, fivesOnly], [{ pitch_ids: ['p1', 'p2'], format: '7-a-side' }], '7-a-side');
+    expect(choices).toEqual([{ key: 'p1+p2', pitchIds: ['p1', 'p2'], label: 'Pitch 1 + Pitch 2' }]);
+  });
+});
+
+describe('moveFormatChoices', () => {
+  it('every format the open pitches and combinations take, smallest first', () => {
+    const closed = { ...PITCH_2, id: 'p3', name: 'Pitch 3', formats: ['11-a-side'], is_open: false };
+    expect(
+      moveFormatChoices(
+        [PITCH_2, PITCH_1, closed],
+        [
+          { pitch_ids: ['p1', 'p2'], format: '9-a-side' },
+          { pitch_ids: ['p1', 'gone'], format: '11-a-side' },
+        ],
+      ),
+    ).toEqual(['5-a-side', '7-a-side', '9-a-side']);
   });
 });
 
 describe('fetchMoveCombinations', () => {
-  it('the venue’s combinations for that format', async () => {
-    mockRows = { data: [{ pitch_ids: ['p1', 'p2'] }], error: null };
-    expect(await fetchMoveCombinations('v1', '7-a-side')).toEqual([{ pitch_ids: ['p1', 'p2'] }]);
+  it('every combination of the venue, with its format', async () => {
+    mockRows = { data: [{ pitch_ids: ['p1', 'p2'], format: '7-a-side' }], error: null };
+    expect(await fetchMoveCombinations('v1')).toEqual([{ pitch_ids: ['p1', 'p2'], format: '7-a-side' }]);
     expect(mockQuery.table).toBe('pitch_combinations');
-    expect(mockQuery.eq).toEqual([
-      ['venue_id', 'v1'],
-      ['format', '7-a-side'],
-    ]);
+    expect(mockQuery.select).toBe('pitch_ids, format');
+    expect(mockQuery.eq).toEqual([['venue_id', 'v1']]);
   });
 
-  it('none on an error or without a format', async () => {
+  it('none on an error', async () => {
     mockRows = { data: null, error: { message: 'x' } };
-    expect(await fetchMoveCombinations('v1', '7-a-side')).toEqual([]);
-    expect(await fetchMoveCombinations('v1', null)).toEqual([]);
+    expect(await fetchMoveCombinations('v1')).toEqual([]);
   });
 });
 
@@ -264,7 +319,21 @@ describe('createMoveChecker', () => {
     expect(await checker.ask(target)).toEqual({ status: 'ok', check: answer(true).data });
     expect(await checker.ask({ ...target })).toEqual({ status: 'ok', check: answer(true).data });
     expect(check).toHaveBeenCalledTimes(1);
-    expect(check).toHaveBeenCalledWith('b1', '2026-12-20', '19:00', ['p2']);
+    expect(check).toHaveBeenCalledWith('b1', '2026-12-20', '19:00', ['p2'], null);
+  });
+
+  it('a picked format is its own question, sent to the server', async () => {
+    const check = jest.fn(async () => answer(true));
+    const checker = createMoveChecker('b1', check);
+    await checker.ask(target);
+    await checker.ask({ ...target, format: '7-a-side' });
+    expect(check).toHaveBeenCalledTimes(2);
+    expect(check).toHaveBeenLastCalledWith('b1', '2026-12-20', '19:00', ['p2'], '7-a-side');
+  });
+
+  it('the new reasons (spec 13 section 4) come back in words', async () => {
+    const checker = createMoveChecker('b1', async () => answer(false, 'remove_players_first'));
+    expect(await checker.ask(target)).toMatchObject({ status: 'refused', reason: 'The booker must remove players first' });
   });
 
   it('a refusal carries its reason in words', async () => {
@@ -310,5 +379,128 @@ describe('fetchCounterPhone', () => {
     expect(await fetchCounterPhone('b')).toBeNull();
     mockRpc.mockResolvedValue({ data: null, error: { message: 'x' } });
     expect(await fetchCounterPhone('b')).toBeNull();
+  });
+});
+
+// ---- Moving and changing format (spec 13 section 4) ---------------------------
+
+describe('formatChangeWords', () => {
+  it('worked example E: €41.80 charged (€40.00 + 4 × €0.45), €106.30 in total, venue €99.30', () => {
+    expect(formatChangeWords(EXAMPLE_E)).toEqual({
+      from: '5-a-side',
+      to: '7-a-side',
+      main: 'The booker will be charged €41.80',
+      lines: ['Pitch price difference: €40.00', '4 more people × €0.45', 'Paid in total: €106.30', 'Venue gets: €99.30'],
+      note: 'The booking moves once the booker pays',
+    });
+  });
+
+  it('worked example G: €40.00 back to the booker, the fee stays, venue €59.50', () => {
+    expect(formatChangeWords(EXAMPLE_G)).toEqual({
+      from: '7-a-side',
+      to: '5-a-side',
+      main: '€40.00 back to the booker',
+      lines: ['The service fee stays as paid', 'Paid in total: €66.30', 'Venue gets: €59.50'],
+      note: null,
+    });
+  });
+
+  it('in Greek, as the step words it', async () => {
+    await i18n.changeLanguage('el');
+    const e = formatChangeWords(EXAMPLE_E);
+    expect(e.main).toBe('Ο διοργανωτής θα χρεωθεί 41,80\u00a0€');
+    expect(e.from).toBe('5x5');
+    expect(e.to).toBe('7x7');
+    expect(e.lines).toEqual(['Διαφορά τιμής γηπέδου: 40,00\u00a0€', '4 άτομα ακόμα × 0,45\u00a0€', 'Σύνολο πληρωμής: 106,30\u00a0€', 'Το γήπεδο παίρνει: 99,30\u00a0€']);
+    expect(e.note).toBe('Η κράτηση μετακινείται μόλις πληρώσει ο διοργανωτής');
+    const g = formatChangeWords(EXAMPLE_G);
+    expect(g.main).toBe('Επιστροφή 40,00\u00a0€ στον διοργανωτή');
+    expect(g.lines).toEqual(['Η χρέωση υπηρεσίας μένει ως έχει', 'Σύνολο πληρωμής: 66,30\u00a0€', 'Το γήπεδο παίρνει: 59,50\u00a0€']);
+  });
+
+  it('one more person reads in the singular', async () => {
+    expect(formatChangeWords({ ...EXAMPLE_E, extra_players: 1 }).lines[1]).toBe('1 more person × €0.45');
+    await i18n.changeLanguage('el');
+    expect(formatChangeWords({ ...EXAMPLE_E, extra_players: 1 }).lines[1]).toBe('1 άτομο ακόμα × 0,45\u00a0€');
+  });
+
+  it('shows the server’s numbers as they are: the app never works one out', () => {
+    // Numbers that don't add up: each is shown as sent.
+    const words = formatChangeWords({ ...EXAMPLE_E, charge_cents: 1234, price_difference_cents: 77, total_paid_cents: 5, venue_gets_cents: 9 });
+    expect(words.main).toBe('The booker will be charged €12.34');
+    expect(words.lines).toEqual(['Pitch price difference: €0.77', '4 more people × €0.45', 'Paid in total: €0.05', 'Venue gets: €0.09']);
+  });
+
+  it('every line within ten words, in English and Greek', async () => {
+    for (const lang of ['en', 'el'] as const) {
+      await i18n.changeLanguage(lang);
+      for (const change of [EXAMPLE_E, EXAMPLE_G]) {
+        const w = formatChangeWords(change);
+        for (const line of [w.main, ...w.lines, w.note ?? '']) {
+          expect(line).not.toMatch(/venueToday\./);
+          expect(line.split(/\s+/).length).toBeLessThanOrEqual(10);
+        }
+      }
+    }
+  });
+});
+
+describe('fetchFormatWaits', () => {
+  it('reads the open format changes held on that day or of the day’s bookings', async () => {
+    mockRows = { data: [formatWait()], error: null };
+    expect(await fetchFormatWaits('2026-12-20', ['b-app', 'b-walk'])).toEqual({ data: [formatWait()] });
+    expect(mockQuery.table).toBe('booking_format_moves');
+    expect(mockQuery.select).toContain('pay_by');
+    expect(mockQuery.select).not.toContain('stripe');
+    expect(mockQuery.in).toEqual([['status', ['charging', 'awaiting_booker']]]);
+    expect(mockQuery.or).toBe('to_day.eq.2026-12-20,booking_id.in.(b-app,b-walk)');
+  });
+
+  it('a day without bookings asks for that day only', async () => {
+    mockRows = { data: [], error: null };
+    await fetchFormatWaits('2026-12-20', []);
+    expect(mockQuery.or).toBeNull();
+    expect(mockQuery.eq).toEqual([['to_day', '2026-12-20']]);
+  });
+
+  it('an error is an error', async () => {
+    mockRows = { data: null, error: { message: 'boom' } };
+    expect(await fetchFormatWaits('2026-12-20', ['b-app'])).toEqual({ error: 'boom' });
+  });
+});
+
+describe('waits on the board', () => {
+  const board = dayBoard({ day: '2026-12-20' });
+
+  it('heldOn: a held half hour on one of this venue’s pitches, that day only', () => {
+    const waits = [formatWait(), formatWait({ id: 'other-day', to_day: '2026-12-21' }), formatWait({ id: 'other-venue', to_pitch_ids: ['x9'] })];
+    expect(heldOn(waits, board, 'p1', '19:00')?.id).toBe('fm1');
+    expect(heldOn(waits, board, 'p2', '19:30')?.id).toBe('fm1');
+    expect(heldOn(waits, board, 'p1', '20:00')).toBeNull();
+    expect(heldOn(waits, board, 'p1', '18:30')).toBeNull();
+  });
+
+  it('waitFor: the booking’s own open change', () => {
+    expect(waitFor([formatWait()], 'b-app')?.id).toBe('fm1');
+    expect(waitFor([formatWait()], 'b-walk')).toBeNull();
+  });
+
+  it('waitWords: awaiting payment, the deadline in Cyprus, the server’s amount and the new slot', async () => {
+    const now = new Date('2026-12-13T16:00:00Z');
+    expect(waitWords(formatWait(), board.pitches, now)).toEqual({
+      title: 'Awaiting payment',
+      payBy: 'Pay by 18:15',
+      amount: '€41.80',
+      to: 'Sun 20 Dec, 19:00, Pitch 1 + Pitch 2',
+      format: '7-a-side',
+    });
+    await i18n.changeLanguage('el');
+    expect(waitWords(formatWait(), board.pitches, now)).toEqual({
+      title: 'Αναμονή πληρωμής',
+      payBy: 'Πληρωμή έως 18:15',
+      amount: '41,80\u00a0€',
+      to: 'Κυρ 20 Δεκ, 19:00, Pitch 1 + Pitch 2',
+      format: '7x7',
+    });
   });
 });

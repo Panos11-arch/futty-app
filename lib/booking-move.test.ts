@@ -82,7 +82,22 @@ describe('the dashboard\'s calls', () => {
     mockRpc.mockResolvedValue({ data: { ok: false, reason: 'same_format_only' }, error: null });
     expect(await checkMove('b1', '2026-12-20', '19:00', ['p1', 'p2'])).toEqual({ data: { ok: false, reason: 'same_format_only' } });
     expect(mockRpc).toHaveBeenCalledWith('booking_move_check', {
-      p_booking_id: 'b1', p_day: '2026-12-20', p_start: '19:00', p_pitch_ids: ['p1', 'p2'],
+      p_booking_id: 'b1', p_day: '2026-12-20', p_start: '19:00', p_pitch_ids: ['p1', 'p2'], p_format: null,
+    });
+  });
+
+  it('a format the dashboard picked goes as p_format (spec 13 section 4)', async () => {
+    mockRpc.mockResolvedValue({ data: { ok: true, reason: null }, error: null });
+    await checkMove('b1', '2026-12-20', '19:00', ['p1', 'p2'], '7-a-side');
+    expect(mockRpc).toHaveBeenCalledWith('booking_move_check', {
+      p_booking_id: 'b1', p_day: '2026-12-20', p_start: '19:00', p_pitch_ids: ['p1', 'p2'], p_format: '7-a-side',
+    });
+    mockRpc.mockResolvedValue({ data: { booking_id: 'b1', move_id: 'm1', status: 'awaiting_payment' }, error: null });
+    expect(await moveBooking('b1', '2026-12-20', '19:00', ['p1', 'p2'], '7-a-side')).toEqual({
+      data: { booking_id: 'b1', move_id: 'm1', status: 'awaiting_payment' },
+    });
+    expect(mockRpc).toHaveBeenLastCalledWith('booking_move', {
+      p_booking_id: 'b1', p_day: '2026-12-20', p_start: '19:00', p_pitch_ids: ['p1', 'p2'], p_format: '7-a-side',
     });
   });
 
@@ -92,7 +107,7 @@ describe('the dashboard\'s calls', () => {
     mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'too_far_ahead' } });
     expect(await moveBooking('b1', '2026-12-27', '19:00', ['p2'])).toEqual({ reason: 'too_far_ahead' });
     expect(mockRpc).toHaveBeenLastCalledWith('booking_move', {
-      p_booking_id: 'b1', p_day: '2026-12-27', p_start: '19:00', p_pitch_ids: ['p2'],
+      p_booking_id: 'b1', p_day: '2026-12-27', p_start: '19:00', p_pitch_ids: ['p2'], p_format: null,
     });
   });
 });
