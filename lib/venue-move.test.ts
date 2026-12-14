@@ -103,6 +103,12 @@ describe('moveReasonWords', () => {
     expect(moveReasonWords('same_format_only')).toBe('Αυτή η κράτηση μπορεί να μετακινηθεί μόνο στην ίδια μορφή');
   });
 
+  it('not_paid_by_card says the payment must already be taken in full by card', async () => {
+    expect(moveReasonWords('not_paid_by_card')).toBe('Only for bookings already paid in full by card');
+    await i18n.changeLanguage('el');
+    expect(moveReasonWords('not_paid_by_card')).toBe('Μόνο για κρατήσεις ήδη πληρωμένες πλήρως με κάρτα');
+  });
+
   it('staff refusals and anything unknown in plain words, never a code', () => {
     expect(moveReasonWords('not_venue_staff')).toBe('Only the venue’s staff can move bookings');
     expect(moveReasonWords('not_authenticated')).toBe('Only the venue’s staff can move bookings');
