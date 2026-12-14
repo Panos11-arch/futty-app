@@ -103,14 +103,16 @@ function BookingDetail() {
   useEffect(() => settleShareInFlight(myShareId, myShareStatus), [myShareId, myShareStatus]);
 
   // QA 24 November (T4): once cancelled, what happened to the caller's money,
-  // from the server.
+  // from the server. Retest 14 December: just after cancelling it comes from
+  // the cancel's own answer; the read below only replaces it with what it
+  // found, so a failed or empty read never hides the refund line.
   const [outcome, setOutcome] = useState<CancellationOutcome | null>(null);
   const cancelled = detail?.booking.status === 'cancelled';
   useEffect(() => {
     if (!cancelled || !id) return;
     let live = true;
     void fetchCancellationOutcome(id).then((o) => {
-      if (live) setOutcome(o);
+      if (live && o) setOutcome(o);
     });
     return () => {
       live = false;
@@ -173,12 +175,14 @@ function BookingDetail() {
       errorCode: describeFunctionError,
       handleNextAction,
       removeFromCalendar: removeBookingFromCalendar,
+      me: userId,
     });
     if (result.status === 'error') {
       haptic.error();
     } else if (result.status === 'cancelled') {
       haptic.success();
       setNotice(result.notice ?? null);
+      if (result.outcome) setOutcome(result.outcome);
       reload();
     }
     return result;

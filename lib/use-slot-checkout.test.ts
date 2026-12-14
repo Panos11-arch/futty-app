@@ -198,4 +198,32 @@ describe('useSlotCheckout', () => {
     expect(result.current.error).toBeNull();
     expect(result.current.errorLink).toBeNull();
   });
+
+  // Retest 14 December, item 1: the venue page opens the phone ask itself,
+  // with the choice it interrupted, so the booking can go on once saved.
+  it('no mobile yet, with the page’s own ask: it gets the choice; no error line or haptic', async () => {
+    const onPhoneAsk = jest.fn();
+    mockPayForSlot.mockImplementation(async ({ askPhone }: { askPhone?: () => void }) => {
+      askPhone?.();
+      return { status: 'error', message: 'Add your mobile so the venue can reach you', bookingId: null, phoneAsked: true };
+    });
+    const { result } = await renderHook(() => useSlotCheckout(slot, sheet, { onPhoneAsk }));
+    await act(async () => {
+      await result.current.pay(choice);
+    });
+    expect(onPhoneAsk).toHaveBeenCalledWith(choice);
+    expect(result.current.error).toBeNull();
+    expect(mockError).not.toHaveBeenCalled();
+    expect(result.current.bookingHeld).toBe(false);
+  });
+
+  it('no mobile yet, without one (the payment screen): the ask as before, with its line', async () => {
+    mockPayForSlot.mockResolvedValue({ status: 'error', message: 'Add your mobile so the venue can reach you', bookingId: null, phoneAsked: true });
+    const { result } = await renderHook(() => useSlotCheckout(slot, sheet));
+    await act(async () => {
+      await result.current.pay(choice);
+    });
+    expect(mockPayForSlot).toHaveBeenCalledWith({ slot, ...choice, bookingId: null }, sheet);
+    expect(result.current.error).toBe('Add your mobile so the venue can reach you');
+  });
 });

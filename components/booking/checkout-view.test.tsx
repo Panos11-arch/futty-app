@@ -451,6 +451,34 @@ describe('CheckoutView (Booking v2)', () => {
     expect(selected('checkout-who-pay-all')).toBe(true);
   });
 
+  // Retest 14 December, item 1: back from adding a mobile, the checkout
+  // starts from the choice the phone ask interrupted (no booking was made,
+  // so nothing is locked).
+  describe('back from the phone ask (startChoice)', () => {
+    it('in the sheet: pay for everyone already chosen, Pay ready with it', async () => {
+      const p = props(undefined, {
+        variant: 'sheet',
+        pitchKey: 'p2',
+        startChoice: { mode: 'pay_all', kind: 'whole', pitchIds: ['p2'], pay: card },
+      });
+      await render(<CheckoutView {...p} />);
+      expect(selected('checkout-who-pay-all')).toBe(true);
+      expect(within(screen.getByTestId('checkout-pay')).getByText('Pay €44.50')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('checkout-pay'));
+      expect(p.onPay).toHaveBeenCalledWith({ mode: 'pay_all', kind: 'whole', pitchIds: ['p2'], pay: card });
+    });
+
+    it('the screen: the pitch, the kind and the way to pay chosen, and still changeable', async () => {
+      const p = props(undefined, { startChoice: { mode: 'each_pays_responsible', kind: 'half', pitchIds: ['p3'], pay: card } });
+      await render(<CheckoutView {...p} />);
+      expect(selected('checkout-pitch-2')).toBe(true);
+      expect(selected('checkout-kind-half')).toBe(true);
+      expect(selected('checkout-who-each-pays')).toBe(true);
+      await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
+      expect(selected('checkout-who-pay-all')).toBe(true);
+    });
+  });
+
   describe('a held booking, the checkout remounted (heldChoice)', () => {
     const held = (over: Partial<NonNullable<CheckoutViewProps['heldChoice']>> = {}): NonNullable<CheckoutViewProps['heldChoice']> => ({
       mode: 'each_pays_responsible',

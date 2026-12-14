@@ -129,6 +129,9 @@ export type CancelResult = {
   /** The booker's whole-team charge. 'requires_action': show 3-D Secure
    *  with clientSecret; the cancellation stands either way. */
   fee?: { amountCents: number; status: string; clientSecret?: string | null } | null;
+  /** The plan the server cancelled with (cancel-booking sends it back): every
+   *  line with its amounts. Absent for a booking made before P4a. */
+  quote?: Pick<CancellationQuote, 'scope' | 'lines' | 'guarantee_hold_cents'>;
 };
 
 /** Cancels exactly what the confirmed quote said (supabase/functions/

@@ -192,10 +192,11 @@ describe('BookingDetailView: moved by the venue', () => {
     full_refund_scope: 'my_spot' as const,
   };
 
-  it('a player sees «was 18:00» and cancels for a full refund in place of "Cancel my spot"', async () => {
+  it('a player sees «was 18:00, Pitch 1» and cancels for a full refund in place of "Cancel my spot"', async () => {
     const p = props({ ...playerDetail(), moveNotice: notice });
     await render(<BookingDetailView {...p} />);
-    expect(within(screen.getByTestId('booking-detail-moved')).getByText('Moved by the venue (was 18:00)')).toBeTruthy();
+    // Retest 14 December: what changed, here the time and the pitch.
+    expect(within(screen.getByTestId('booking-detail-moved')).getByText('Moved by the venue (was 18:00, Pitch 1)')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Cancel my spot' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Can’t make the new time: cancel for a full refund' }));
     expect(p.onQuote).toHaveBeenCalledWith('my_spot');
@@ -213,7 +214,7 @@ describe('BookingDetailView: moved by the venue', () => {
     await i18n.changeLanguage('el');
     try {
       await render(<BookingDetailView {...props({ ...playerDetail(), moveNotice: notice })} />);
-      expect(screen.getByText('Μετακινήθηκε από το γήπεδο (ήταν 18:00)')).toBeTruthy();
+      expect(screen.getByText('Μετακινήθηκε από το γήπεδο (ήταν 18:00, Pitch 1)')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Δεν μπορώ τη νέα ώρα: ακύρωση με πλήρη επιστροφή' })).toBeTruthy();
     } finally {
       await i18n.changeLanguage('en');

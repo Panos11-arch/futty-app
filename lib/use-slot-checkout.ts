@@ -13,7 +13,15 @@ import { fetchCheckoutData, fetchFreePitches } from '@/lib/booking-v2';
 import { haptic } from '@/lib/haptics';
 import { useReloadOnReturn } from '@/lib/use-owed';
 
-export function useSlotCheckout(slot: Slot | null, sheet: PaymentSheet) {
+export type SlotCheckoutOptions = {
+  /** Retest 14 December: a player without a mobile. The caller opens the ask
+   *  itself, with the choice it interrupted, to continue that booking once
+   *  the mobile is saved; no error line then. Without it, the ask opens over
+   *  the screen as before. */
+  onPhoneAsk?: (choice: CheckoutPayChoice) => void;
+};
+
+export function useSlotCheckout(slot: Slot | null, sheet: PaymentSheet, options: SlotCheckoutOptions = {}) {
   const key = slot ? JSON.stringify(slot) : null;
   const loadQuote = useCallback(() => fetchCheckoutData(slot!), [slot]);
   const quote = useLoad(key, loadQuote);
@@ -21,6 +29,7 @@ export function useSlotCheckout(slot: Slot | null, sheet: PaymentSheet) {
   const pitches = useLoad(key, loadPitches);
   // Back from "Pay what I owe": price it again, only if the debt blocked it.
   useReloadOnReturn(quote.reload, quote.state.status === 'ready' && quote.state.data.quote.in_debt);
+  const { onPhoneAsk } = options;
   const [bookingId, setBookingId] = useState<string | null>(null);
   // The choice sent with the Pay that created the held booking, and its
   // pitch: the checkout starts from it when it's opened again (the venue
@@ -42,14 +51,24 @@ export function useSlotCheckout(slot: Slot | null, sheet: PaymentSheet) {
 
   async function pay(choice: CheckoutPayChoice) {
     if (!slot) return;
-    const { mode, kind, pitchIds, losersPay, pay: options } = choice;
+    const { mode, kind, pitchIds, losersPay, pay: payOptions } = choice;
     setPaying(true);
     setError(null);
     setErrorLink(null);
     // The demo venue (spec 13 "Demo venue"): Pay at venue, never Stripe.
     const demo = quote.state.status === 'ready' && quote.state.data.quote.demo === true;
     const outcome = await payForSlot(
-      { slot, mode, kind, pitchIds, losersPay, pay: options, bookingId, ...(demo ? { demo: true } : {}) },
+      {
+        slot,
+        mode,
+        kind,
+        pitchIds,
+        losersPay,
+        pay: payOptions,
+        bookingId,
+        ...(demo ? { demo: true } : {}),
+        ...(onPhoneAsk ? { askPhone: () => onPhoneAsk(choice) } : {}),
+      },
       sheet,
     );
     setPaying(false);
@@ -64,6 +83,8 @@ export function useSlotCheckout(slot: Slot | null, sheet: PaymentSheet) {
       // B3: on to the screen after paying (invite friends, the opposition, publish).
       haptic.success();
       afterBooking(outcome.bookingId, router);
+    } else if (outcome.status === 'error' && outcome.phoneAsked && onPhoneAsk) {
+      // The ask is open, from the page; its own words say what's needed.
     } else if (outcome.status === 'error') {
       haptic.error();
       setError(outcome.message);

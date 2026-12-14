@@ -108,6 +108,26 @@ describe('phone_required from the server', () => {
   });
 });
 
+// Retest 14 December, item 1: the venue page's payment sheet opens the ask
+// itself, after the sheet has closed (and holds the booking to continue).
+describe('a caller that opens the ask itself', () => {
+  it('ensurePhone: the caller\'s ask in place of the screen push', async () => {
+    const ask = jest.fn();
+    await expect(ensurePhone(ask)).resolves.toBe(false);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('phone_required from the server: the same', () => {
+    const ask = jest.fn();
+    expect(noticePhoneRequired('phone_required', ask)).toBe(true);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(noticePhoneRequired('pitch_not_free', ask)).toBe(false);
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('savePhone', () => {
   it('saves the number as the picker writes it, on the player’s own profile', async () => {
     await expect(savePhone(DEFAULT_COUNTRY, '99123456')).resolves.toBeNull();

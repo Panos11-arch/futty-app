@@ -550,7 +550,9 @@ begin
   v_booking := tests.mf3_book(v.venue, tests.create_user('mf3-r-held@futty.test'), v_day, '10:00', '11:00', array[v.p1]);
   perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_mf3_r_held', interval '10 minutes');
   assert (tests.player(v_booking.id, 0)).status = 'authorized', 'held';
-  assert tests.mf3_check(v.owner, v_booking.id, v_day, '10:00', array[v.p1, v.p2]) ->> 'reason' = 'not_paid_by_card',
+  -- Retest 14 December: a temporary refusal, with the time it's taken
+  -- (pay-move-payment-not-taken-yet.test.sql).
+  assert tests.mf3_check(v.owner, v_booking.id, v_day, '10:00', array[v.p1, v.p2]) ->> 'reason' = 'payment_not_taken_yet',
     'only once his payment is taken';
 
   -- Paid partly with venue credit.

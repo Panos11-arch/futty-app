@@ -130,6 +130,37 @@ describe('LaRouletaView', () => {
     expect(p.onContinue).not.toHaveBeenCalled();
   });
 
+  // Retest 14 December, item 5: Premium can't be bought on Android yet, so
+  // the Go Premium button would lead to a dead end.
+  it('a Basic player on Android: «Premium is coming to Android soon» in place of Go Premium', async () => {
+    const p = props({
+      state: { status: 'ready', data: quote({ available: false, error: 'premium_required' }) },
+      premiumOnSale: false,
+    });
+    await render(<LaRouletaView {...p} />);
+    expect(screen.getByText('Every La Rouleta player needs Premium.')).toBeTruthy();
+    expect(screen.getByTestId('la-rouleta-premium-soon').props.children).toBe('Premium is coming to Android soon');
+    expect(screen.queryByText('Go Premium')).toBeNull();
+    await fireEvent.press(screen.getByTestId('la-rouleta-continue'));
+    expect(p.onContinue).not.toHaveBeenCalled();
+    expect(p.onGoPremium).not.toHaveBeenCalled();
+  });
+
+  it('in Greek on Android: «Το Premium έρχεται σύντομα στο Android»', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      await render(
+        <LaRouletaView
+          {...props({ state: { status: 'ready', data: quote({ available: false, error: 'premium_required' }) }, premiumOnSale: false })}
+        />,
+      );
+      expect(screen.getByTestId('la-rouleta-premium-soon').props.children).toBe('Το Premium έρχεται σύντομα στο Android');
+      expect(screen.queryByText('Γίνε Premium')).toBeNull();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+
   it('a refusal on Continue is shown in words', async () => {
     const p = props({ onContinue: jest.fn(async () => ({ message: 'A pitch was just taken. Pick another pair.', code: 'pitch_not_free' })) });
     await render(<LaRouletaView {...p} />);

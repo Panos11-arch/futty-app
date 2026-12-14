@@ -16,6 +16,7 @@ import {
   type AiMessage,
 } from '@/lib/futty-ai';
 import { i18n } from '@/lib/i18n';
+import { Platform } from 'react-native';
 
 const mockFrom = jest.fn();
 const mockInvoke = jest.fn();
@@ -83,7 +84,7 @@ describe('the server calls', () => {
   it('send: one message with its photos, never the history', async () => {
     mockInvoke.mockResolvedValue({ data: { chat_id: 'c1', messages: [] }, error: null });
     expect(await sendAiMessage({ chatId: null, text: 'Hi', photos: ['abc'] })).toEqual({ chat_id: 'c1', messages: [] });
-    expect(mockInvoke).toHaveBeenCalledWith('futty-ai-chat', { body: { chat_id: null, text: 'Hi', photos: ['abc'] } });
+    expect(mockInvoke).toHaveBeenCalledWith('futty-ai-chat', { body: { chat_id: null, text: 'Hi', photos: ['abc'], platform: Platform.OS } });
   });
 
   // Bug hunt 11–12 December, bug 13: from a venue, the venue id goes too; the server reads its rules.
@@ -91,7 +92,7 @@ describe('the server calls', () => {
     mockInvoke.mockResolvedValue({ data: { chat_id: 'c1', messages: [] }, error: null });
     await sendAiMessage({ chatId: null, text: 'Can I cancel?', photos: [], venueId: 'v1' });
     expect(mockInvoke).toHaveBeenCalledWith('futty-ai-chat', {
-      body: { chat_id: null, text: 'Can I cancel?', photos: [], venue_id: 'v1' },
+      body: { chat_id: null, text: 'Can I cancel?', photos: [], platform: Platform.OS, venue_id: 'v1' },
     });
   });
 
@@ -106,7 +107,17 @@ describe('the server calls', () => {
     mockInvoke.mockResolvedValue({ data: { chat_id: 'c1', messages: [] }, error: null });
     await sendAiMessage({ chatId: null, text: 'Can I cancel?', photos: [], venueId: 'v1', bookingId: 'b1' });
     expect(mockInvoke).toHaveBeenCalledWith('futty-ai-chat', {
-      body: { chat_id: null, text: 'Can I cancel?', photos: [], venue_id: 'v1', booking_id: 'b1' },
+      body: { chat_id: null, text: 'Can I cancel?', photos: [], platform: Platform.OS, venue_id: 'v1', booking_id: 'b1' },
+    });
+  });
+
+  // Android retest, 14 December (item 5): the server tells Tina Premium is
+  // coming soon on Android, so the app says which platform the player is on.
+  it('send: the platform goes with each message (android on Android)', async () => {
+    mockInvoke.mockResolvedValue({ data: { chat_id: 'c1', messages: [] }, error: null });
+    await sendAiMessage({ chatId: null, text: 'How do I play La Rouleta?', photos: [], platform: 'android' });
+    expect(mockInvoke).toHaveBeenCalledWith('futty-ai-chat', {
+      body: { chat_id: null, text: 'How do I play La Rouleta?', photos: [], platform: 'android' },
     });
   });
 

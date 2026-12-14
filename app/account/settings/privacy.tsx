@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/ui/card';
 import { ListRow } from '@/components/ui/list-row';
+import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
@@ -50,30 +51,37 @@ export default function PrivacySettingsScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {/* Who sees it is in Help ("Who sees my phone number?").
             R5c part 2 (image 23, look only): the switch in a pill row. */}
-        <ListRow
-          variant="pill"
-          testID="privacy-show-phone"
-          title={t('privacySettings.showPhone')}
-          trailing={
-            <Switch
-              accessibilityLabel={t('privacySettings.showPhone')}
-              value={profile.profile.show_phone_publicly}
-              onValueChange={toggle}
-              disabled={busy}
-              trackColor={{ true: colors.green, false: colors.border }}
-            />
-          }
-        />
-        {error ? (
-          <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        ) : null}
+        <View testID="privacy-profile-section" style={styles.section}>
+          <ListRow
+            variant="pill"
+            testID="privacy-show-phone"
+            title={t('privacySettings.showPhone')}
+            trailing={
+              <Switch
+                accessibilityLabel={t('privacySettings.showPhone')}
+                value={profile.profile.show_phone_publicly}
+                onValueChange={toggle}
+                disabled={busy}
+                trackColor={{ true: colors.green, false: colors.border }}
+              />
+            }
+          />
+          {error ? (
+            <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
+              {error}
+            </Text>
+          ) : null}
+        </View>
         {/* Spec 13, phone numbers: a line, no switch. "Show phone on
-            profile" above is about other players, not venues. */}
-        <Text testID="privacy-venues-see-phone" variant="callout" tone="inkMuted">
-          {t('privacySettings.venuesSeePhone')}
-        </Text>
+            profile" above is about other players, not venues, so the line
+            has its own section under a Venues heading (retest 14 December:
+            right under the switch it read as the switch's caption). */}
+        <View testID="privacy-venues-section" style={styles.section}>
+          <SectionHeader title={t('privacySettings.venues')} />
+          <Text testID="privacy-venues-see-phone" variant="callout" tone="inkMuted">
+            {t('privacySettings.venuesSeePhone')}
+          </Text>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -81,5 +89,6 @@ export default function PrivacySettingsScreen() {
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { gap: space.md, padding: space.lg },
+  content: { gap: space.xl, padding: space.lg },
+  section: { gap: space.sm },
 }));

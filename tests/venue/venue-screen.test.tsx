@@ -7,6 +7,7 @@ import { Linking, Share } from 'react-native';
 import VenueScreen from '@/app/venue/[id]';
 import type { CheckoutViewProps } from '@/components/booking/checkout-view';
 import type { VenuePageViewProps } from '@/components/venue/venue-page-view';
+import { phoneSavedForBooking, takeBookingResume } from '@/lib/booking-resume';
 
 import { openedProfiles } from '../profile-sheet-mock';
 
@@ -20,11 +21,15 @@ const mockSlotCheckout = jest.fn();
 let mockCheckoutState: Record<string, unknown> = {};
 const mockSlots = jest.fn();
 const mockWeather = jest.fn();
+const mockLoadRefresh = jest.fn();
+const mockOnReturn = jest.fn();
 
 jest.mock('expo-router', () => ({
   router: { push: (...a: unknown[]) => mockPush(...a), back: () => mockBack() },
   useLocalSearchParams: () => mockParams,
   Stack: { Screen: ({ options }: { options: unknown }) => (mockScreenOptions(options), null) },
+  // Runs on mount, as the screen comes into view.
+  useFocusEffect: (cb: () => void) => jest.requireActual<typeof import('react')>('react').useEffect(() => cb(), [cb]),
 }));
 jest.mock('@stripe/stripe-react-native', () => ({ usePaymentSheet: () => ({ initPaymentSheet: jest.fn(), presentPaymentSheet: jest.fn() }) }));
 jest.mock('@/components/venue/venue-page-view', () => ({
@@ -36,12 +41,29 @@ jest.mock('@/components/booking/checkout-view', () => ({
 }));
 // Where a swipe down closes the payment sheet (the Sheet's own default is 'anywhere').
 let mockCloseOnSwipe: string | undefined;
+// Retest 14 December: what the sheet calls once it has left the screen.
+let mockSheetDismissed: (() => void) | undefined;
 // Like the real Sheet, its content stays mounted while it slides away once
 // it has been open (the title stands for "on screen").
 jest.mock('@/components/ui', () => ({
   ...jest.requireActual('@/components/ui'),
-  Sheet: ({ visible, children, title, closeOnSwipe }: { visible: boolean; children: unknown; title: string; closeOnSwipe?: string }) => {
-    if (title === 'Thu 26 Nov · 20:00') mockCloseOnSwipe = closeOnSwipe;
+  Sheet: ({
+    visible,
+    children,
+    title,
+    closeOnSwipe,
+    onDismissed,
+  }: {
+    visible: boolean;
+    children: unknown;
+    title: string;
+    closeOnSwipe?: string;
+    onDismissed?: () => void;
+  }) => {
+    if (title === 'Thu 26 Nov · 20:00') {
+      mockCloseOnSwipe = closeOnSwipe;
+      mockSheetDismissed = onDismissed;
+    }
     const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
     const { useRef } = jest.requireActual<typeof import('react')>('react');
     const shown = useRef(false);
@@ -73,9 +95,10 @@ jest.mock('@/lib/use-venue-slots', () => ({
 jest.mock('@/lib/booking-search', () => ({
   ...jest.requireActual('@/lib/booking-search'),
   fetchSearchOptions: jest.fn(),
-  useLoad: () => ({
+  useLoad: (key: string | null) => ({
     state: { status: 'ready', data: { today: '2026-11-26', window_days: 6, is_premium: false, six_on_five_available: false } },
     reload: jest.fn(),
+    refresh: () => mockLoadRefresh(key),
   }),
 }));
 jest.mock('@/lib/use-slot-checkout', () => ({
@@ -95,7 +118,10 @@ jest.mock('@/lib/use-slot-checkout', () => ({
   ),
 }));
 jest.mock('@/lib/venue-highlights', () => ({ fetchVenueHighlights: jest.fn(() => new Promise(() => undefined)) }));
-jest.mock('@/lib/use-owed', () => ({ useDebtBlock: () => ({ message: null, blocked: false }), useReloadOnReturn: () => undefined }));
+jest.mock('@/lib/use-owed', () => ({
+  useDebtBlock: () => ({ message: null, blocked: false }),
+  useReloadOnReturn: (reload: () => void) => mockOnReturn(reload),
+}));
 jest.mock('@/lib/use-weather', () => ({ useGameWeather: (...a: unknown[]) => (mockWeather(...a), { weather: null, loading: false }) }));
 jest.mock('@/lib/use-rules', () => ({ useRules: () => undefined }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -140,6 +166,7 @@ describe('the venue page screen', () => {
     expect(mockSlotCheckout).toHaveBeenLastCalledWith(
       { venueId: 'v1', day: '2026-11-27', start: '20:00', end: '21:30', format: '5-a-side', playersPerSide: 5 },
       expect.anything(),
+      expect.objectContaining({ onPhoneAsk: expect.any(Function) }),
     );
     expect(mockWeather).toHaveBeenLastCalledWith('v1', { day: '2026-11-27', start: '20:00', end: '21:30' });
   });
@@ -156,7 +183,7 @@ describe('the venue page screen', () => {
     expect(view().tab).toBe('book');
     expect(view().book.selection).toEqual({ day: '2026-11-26', start: null, minutes: 60, format: '5-a-side', playersPerSide: 5 });
     expect(view().book.pitches).toBeNull();
-    expect(mockSlotCheckout).toHaveBeenLastCalledWith(null, expect.anything());
+    expect(mockSlotCheckout).toHaveBeenLastCalledWith(null, expect.anything(), expect.anything());
   });
 
   it('choosing on Book updates the choice and forgets the pitch tapped', async () => {
@@ -292,5 +319,101 @@ describe('S17: the Home tab\'s map and today\'s weather', () => {
     await act(async () => view().home.onMap?.());
     expect(open).toHaveBeenCalledWith(expect.stringContaining('google.com/maps'));
     Platform.OS = os;
+  });
+});
+
+// Android retest, 14 December, item 1: after saving the mobile the phone ask
+// asked for, the app went back to the venue page on Home with the booking's
+// choices lost. Now the page holds them, closes its sheet, opens the ask,
+// and once the mobile is saved goes on with the same booking: Book, the
+// same day, time, format and pitch, the payment sheet open on the same way
+// to pay.
+describe('the phone ask in the middle of a booking', () => {
+  const choice = {
+    mode: 'pay_all' as const,
+    kind: 'whole' as const,
+    pitchIds: ['p2'],
+    pay: { method: 'card' as const, acceptNonRefundable: false, useCredit: false },
+  };
+  const checkoutOptions = () => mockSlotCheckout.mock.calls.at(-1)![2] as { onPhoneAsk: (c: typeof choice) => void };
+
+  beforeEach(() => {
+    takeBookingResume('v1');
+    mockSheetDismissed = undefined;
+  });
+
+  it('Pay with no mobile: the sheet closes first, then the ask opens', async () => {
+    mockParams = { id: 'v1', day: '2026-11-26', start: '20:00', end: '21:00' };
+    await render(<VenueScreen />);
+    await act(async () => view().book.onContinue('p2'));
+    await act(async () => checkoutOptions().onPhoneAsk(choice));
+    expect(screen.queryByText('Thu 26 Nov · 20:00')).toBeNull();
+    expect(mockPush).not.toHaveBeenCalledWith('/account/phone');
+    await act(async () => mockSheetDismissed!());
+    expect(mockPush).toHaveBeenCalledWith('/account/phone');
+    // Once only: closing the sheet again later opens nothing.
+    await act(async () => mockSheetDismissed!());
+    expect(mockPush).toHaveBeenCalledTimes(1);
+  });
+
+  it('saved, the page back (even mounted afresh): the same booking on Book, the sheet open on the same choice', async () => {
+    mockParams = { id: 'v1', day: '2026-11-26', start: '20:00', end: '21:00' };
+    const first = await render(<VenueScreen />);
+    await act(async () => view().book.onSelect({ ...view().book.selection, format: '7-a-side' }));
+    await act(async () => view().book.onContinue('p2'));
+    await act(async () => checkoutOptions().onPhoneAsk(choice));
+    await first.unmount();
+    phoneSavedForBooking();
+
+    mockParams = { id: 'v1' };
+    mockCheckout = null;
+    await render(<VenueScreen />);
+    expect(view().tab).toBe('book');
+    expect(view().book.selection).toEqual({ day: '2026-11-26', start: '20:00', minutes: 60, format: '7-a-side', playersPerSide: 5 });
+    expect(screen.getByText('Thu 26 Nov · 20:00')).toBeTruthy();
+    expect(mockCheckout).toMatchObject({ variant: 'sheet', pitchKey: 'p2', startChoice: choice });
+  });
+
+  it('back without saving: the page as it opens, nothing continued', async () => {
+    mockParams = { id: 'v1', day: '2026-11-26', start: '20:00', end: '21:00' };
+    const first = await render(<VenueScreen />);
+    await act(async () => view().book.onContinue('p2'));
+    await act(async () => checkoutOptions().onPhoneAsk(choice));
+    await first.unmount();
+
+    mockParams = { id: 'v1' };
+    mockCheckout = null;
+    await render(<VenueScreen />);
+    expect(view().tab).toBe('home');
+    expect(mockCheckout).toBeNull();
+  });
+});
+
+// Android retest, 14 December, item 3: the La Rouleta row showed while its
+// screen said no two pitches were free. The row's quote was asked once per
+// time; the player's own hold, made afterwards on one of the pitches, took
+// it, and the screen's fresh quote counted that. The row now asks again.
+describe('the La Rouleta row stays in step with the server', () => {
+  const ROULETA = 'v1|2026-11-26|20:00|5-a-side';
+
+  it('asks la_rouleta_quote again once a booking is held here, and again when it goes', async () => {
+    mockParams = { id: 'v1', day: '2026-11-26', start: '20:00', end: '21:00' };
+    const page = await render(<VenueScreen />);
+    expect(mockLoadRefresh).not.toHaveBeenCalledWith(ROULETA);
+    mockCheckoutState = { bookingHeld: true };
+    await page.rerender(<VenueScreen />);
+    expect(mockLoadRefresh).toHaveBeenCalledWith(ROULETA);
+    mockLoadRefresh.mockClear();
+    mockCheckoutState = { bookingHeld: false };
+    await page.rerender(<VenueScreen />);
+    expect(mockLoadRefresh).toHaveBeenCalledWith(ROULETA);
+  });
+
+  it('asks again on return to the page', async () => {
+    mockParams = { id: 'v1', day: '2026-11-26', start: '20:00', end: '21:00' };
+    await render(<VenueScreen />);
+    mockLoadRefresh.mockClear();
+    for (const [reload] of mockOnReturn.mock.calls) reload();
+    expect(mockLoadRefresh).toHaveBeenCalledWith(ROULETA);
   });
 });

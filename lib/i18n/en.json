@@ -29,6 +29,7 @@
   "privacySettings": {
     "title": "Privacy",
     "showPhone": "Show phone on profile",
+    "venues": "Venues",
     "venuesSeePhone": "Venues you book with see your mobile for your bookings",
     "saveFailed": "Couldn’t save. Try again."
   },
@@ -7017,7 +7018,8 @@
       "leaveGame": "Leave this game",
       "moneyChanged": "The money changed. Check it again, then confirm.",
       "moved": {
-        "notice": "Moved by the venue (was {time})",
+        "notice": "Moved by the venue (was {was})",
+        "noticePlain": "Moved by the venue",
         "cantMake": "Can’t make the new time: cancel for a full refund"
       },
       "notTakingPlayers": "This venue isn't taking new players on Futty right now.",

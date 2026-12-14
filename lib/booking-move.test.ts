@@ -34,15 +34,50 @@ afterEach(async () => {
   mockRpc.mockReset();
 });
 
+// Retest 14 December, item 6: the line names what changed, from the move's
+// own data: the old pitch, the old time, the old day, or a combination.
 describe('moveNoticeLine', () => {
-  it('the same day: the old time only, as the spec words it', async () => {
-    expect(moveNoticeLine(NOTICE)).toBe('Moved by the venue (was 18:00)');
+  const SAME = { from_day: '2026-12-20', to_day: '2026-12-20', from_start_time: '18:00:00', to_start_time: '18:00:00' };
+
+  it('only the pitch changed: the old pitch, not the unchanged time', async () => {
+    const pitchOnly = { ...NOTICE, ...SAME, from_pitches: 'Γήπεδο 1', to_pitches: 'Γήπεδο 2' };
+    expect(moveNoticeLine(pitchOnly)).toBe('Moved by the venue (was Γήπεδο 1)');
     await i18n.changeLanguage('el');
-    expect(moveNoticeLine(NOTICE)).toBe('Μετακινήθηκε από το γήπεδο (ήταν 18:00)');
+    expect(moveNoticeLine(pitchOnly)).toBe('Μετακινήθηκε από το γήπεδο (ήταν Γήπεδο 1)');
   });
 
-  it('another day: the old day too, so "was 18:00" is never ambiguous', () => {
-    expect(moveNoticeLine({ ...NOTICE, from_day: '2026-12-19' })).toBe('Moved by the venue (was Sat 19 Dec, 18:00)');
+  it('only the time changed: the old time', async () => {
+    const timeOnly = { ...NOTICE, from_pitches: 'Pitch 1', to_pitches: 'Pitch 1' };
+    expect(moveNoticeLine(timeOnly)).toBe('Moved by the venue (was 18:00)');
+    await i18n.changeLanguage('el');
+    expect(moveNoticeLine(timeOnly)).toBe('Μετακινήθηκε από το γήπεδο (ήταν 18:00)');
+  });
+
+  it('only the day changed: the old day', () => {
+    const dayOnly = { ...NOTICE, ...SAME, from_day: '2026-12-19', from_pitches: 'Pitch 1', to_pitches: 'Pitch 1' };
+    expect(moveNoticeLine(dayOnly)).toBe('Moved by the venue (was Sat 19 Dec)');
+  });
+
+  it('the time and the pitch (worked example C): both', () => {
+    expect(moveNoticeLine(NOTICE)).toBe('Moved by the venue (was 18:00, Pitch 1)');
+  });
+
+  it('day, time and pitch: all three, day first', async () => {
+    const all = { ...NOTICE, from_day: '2026-12-19', from_pitches: 'Γήπεδο 1' };
+    await i18n.changeLanguage('el');
+    expect(moveNoticeLine(all)).toBe('Μετακινήθηκε από το γήπεδο (ήταν Σάβ 19 Δεκ, 18:00, Γήπεδο 1)');
+  });
+
+  it('the day and the pitch, the time kept: no time', () => {
+    const dayPitch = { ...NOTICE, ...SAME, from_day: '2026-12-19' };
+    expect(moveNoticeLine(dayPitch)).toBe('Moved by the venue (was Sat 19 Dec, Pitch 1)');
+  });
+
+  it('nothing it can name changed (no pitch names): the line without a "was"', async () => {
+    const unnamed = { ...NOTICE, ...SAME, from_pitches: null, to_pitches: null };
+    expect(moveNoticeLine(unnamed)).toBe('Moved by the venue');
+    await i18n.changeLanguage('el');
+    expect(moveNoticeLine(unnamed)).toBe('Μετακινήθηκε από το γήπεδο');
   });
 });
 

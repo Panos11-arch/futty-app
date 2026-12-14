@@ -6,8 +6,8 @@ const mockEnsure = jest.fn();
 const mockNotice = jest.fn();
 jest.mock('@/lib/account-phone', () => ({
   ...jest.requireActual('@/lib/account-phone'),
-  ensurePhone: () => mockEnsure(),
-  noticePhoneRequired: (message: string | undefined) => mockNotice(message),
+  ensurePhone: (ask?: () => void) => mockEnsure(ask),
+  noticePhoneRequired: (message: string | undefined, ask?: () => void) => (ask ? mockNotice(message, ask) : mockNotice(message)),
 }));
 const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...args: unknown[]) => mockRpc(...args) } }));
@@ -44,8 +44,16 @@ describe('no mobile yet: asked first, nothing sent', () => {
       status: 'error',
       message: ASK,
       bookingId: null,
+      phoneAsked: true,
     });
     expect(mockBookSlot).not.toHaveBeenCalled();
+  });
+
+  // Retest 14 December, item 1: the venue page opens the ask itself.
+  it('booking a pitch: the caller’s own ask, when it has one', async () => {
+    const askPhone = jest.fn();
+    await payForSlot({ slot, mode: 'pay_all', pay: card, bookingId: null, askPhone }, sheet);
+    expect(mockEnsure).toHaveBeenCalledWith(askPhone);
   });
 
   it('joining a game or offering a team', async () => {
@@ -76,7 +84,15 @@ describe('the server says phone_required: the ask opens', () => {
     mockNotice.mockReturnValue(true);
     const outcome = await payForSlot({ slot, mode: 'each_pays_own_spot', pay: card, bookingId: null }, sheet);
     expect(mockNotice).toHaveBeenCalledWith('phone_required');
-    expect(outcome).toEqual({ status: 'error', message: ASK, bookingId: null });
+    expect(outcome).toEqual({ status: 'error', message: ASK, bookingId: null, phoneAsked: true });
+  });
+
+  it('booking a pitch: the server’s refusal goes to the caller’s own ask', async () => {
+    mockBookSlot.mockResolvedValue(refused);
+    mockNotice.mockReturnValue(true);
+    const askPhone = jest.fn();
+    await payForSlot({ slot, mode: 'pay_all', pay: card, bookingId: null, askPhone }, sheet);
+    expect(mockNotice).toHaveBeenCalledWith('phone_required', askPhone);
   });
 
   it('every join passes the server’s refusal to the ask', async () => {

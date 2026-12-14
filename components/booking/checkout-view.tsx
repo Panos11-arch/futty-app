@@ -111,6 +111,11 @@ export type CheckoutViewProps = {
   /** S20, Team vs team: the choice the checkout starts on ('whole' by
    *  default). Half applies only while the server offers it. */
   initialKind?: BookingKind;
+  /** Back from the phone ask (retest 14 December): the choice it
+   *  interrupted, chosen again when the checkout opens: the pitch, the kind,
+   *  the way to pay, Losers pay, credit and cash. Nothing is locked (no
+   *  booking was made), and the non-refundable tick isn't carried over. */
+  startChoice?: CheckoutPayChoice | null;
 };
 
 /** "Thu 26 Nov · 20:00" (a Cyprus calendar day, read as such). */
@@ -187,6 +192,7 @@ function CheckoutReady({
   pitchKey: chosenKey = null,
   onHelp,
   initialKind = 'whole',
+  startChoice = null,
 }: Omit<CheckoutViewProps, 'quote'> & { data: CheckoutData }) {
   const inSheet = variant === 'sheet';
   const styles = useStyles();
@@ -196,12 +202,14 @@ function CheckoutReady({
   const clock = useNow();
   const now = nowOverride ?? clock;
 
-  const [pitchKey, setPitchKey] = useState<string | null>(null);
-  const [kindChoice, setKind] = useState<BookingKind>(initialKind);
-  const [wayChoice, setWay] = useState<WayToPay | null>(null);
-  const [losersChoice, setLosers] = useState(false);
-  const [credit, setCredit] = useState(false);
-  const [cash, setCash] = useState(false);
+  const [pitchKey, setPitchKey] = useState<string | null>(() => startChoice?.pitchIds.join(',') ?? null);
+  const [kindChoice, setKind] = useState<BookingKind>(startChoice?.kind ?? initialKind);
+  const [wayChoice, setWay] = useState<WayToPay | null>(() =>
+    startChoice ? (startChoice.mode === 'pay_all' ? 'pay_all' : 'pay_for_myself') : null,
+  );
+  const [losersChoice, setLosers] = useState(startChoice?.losersPay === true);
+  const [credit, setCredit] = useState(startChoice?.pay.useCredit === true);
+  const [cash, setCash] = useState(startChoice?.pay.method === 'cash');
   const [accepted, setAccepted] = useState(false);
 
   // A booking held for this checkout: exactly the choice it was made with,

@@ -4,6 +4,7 @@
 // 13, and saves the question and the answer together. Chats and their
 // photos are deleted 7 days after the last message.
 import type { Href } from 'expo-router';
+import { Platform } from 'react-native';
 
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { CONTACT_EMAIL } from '@/lib/contact';
@@ -151,12 +152,16 @@ export async function sendAiMessage(input: {
   /** The booking it was opened from (re-check N5): the server works out its
    *  fee and refund itself, for the caller only. */
   bookingId?: string | null;
+  /** The phone's platform (Platform.OS): on Android, Tina says Premium is
+   *  coming soon there (Android retest, 14 December). For tests. */
+  platform?: string;
 }): Promise<SendResult> {
   const { data, error } = await supabase.functions.invoke<SendResult>('futty-ai-chat', {
     body: {
       chat_id: input.chatId,
       text: input.text,
       photos: input.photos,
+      platform: input.platform ?? Platform.OS,
       ...(input.venueId ? { venue_id: input.venueId } : {}),
       ...(input.bookingId ? { booking_id: input.bookingId } : {}),
     },
