@@ -19,6 +19,8 @@ jest.mock('expo-router', () => ({
   router: { push: (...a: unknown[]) => mockPush(...a), back: jest.fn() },
   useLocalSearchParams: () => ({ id: 'v1' }),
   Stack: { Screen: () => null },
+  // Runs on mount, as the screen comes into view.
+  useFocusEffect: (cb: () => void) => jest.requireActual<typeof import('react')>('react').useEffect(() => cb(), [cb]),
 }));
 jest.mock('@stripe/stripe-react-native', () => ({ usePaymentSheet: () => ({ initPaymentSheet: jest.fn(), presentPaymentSheet: jest.fn() }) }));
 jest.mock('@/components/venue/venue-page-view', () => ({

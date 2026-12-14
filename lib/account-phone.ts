@@ -40,18 +40,20 @@ export function askForPhone(): void {
 }
 
 /** After a server error: phone_required opens the ask (true); anything else
- *  is the caller's to show (false). */
-export function noticePhoneRequired(message: string | null | undefined): boolean {
+ *  is the caller's to show (false). A caller can open the ask itself (ask):
+ *  the venue page closes its payment sheet first (retest 14 December). */
+export function noticePhoneRequired(message: string | null | undefined, ask: () => void = askForPhone): boolean {
   if (!isPhoneRequired(message)) return false;
   knownFor = null;
-  askForPhone();
+  ask();
   return true;
 }
 
 /** Before a booking or a join: true to go on. A player without a mobile is
  *  asked (false: the action waits until they've added it). When the profile
- *  can't be read the server decides (phone_required). */
-export async function ensurePhone(): Promise<boolean> {
+ *  can't be read the server decides (phone_required). A caller can open the
+ *  ask itself (ask), as for noticePhoneRequired. */
+export async function ensurePhone(ask: () => void = askForPhone): Promise<boolean> {
   try {
     const id = await myId();
     if (!id) return true;
@@ -62,7 +64,7 @@ export async function ensurePhone(): Promise<boolean> {
       knownFor = id;
       return true;
     }
-    askForPhone();
+    ask();
     return false;
   } catch {
     return true;

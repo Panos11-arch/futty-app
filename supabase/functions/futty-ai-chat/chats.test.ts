@@ -290,3 +290,34 @@ Deno.test('a booking id that is not a uuid is never read', async () => {
   await chat(f.deps, { text: 'Can I cancel?', booking_id: 'nope' });
   strictEqual(f.db.callsTo('booking_cancellation_moments').length, 0);
 });
+
+// Android retest, 14 December, item 5: Premium can't be bought on Android
+// yet. The app says which platform the player is on; on Android Tina says
+// Premium is coming soon there and never sends them to buy it.
+const PREMIUM_REPLY: ModelResponse[] = [
+  { stop_reason: 'end_turn', content: [{ type: 'text', text: 'La Rouleta needs Premium. [[action:premium]] [[action:book]]' }] },
+];
+
+Deno.test('on Android: Tina is told Premium is coming soon there, in the app\'s words, and its button is dropped', async () => {
+  const f = fake(PREMIUM_REPLY);
+  const result = await chat(f.deps, { text: 'How do I play La Rouleta?', platform: 'android' });
+  strictEqual(result.status, 200);
+  const system = systemOf(f.requests[0]);
+  strictEqual(system[0], buildSystemPrompt(SPEC_RULES), 'the cached prompt is unchanged');
+  const android = system.find((t) => t.includes('Premium is coming to Android soon'));
+  ok(android, 'an Android block');
+  ok(system.indexOf(android!) > 0, 'after the cached prompt');
+  ok(android!.includes('Το Premium έρχεται σύντομα στο Android'), android);
+  ok(android!.includes('never'), android);
+  const saved = f.store.rows.get(OTHER)!.at(-1)!;
+  deepStrictEqual(saved.actions, ['book'], 'no Premium button on Android');
+});
+
+Deno.test('on iOS, or with no platform: no Android block, and the Premium button stays', async () => {
+  for (const platform of ['ios', undefined, 'web', 42]) {
+    const f = fake(PREMIUM_REPLY);
+    await chat(f.deps, { text: 'How do I play La Rouleta?', ...(platform === undefined ? {} : { platform }) });
+    ok(!systemOf(f.requests[0]).some((t) => t.includes('Premium is coming to Android soon')), String(platform));
+    deepStrictEqual(f.store.rows.get(OTHER)!.at(-1)!.actions, ['premium', 'book'], String(platform));
+  }
+});

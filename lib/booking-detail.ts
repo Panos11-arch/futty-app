@@ -479,7 +479,7 @@ export function cancelOptions(detail: BookingDetail): { mySpot: boolean; wholeTe
 
 export type QuoteResult = { quote: CancellationQuote } | { error: string };
 export type ConfirmResult =
-  | { status: 'cancelled'; notice?: string }
+  | { status: 'cancelled'; notice?: string; outcome?: CancellationOutcome }
   | { status: 'changed'; quote: CancellationQuote }
   | { status: 'error'; message: string };
 
@@ -496,7 +496,25 @@ export type CancelDeps = {
   /** Stripe's 3-D Secure step. */
   handleNextAction: (clientSecret: string) => Promise<{ error?: unknown }>;
   removeFromCalendar: (bookingId: string) => Promise<unknown>;
+  /** The signed-in player: their own lines of the cancel's answer. */
+  me?: string | null;
 };
+
+/** Retest 14 December (item 4): what happened to the caller's money, from
+ *  the cancel's own answer (the plan the server cancelled with, its
+ *  amounts), so the result says it at once and never depends on a second
+ *  read. The same lines my_cancellation_outcome gives: the caller's shares,
+ *  and a held guarantee it released. Null when none are the caller's. */
+export function outcomeFromCancel(result: CancelResult, me: string | null | undefined): CancellationOutcome | null {
+  const plan = result.quote;
+  if (!plan || !Array.isArray(plan.lines) || !me) return null;
+  const mine = plan.lines.filter((l) => l.profile_id === me);
+  const lines = mine.filter((l) => l.share_id !== null);
+  const heldGuarantee = mine.some((l) => l.guarantee_id !== null && l.action === 'release' && l.stripe_intent_id !== null);
+  const guarantee_cents = heldGuarantee ? (plan.guarantee_hold_cents ?? 0) : 0;
+  if (lines.length === 0 && guarantee_cents === 0) return null;
+  return { scope: plan.scope, lines, guarantee_cents };
+}
 
 /** The booker's whole-team charge may need 3-D Secure; the booking is
  *  cancelled either way (spec 13). */
@@ -534,7 +552,8 @@ export async function confirmCancellation(
       // The calendar is a convenience; the cancellation stands.
     }
   }
-  return { status: 'cancelled', notice: cancelledMessage(scope, result) };
+  const outcome = outcomeFromCancel(result, deps.me);
+  return { status: 'cancelled', notice: cancelledMessage(scope, result), ...(outcome ? { outcome } : {}) };
 }
 
 // ---- Calendar and share ------------------------------------------------

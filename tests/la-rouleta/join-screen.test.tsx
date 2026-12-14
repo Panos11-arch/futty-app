@@ -60,6 +60,12 @@ jest.mock('@/lib/la-rouleta', () => ({
   ...jest.requireActual('@/lib/la-rouleta'),
   inviteLaRouletaTeams: (...args: unknown[]) => mockInvite(...args),
 }));
+// Retest 14 December: Premium on sale (iOS) unless a test says not (Android).
+let mockOnSale = true;
+jest.mock('@/lib/premium', () => ({
+  ...jest.requireActual('@/lib/premium'),
+  premiumStoreAvailable: () => mockOnSale,
+}));
 jest.mock('@/lib/booking-opposition', () => ({ searchTeams: (...args: unknown[]) => mockSearch(...args) }));
 jest.mock('@/lib/la-rouleta-join', () => ({
   ...jest.requireActual('@/lib/la-rouleta-join'),
@@ -116,6 +122,7 @@ const team = (id: string, name: string, role: string) => ({ team: { id, name }, 
 const joined = { booking_id: 'b1', share_id: 's9', slot: 3 };
 
 beforeEach(() => {
+  mockOnSale = true;
   jest.mocked(router.push).mockClear();
   jest.mocked(router.replace).mockClear();
   mockFetch.mockReset().mockResolvedValue(page());
@@ -291,6 +298,18 @@ describe('the La Rouleta join page', () => {
     expect(screen.getByTestId('la-rouleta-join-team').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
     await fireEvent.press(within(premium).getByText('Go Premium'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/premium-plan', params: { plan: 'personal' } });
+  });
+
+  // Retest 14 December, item 5: no Premium to buy on Android yet.
+  it('a Basic player on Android: «Premium is coming to Android soon», no Go Premium', async () => {
+    mockOnSale = false;
+    mockFetch.mockResolvedValue(page({ quote: quote({ error: 'premium_required' }) }));
+    await open();
+    const premium = screen.getByTestId('la-rouleta-join-premium');
+    expect(within(premium).getByText('Every La Rouleta player needs Premium.')).toBeTruthy();
+    expect(within(premium).getByTestId('la-rouleta-join-premium-soon').props.children).toBe('Premium is coming to Android soon');
+    expect(within(premium).queryByText('Go Premium')).toBeNull();
+    expect(router.push).not.toHaveBeenCalledWith(expect.objectContaining({ pathname: '/premium-plan' }));
   });
 
   it('premium_required from the join itself: Go Premium too', async () => {

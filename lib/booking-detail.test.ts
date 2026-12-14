@@ -27,6 +27,7 @@ import {
 import { bookerDetail, line, mySpotQuote, playerDetail, wholeTeamQuote } from './booking-detail.fixtures';
 import { v2Fixture } from './booking-opposition.fixtures';
 import { primeRules } from '@/lib/rules.fixtures';
+import { i18n } from '@/lib/i18n';
 
 // Spec 13's rules as the migration's defaults (P10): the text below reads them.
 beforeEach(() => {
@@ -623,6 +624,69 @@ describe('describeOutcome', () => {
 
   it('nothing from the server, nothing said', () => {
     expect(describeOutcome(null, 'Nuevo Campo')).toEqual([]);
+  });
+});
+
+// Retest 14 December, item 4: two bookings cancelled the same way (64,50 €
+// on hold, released) showed the refund line on one result screen and not on
+// the other. The server stored the same lines for both; the line came only
+// from a second read (my_cancellation_outcome) made once after cancelling.
+// Now the cancel's own answer (the server's plan, its amounts) gives it at
+// once, for the caller only.
+describe('the cancel answer’s own amounts', () => {
+  const mine = line({
+    profile_id: 'me', is_booker: true, window: 'free', action: 'release',
+    value_cents: 6450, refund_cents: 6450, paid_cents: 6450, stripe_intent_id: 'pi_me',
+  });
+  const theirs = line({ profile_id: 'p2', window: 'free', action: 'release', value_cents: 645, refund_cents: 645, paid_cents: 645 });
+  function deps(data: unknown, me: string | null = 'me'): jest.Mocked<CancelDeps> {
+    return {
+      cancel: jest.fn(async () => ({ data, error: null })),
+      quote: jest.fn(),
+      errorCode: jest.fn(),
+      handleNextAction: jest.fn(async () => ({})),
+      removeFromCalendar: jest.fn(async () => undefined),
+      me,
+    } as unknown as jest.Mocked<CancelDeps>;
+  }
+
+  it('the caller’s own lines, with the server’s 64,50 €, right after cancelling', async () => {
+    const d = deps({ cancelled: true, quote: { scope: 'whole_team', lines: [mine, theirs], guarantee_hold_cents: 0 } });
+    const result = await confirmCancellation('b1', { scope: 'whole_team', quote: 'q2' }, d);
+    expect(result).toEqual({
+      status: 'cancelled',
+      notice: 'The booking is cancelled.',
+      outcome: { scope: 'whole_team', lines: [mine], guarantee_cents: 0 },
+    });
+    expect(describeOutcome(result.status === 'cancelled' ? result.outcome ?? null : null, 'E2E Arena')).toEqual([
+      'You get €64.50 back. The hold on your card is released.',
+    ]);
+    await i18n.changeLanguage('el');
+    try {
+      expect(describeOutcome(result.status === 'cancelled' ? result.outcome ?? null : null, 'E2E Arena')).toEqual([
+        `Παίρνεις πίσω 64,50${String.fromCharCode(160)}€. Η κάρτα σου αποδεσμεύεται.`,
+      ]);
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+
+  it('a held guarantee it released: its amount, as the server sends it', async () => {
+    const guarantee = line({ profile_id: 'me', share_id: null, guarantee_id: 'g1', action: 'release', stripe_intent_id: 'pi_g' });
+    const d = deps({ cancelled: true, quote: { scope: 'whole_team', lines: [guarantee], guarantee_hold_cents: 6000 } });
+    const result = await confirmCancellation('b1', { scope: 'whole_team', quote: 'q2' }, d);
+    expect(result).toMatchObject({ outcome: { lines: [], guarantee_cents: 6000 } });
+  });
+
+  it('nothing of the caller’s, no plan (a booking made before P4a) or no caller: no outcome, the read decides', async () => {
+    for (const d of [
+      deps({ cancelled: true, quote: { scope: 'whole_team', lines: [theirs], guarantee_hold_cents: 0 } }),
+      deps({ cancelled: true, refunded: true }),
+      deps({ cancelled: true, quote: { scope: 'whole_team', lines: [mine], guarantee_hold_cents: 0 } }, null),
+    ]) {
+      const result = await confirmCancellation('b1', { scope: 'whole_team', quote: 'q2' }, d);
+      expect(result).toEqual({ status: 'cancelled', notice: 'The booking is cancelled.' });
+    }
   });
 });
 

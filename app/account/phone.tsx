@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { phoneEntryError, savePhone } from '@/lib/account-phone';
+import { phoneSavedForBooking } from '@/lib/booking-resume';
 import { DEFAULT_COUNTRY, type Country } from '@/lib/countries';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
@@ -15,8 +16,9 @@ import { makeStyles } from '@/lib/theme';
 /** The ask (spec 13 "Moving bookings, refunds until kickoff and phone
  *  numbers", section 1): an existing player without a mobile adds it before
  *  their next booking or join, or when the server says phone_required
- *  (lib/account-phone.ts). Opened over that screen; saving goes back to it,
- *  where the player taps again. No SMS code. */
+ *  (lib/account-phone.ts). Opened over that screen; saving goes back to it.
+ *  A booking it interrupted on the venue page goes on from there with the
+ *  same choices (lib/booking-resume.ts, retest 14 December). No SMS code. */
 export default function PhoneAskScreen() {
   const styles = useStyles();
   const { t } = useTranslation();
@@ -35,8 +37,12 @@ export default function PhoneAskScreen() {
     setError(null);
     const line = await savePhone(country, national);
     setBusy(false);
-    if (line) setError(line);
-    else if (router.canGoBack()) router.back();
+    if (line) {
+      setError(line);
+      return;
+    }
+    phoneSavedForBooking();
+    if (router.canGoBack()) router.back();
     else router.replace('/');
   }
 

@@ -28,6 +28,7 @@ jest.mock('@/lib/account-phone', () => ({
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 import PhoneAskScreen from '@/app/account/phone';
+import { holdBookingResume, takeBookingResume, type BookingResume } from '@/lib/booking-resume';
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -48,6 +49,33 @@ it('saves the number and goes back to the screen the player was on', async () =>
   await fireEvent.press(screen.getByTestId('phone-ask-save'));
   expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ iso2: 'CY', dialCode: '+357' }), '99123456');
   expect(mockBack).toHaveBeenCalledTimes(1);
+});
+
+// Retest 14 December, item 1: the booking the ask interrupted goes on once
+// the mobile is saved (lib/booking-resume.ts), never when it isn't.
+const RESUME: BookingResume = {
+  venueId: 'v1',
+  selection: { day: '2026-12-16', start: '17:00', minutes: 60, format: '5-a-side', playersPerSide: 5 },
+  pitchKey: 'p1',
+  choice: { mode: 'pay_all', kind: 'whole', pitchIds: ['p1'], pay: { method: 'card', acceptNonRefundable: false, useCredit: false } },
+};
+
+it('saved: the booking it interrupted can go on where the player was', async () => {
+  holdBookingResume(RESUME);
+  await render(<PhoneAskScreen />);
+  await fireEvent.changeText(screen.getByTestId('phone-field-number'), '99990001');
+  await fireEvent.press(screen.getByTestId('phone-ask-save'));
+  expect(mockBack).toHaveBeenCalledTimes(1);
+  expect(takeBookingResume('v1')).toEqual(RESUME);
+});
+
+it('not saved: the booking doesn’t go on', async () => {
+  holdBookingResume(RESUME);
+  mockSave.mockResolvedValue('Another Futty account already uses this mobile.');
+  await render(<PhoneAskScreen />);
+  await fireEvent.changeText(screen.getByTestId('phone-field-number'), '99990001');
+  await fireEvent.press(screen.getByTestId('phone-ask-save'));
+  expect(takeBookingResume('v1')).toBeNull();
 });
 
 it('opened on its own, saving goes Home', async () => {

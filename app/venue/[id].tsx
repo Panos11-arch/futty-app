@@ -15,17 +15,19 @@
 // open the menu to order from for that game; Menu opens it read-only for
 // everyone else.
 import { usePaymentSheet } from '@stripe/stripe-react-native';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Platform, Share } from 'react-native';
 
-import { CheckoutView, dayTimeLabel } from '@/components/booking/checkout-view';
+import { CheckoutView, dayTimeLabel, type CheckoutPayChoice } from '@/components/booking/checkout-view';
 import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { Sheet } from '@/components/ui';
 import { OrderFoodCard } from '@/components/venue/order-food-card';
 import { VenuePageView } from '@/components/venue/venue-page-view';
 import { WeatherStrip } from '@/components/venue/weather-strip';
+import { askForPhone } from '@/lib/account-phone';
 import { useAuth } from '@/lib/auth';
+import { holdBookingResume, takeBookingResume } from '@/lib/booking-resume';
 import { useTranslation } from '@/lib/i18n';
 import { timeToMin } from '@/lib/booking';
 import type { PaymentSheet } from '@/lib/booking-checkout';
@@ -171,7 +173,6 @@ function VenuePage() {
     () => ({ init: (p) => initPaymentSheet(p), present: () => presentPaymentSheet() }),
     [initPaymentSheet, presentPaymentSheet],
   );
-  const checkout = useSlotCheckout(slot, stripe);
   // S20, Team vs team (from a friend chat through Book a pitch): the
   // checkout starts on half pitch, where the server offers it.
   const [initialKind] = useState(() => initialKindFor(peekBookingPreselect()));
@@ -181,7 +182,56 @@ function VenuePage() {
   // the sheet stayed on screen with that line and wouldn't close.
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetPitch, setSheetPitch] = useState<string | null>(null);
-  const closeSheet = () => setSheetOpen(false);
+  // Android retest, 14 December (item 1): a player without a mobile is asked
+  // for it on Pay. The page holds the booking's choices (lib/booking-resume),
+  // closes the sheet, then opens the ask once the sheet has gone (a Modal
+  // can't have a screen over it). Once the mobile is saved and the page is
+  // back in view (mounted again or not), the same booking goes on: Book, the
+  // same day, time, format and pitch, the sheet open on the same choice.
+  const [startChoice, setStartChoice] = useState<CheckoutPayChoice | null>(null);
+  const askAfterSheet = useRef(false);
+  const closeSheet = () => {
+    setSheetOpen(false);
+    setStartChoice(null);
+  };
+  const checkout = useSlotCheckout(slot, stripe, {
+    onPhoneAsk: (choice) => {
+      if (!id) return;
+      holdBookingResume({ venueId: id, selection, pitchKey: sheetPitch, choice });
+      askAfterSheet.current = true;
+      setSheetOpen(false);
+    },
+  });
+  const onSheetDismissed = () => {
+    if (!askAfterSheet.current) return;
+    askAfterSheet.current = false;
+    askForPhone();
+  };
+  useFocusEffect(
+    useCallback(() => {
+      const resume = id ? takeBookingResume(id) : null;
+      if (!resume) return;
+      setTab('book');
+      setChosen(resume.selection);
+      setPitchKey(resume.pitchKey);
+      setSheetPitch(resume.pitchKey);
+      setStartChoice(resume.choice);
+      setSheetOpen(true);
+    }, [id]),
+  );
+
+  // Android retest, 14 December (item 3): the La Rouleta row's quote is asked
+  // again when a booking is held here or let go (the player's own hold takes
+  // a pitch, as la_rouleta_quote counts it) and on return to the page, so the
+  // row and La Rouleta's screen give the server's same answer.
+  const refreshRouleta = rouleta.refresh;
+  useReloadOnReturn(refreshRouleta);
+  const heldBefore = useRef(checkout.bookingHeld);
+  useEffect(() => {
+    if (heldBefore.current === checkout.bookingHeld) return;
+    heldBefore.current = checkout.bookingHeld;
+    refreshRouleta();
+  }, [checkout.bookingHeld, refreshRouleta]);
 
   const openDirections = () => {
     if (!venue) return;
@@ -236,6 +286,7 @@ function VenuePage() {
           onSelect: (next) => {
             setChosen(next);
             setPitchKey(null);
+            setStartChoice(null);
           },
           pitchKey,
           // A booking already held keeps its pitch until the time changes.
@@ -272,11 +323,13 @@ function VenuePage() {
           title={dayTimeLabel(slot.day, slot.start)}
           // Its choices scroll, so only the handle and title close it on a
           // swipe (Panos, 11 December: scrolling back up closed the sheet).
-          closeOnSwipe="handle">
+          closeOnSwipe="handle"
+          onDismissed={onSheetDismissed}>
           <CheckoutView
             variant="sheet"
             pitchKey={sheetPitch}
             initialKind={initialKind}
+            startChoice={startChoice}
             venueName={venue?.name ?? ''}
             quote={checkout.quote}
             pitches={checkout.pitches}

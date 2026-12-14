@@ -350,6 +350,17 @@ export const GREEK_SCREENS =
   GREEK_SCREEN_NAMES.map(([en, el]) => `${en} = «${el}»`).join(', ') +
   '. For example: «Αρχική > Μπες σε διοργάνωση», the venue\'s «Κράτηση» tab, the «Τύπος» filter.';
 
+/** Android retest, 14 December (item 5): Premium can't be bought on Android
+ *  yet (the app's Premium screen says «Το Premium έρχεται σύντομα στο
+ *  Android»). Added after the cached prompt when the app says the player is
+ *  on Android, so Tina says the same and never sends them to buy it. */
+export const ANDROID_PREMIUM =
+  "The player is using Futty's Android app. Premium can't be bought on Android yet. Whenever Premium comes up " +
+  '(La Rouleta, leagues, tournaments, awards, booking further ahead, Premium Plus or anything else), say that ' +
+  'Premium is coming to Android soon, in the app\'s words: "Premium is coming to Android soon" (in Greek, exactly ' +
+  '«Το Premium έρχεται σύντομα στο Android»). Never tell them to buy it, to tap Go Premium or to open the Premium ' +
+  'screen, and never add the premium action.';
+
 /** The request's system blocks: the rules-based prompt (cached), then today's
  *  date, then (only for 'el', the caller's profiles.language) the Greek line.
  *  'en', none or anything else adds nothing. The cached block is the same in

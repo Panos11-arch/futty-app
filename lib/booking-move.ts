@@ -36,6 +36,10 @@ export type MoveReason =
   | 'slot_held'
   | 'format_not_on_pitches'
   | 'already_switched'
+  /** Retest 14 December: the booker's card payment is only held; it is
+   *  taken at payment_taken_at (booking_move_check) or the refusal's detail
+   *  (booking_move), HH:MM in Cyprus time. */
+  | 'payment_not_taken_yet'
   | 'not_paid_by_card'
   | 'no_price'
   | 'price_difference'
@@ -79,6 +83,9 @@ export type FormatChange = {
 export type MoveCheck = {
   ok: boolean;
   reason: MoveReason | null;
+  /** payment_not_taken_yet: when the booker's held card payment is taken,
+   *  HH:MM in Cyprus time; otherwise null. */
+  payment_taken_at?: string | null;
   booking_id: string;
   from: MoveSlot;
   to: MoveSlot;
@@ -134,18 +141,27 @@ export async function fetchMoveNotice(bookingId: string): Promise<MoveNotice | n
 }
 
 /** «Μετακινήθηκε από το γήπεδο (ήταν 18:00)» / "Moved by the venue (was
- *  18:00)". When the day changed too, the old day comes first, so the old
- *  time can't be read as today's. */
+ *  18:00)", naming only what changed, from the move's own data (retest 14
+ *  December): the old day, the old time, the old pitch, or those that
+ *  changed together, in that order: «(ήταν Σάβ 19 Δεκ, 18:00, Γήπεδο 1)».
+ *  Nothing it can name: the line alone. */
 export function moveNoticeLine(notice: MoveNotice): string {
+  const was: string[] = [];
+  if (notice.from_day !== notice.to_day) {
+    was.push(
+      formatDate(new Date(`${notice.from_day}T12:00:00Z`), {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'Asia/Nicosia',
+      }).replace(',', ''),
+    );
+  }
   const time = notice.from_start_time.slice(0, 5);
-  if (notice.from_day === notice.to_day) return t('booking.detail.moved.notice', { time });
-  const day = formatDate(new Date(`${notice.from_day}T12:00:00Z`), {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'Asia/Nicosia',
-  }).replace(',', '');
-  return t('booking.detail.moved.notice', { time: t('cancel.dayTime', { day, time }) });
+  if (time !== notice.to_start_time.slice(0, 5)) was.push(time);
+  if (notice.from_pitches && notice.from_pitches !== notice.to_pitches) was.push(notice.from_pitches);
+  if (was.length === 0) return t('booking.detail.moved.noticePlain');
+  return t('booking.detail.moved.notice', { was: was.join(', ') });
 }
 
 /** The dashboard asks first. Ids, the day, the time and the format staff

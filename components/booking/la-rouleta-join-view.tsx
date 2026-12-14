@@ -15,6 +15,7 @@
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { LaRouletaPremiumBanner } from '@/components/booking/la-rouleta/premium-banner';
 import { LaRouletaPriceLine } from '@/components/booking/la-rouleta/price-line';
 import { LaRouletaTeamCards, type TeamCard, type TeamCardAction } from '@/components/booking/la-rouleta/team-cards';
 import { LaRouletaTeamInviteSheet } from '@/components/booking/la-rouleta/team-invite-sheet';
@@ -48,6 +49,7 @@ import {
   type JoinRole,
 } from '@/lib/la-rouleta-join';
 import { formatEuros } from '@/lib/money/format';
+import { premiumStoreAvailable } from '@/lib/premium';
 
 /** What the caller asked for: his team into a free place, himself into his
  *  team, or himself into a team through its open post. */
@@ -71,6 +73,9 @@ export type LaRouletaJoinViewProps = {
   /** The booker's invites: null when sent, or the refusal in words. */
   onInviteTeams?: (teamIds: string[]) => Promise<string | null>;
   searchTeams?: (query: string) => Promise<TeamResult[]>;
+  /** Premium can be bought here (iOS); on Android not yet, so no Go Premium
+   *  (retest 14 December). Defaults to the phone's platform. */
+  premiumOnSale?: boolean;
 };
 
 /** "Sat 19 Dec" for a Cyprus day, in the app's language. */
@@ -102,6 +107,7 @@ export function LaRouletaJoinView({
   onOpenTeam,
   onInviteTeams,
   searchTeams,
+  premiumOnSale = premiumStoreAvailable(),
 }: LaRouletaJoinViewProps) {
   const { t } = useTranslation();
   const [teamId, setTeamId] = useState<string | null>(null);
@@ -260,10 +266,10 @@ export function LaRouletaJoinView({
 
         {premiumNeeded ? (
           <View testID="la-rouleta-join-premium">
-            <Banner
-              tone="warning"
-              message={laRouletaErrorLine(PREMIUM_REQUIRED)}
-              action={{ label: t('laRouleta.goPremium'), onPress: onGoPremium }}
+            <LaRouletaPremiumBanner
+              onSale={premiumOnSale}
+              onGoPremium={onGoPremium}
+              soonTestID="la-rouleta-join-premium-soon"
             />
           </View>
         ) : null}

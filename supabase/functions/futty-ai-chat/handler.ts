@@ -19,7 +19,7 @@ import type { Db } from '../_shared/db.ts';
 import { type AppRules, euros } from '../_shared/rules.ts';
 import { type AiAction, splitAnswer, titleFrom } from './answer.ts';
 import { type Photo, readPhotos } from './photos.ts';
-import { systemBlocks } from './prompt.ts';
+import { ANDROID_PREMIUM, systemBlocks } from './prompt.ts';
 import { bookingRules } from './booking-rules.ts';
 import { venueRules } from './venue-rules.ts';
 
@@ -244,6 +244,7 @@ async function answer(
   messages: any[],
   venueId: string | null = null,
   bookingId: string | null = null,
+  android = false,
 ): Promise<string> {
   // The rules first: with no rules, no answer (never stale or guessed numbers).
   const rules = await deps.rules();
@@ -253,7 +254,8 @@ async function answer(
   // Re-check N5: opened from a booking, that booking's own fee and refund
   // (booking_cancellation_moments, read as the player).
   const booking = bookingId ? await bookingRules(deps.userDb, bookingId) : null;
-  const context = [venue, booking].filter(Boolean).join('\n\n') || null;
+  // Android retest, 14 December: no Premium to buy on Android yet.
+  const context = [venue, booking, android ? ANDROID_PREMIUM : null].filter(Boolean).join('\n\n') || null;
   const system = systemBlocks(rules, deps.today(), language, context);
   const replies = REPLIES[language];
 
@@ -299,10 +301,13 @@ async function answer(
   return replies.trouble;
 }
 
-/** The answer's text and buttons; an answer that was only tags becomes the plain reply. */
-function shownAnswer(raw: string, language: Language): { text: string; actions: AiAction[] } {
+/** The answer's text and buttons; an answer that was only tags becomes the
+ *  plain reply. On Android there's no Premium button: it can't be bought
+ *  there yet (Android retest, 14 December). */
+function shownAnswer(raw: string, language: Language, android = false): { text: string; actions: AiAction[] } {
   const split = splitAnswer(raw);
-  return split.text ? split : { text: REPLIES[language].fallback, actions: [] };
+  if (!split.text) return { text: REPLIES[language].fallback, actions: [] };
+  return android ? { ...split, actions: split.actions.filter((a) => a !== 'premium') } : split;
 }
 
 /** A saved message as the model sees it again: text only, earlier photos noted. */
@@ -325,7 +330,15 @@ function currentTurn(text: string, photos: Photo[]) {
   };
 }
 
-type SavedChatBody = { chat_id?: unknown; text?: unknown; photos?: unknown; venue_id?: unknown; booking_id?: unknown };
+type SavedChatBody = {
+  chat_id?: unknown;
+  text?: unknown;
+  photos?: unknown;
+  venue_id?: unknown;
+  booking_id?: unknown;
+  /** The app's Platform.OS: 'android' says Premium is coming soon there. */
+  platform?: unknown;
+};
 
 /** S13A: one message in a saved chat (a new one when there's no chat id). */
 async function chatInSavedChat(deps: ChatDeps, store: ChatStore, body: SavedChatBody): Promise<ChatResult> {
@@ -354,7 +367,13 @@ async function chatInSavedChat(deps: ChatDeps, store: ChatStore, body: SavedChat
   const venueId = typeof body.venue_id === 'string' && UUID.test(body.venue_id) ? body.venue_id : null;
   // The booking the chat was opened from (re-check N5); the server checks it is the caller's.
   const bookingId = typeof body.booking_id === 'string' && UUID.test(body.booking_id) ? body.booking_id : null;
-  const reply = shownAnswer(await answer(deps, language, [...turns, currentTurn(text, photos)], venueId, bookingId), language);
+  // The player's platform (Android retest, 14 December); anything but 'android' adds nothing.
+  const android = body.platform === 'android';
+  const reply = shownAnswer(
+    await answer(deps, language, [...turns, currentTurn(text, photos)], venueId, bookingId, android),
+    language,
+    android,
+  );
   const answeredAt = clock();
 
   // Saved only now the model has answered.

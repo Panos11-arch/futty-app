@@ -184,6 +184,10 @@ type SlotChoice = {
   bookingId: string | null;
   /** The demo venue: Pay at venue, never a Stripe payment. */
   demo?: boolean;
+  /** Opens the phone ask in place of the default push: the venue page closes
+   *  its payment sheet first and holds the booking to continue (retest 14
+   *  December). */
+  askPhone?: () => void;
 };
 
 /** Books the slot with the chosen mode (once: a retry passes the booking it
@@ -192,13 +196,15 @@ type SlotChoice = {
  *  next retry, or null when there is none to retry. pitchTaken: the chosen
  *  pitch was taken meanwhile, so the screen reloads the pitch list. */
 export async function payForSlot(
-  { slot, mode, teamId, pitchIds, kind, losersPay, pay, bookingId, demo }: SlotChoice,
+  { slot, mode, teamId, pitchIds, kind, losersPay, pay, bookingId, demo, askPhone }: SlotChoice,
   sheet: PaymentSheet,
-): Promise<PayOutcome & { bookingId: string | null; pitchTaken?: true; link?: 'my-bookings'; holdRanOut?: true }> {
+): Promise<
+  PayOutcome & { bookingId: string | null; pitchTaken?: true; link?: 'my-bookings'; holdRanOut?: true; phoneAsked?: true }
+> {
   let id = bookingId;
   if (!id) {
     // A player without a mobile adds it first (spec 13, phone numbers).
-    if (!(await ensurePhone())) return { status: 'error', message: phoneRequiredLine(), bookingId: null };
+    if (!(await ensurePhone(askPhone))) return { status: 'error', message: phoneRequiredLine(), bookingId: null, phoneAsked: true };
     const { data, error } = await bookSlot({
       ...slot,
       mode,
@@ -213,7 +219,9 @@ export async function payForSlot(
       if (code === 'duplicate_booking') {
         return { status: 'error', message: alreadyBookedLine(slot.start), bookingId: null, link: 'my-bookings' };
       }
-      if (noticePhoneRequired(code)) return { status: 'error', message: phoneRequiredLine(), bookingId: null };
+      if (askPhone ? noticePhoneRequired(code, askPhone) : noticePhoneRequired(code)) {
+        return { status: 'error', message: phoneRequiredLine(), bookingId: null, phoneAsked: true };
+      }
       return {
         status: 'error',
         message: payErrorLine(code, detail),

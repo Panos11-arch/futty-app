@@ -388,6 +388,18 @@ describe('Privacy settings', () => {
     expect(screen.queryByLabelText(VENUES_SEE_PHONE)).toBeNull();
   });
 
+  // Retest 14 December, item 2: the line read as the switch's caption. It
+  // sits in its own small section, under a «Γήπεδα» / "Venues" heading.
+  it('the venues line has its own section with a Venues heading, apart from the switch', async () => {
+    mockProfile = { status: 'ready', profile: { id: 'me', show_phone_publicly: false } };
+    await render(<PrivacySettingsScreen />);
+    const section = screen.getByTestId('privacy-venues-section');
+    expect(within(section).getByRole('header').props.children).toBe('Venues');
+    expect(within(section).getByTestId('privacy-venues-see-phone')).toBeTruthy();
+    expect(within(section).queryByRole('switch')).toBeNull();
+    expect(within(screen.getByTestId('privacy-profile-section')).getByRole('switch')).toBeTruthy();
+  });
+
   it('a failed save is one line, not the server message', async () => {
     mockUpdateProfile.mockResolvedValue({ error: { message: 'permission denied for table profiles' } });
     mockProfile = { status: 'ready', profile: { id: 'me', show_phone_publicly: false } };

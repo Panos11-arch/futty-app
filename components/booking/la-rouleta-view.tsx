@@ -12,6 +12,7 @@
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { LaRouletaPremiumBanner } from '@/components/booking/la-rouleta/premium-banner';
 import { LaRouletaPriceLine } from '@/components/booking/la-rouleta/price-line';
 import { LaRouletaTeamCards, type TeamCard } from '@/components/booking/la-rouleta/team-cards';
 import { LaRouletaTeamInviteSheet } from '@/components/booking/la-rouleta/team-invite-sheet';
@@ -46,6 +47,7 @@ import {
   type LaRouletaOffer,
   type LaRouletaQuote,
 } from '@/lib/la-rouleta';
+import { premiumStoreAvailable } from '@/lib/premium';
 
 export type LaRouletaChoice = { teamId: string; pitchIds: string[]; isPublic: boolean; inviteTeamIds: string[] };
 
@@ -60,6 +62,9 @@ export type LaRouletaViewProps = {
   onGoPremium: () => void;
   /** Back to the venue page, from a refusal. */
   onBack: () => void;
+  /** Premium can be bought here (iOS); on Android not yet, so no Go Premium
+   *  (retest 14 December). Defaults to the phone's platform. */
+  premiumOnSale?: boolean;
 };
 
 /** Other teams the booker can invite: 3 places besides his own. */
@@ -70,7 +75,15 @@ function dayLabel(day: string): string {
   return formatDate(new Date(`${day}T12:00:00Z`), { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-export function LaRouletaView({ state, onRetry, searchTeams, onContinue, onGoPremium, onBack }: LaRouletaViewProps) {
+export function LaRouletaView({
+  state,
+  onRetry,
+  searchTeams,
+  onContinue,
+  onGoPremium,
+  onBack,
+  premiumOnSale = premiumStoreAvailable(),
+}: LaRouletaViewProps) {
   const { t } = useTranslation();
   const [pairIndex, setPairIndex] = useState(0);
   const [teamId, setTeamId] = useState<string | null>(null);
@@ -174,11 +187,7 @@ export function LaRouletaView({ state, onRetry, searchTeams, onContinue, onGoPre
         />
 
         {premiumNeeded ? (
-          <Banner
-            tone="warning"
-            message={laRouletaErrorLine(PREMIUM_REQUIRED)}
-            action={{ label: t('laRouleta.goPremium'), onPress: onGoPremium }}
-          />
+          <LaRouletaPremiumBanner onSale={premiumOnSale} onGoPremium={onGoPremium} soonTestID="la-rouleta-premium-soon" />
         ) : null}
         {slotProblem ? <Banner tone="danger" message={slotProblem} /> : null}
 
