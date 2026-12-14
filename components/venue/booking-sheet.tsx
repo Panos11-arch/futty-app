@@ -493,17 +493,17 @@ function PlayerRow({
     setArriving(false);
     setArrivalError(refusal);
   }
+  // Retest 14 December (B6): the status goes under the name, so the name
+  // has the line's width beside Call and WhatsApp instead of one word a line.
   const line = (
-    <View style={styles.playerLine}>
-      <View style={styles.flex}>
-        <CustomerName
-          name={name}
-          openCustomer={openCustomer}
-          who={player.profile_id ? { kind: 'player', id: player.profile_id } : null}
-          testID={`player-${player.share_id}-open`}>
-          <Text>{player.is_booker ? t('venueToday.sheet.playerIsBooker', { name }) : name}</Text>
-        </CustomerName>
-      </View>
+    <View testID={`player-${player.share_id}-line`} style={styles.playerStack}>
+      <CustomerName
+        name={name}
+        openCustomer={openCustomer}
+        who={player.profile_id ? { kind: 'player', id: player.profile_id } : null}
+        testID={`player-${player.share_id}-open`}>
+        <Text>{player.is_booker ? t('venueToday.sheet.playerIsBooker', { name }) : name}</Text>
+      </CustomerName>
       <Text variant="callout" tone={tone}>
         {label}
       </Text>
@@ -786,6 +786,7 @@ const styles = StyleSheet.create({
   content: { gap: space.md, paddingBottom: space.sm },
   player: { gap: space.xs },
   playerLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  playerStack: { gap: space.xs },
   flex: { flex: 1 },
   phoneLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   phoneStack: { gap: space.xs },

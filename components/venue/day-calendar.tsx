@@ -22,8 +22,14 @@
 // (the server picks the format). While a format change waits for the booker
 // to pay (booking_format_moves), its booking says «Αναμονή πληρωμής» and
 // its target half hours show as held, taking no tap.
-import { useRef, useState, type ReactElement } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+// Android retest, 14 December (B6 at 200%): the times stay put and only the
+// pitch columns scroll sideways, each at least its 100% width and never
+// wider than what shows, so one whole pitch always fits. While dragging, a
+// finger held at the left or right edge turns one pitch that way, so a
+// booking reaches a pitch scrolled off screen. The pitch under the finger
+// is the one the finger is over, wherever the columns are scrolled to.
+import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { Pressable, ScrollView, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
 import { EmptyState, Text } from '@/components/ui';
@@ -55,11 +61,20 @@ const GUTTER = 52;
 
 /** Row height, column and gutter widths for the text size, so large text
  *  makes rows taller instead of clipping. `appScale` is the app's own
- *  multiplier (the slider); the phone's is capped as Text caps it. */
-export function calendarSizes(fontScale: number, appScale = 1, maxPhone = Number.POSITIVE_INFINITY) {
+ *  multiplier (the slider); the phone's is capped as Text caps it.
+ *  `visible`: the width the pitch columns get on screen. A column is never
+ *  wider than that (one whole pitch always fits) and never narrower than at
+ *  100% (retest 14 December). */
+export function calendarSizes(fontScale: number, appScale = 1, maxPhone = Number.POSITIVE_INFINITY, visible = Number.POSITIVE_INFINITY) {
   const scale = Math.max(1, appScale * Math.min(Math.max(1, fontScale), maxPhone));
-  return { row: Math.ceil(ROW * scale), column: Math.ceil(COLUMN * scale), gutter: Math.ceil(GUTTER * scale) };
+  const column = Math.max(COLUMN, Math.min(Math.ceil(COLUMN * scale), Math.floor(visible)));
+  return { row: Math.ceil(ROW * scale), column, gutter: Math.ceil(GUTTER * scale) };
 }
+
+/** While dragging: how close to the left or right edge of what shows the
+ *  finger turns one pitch, and how long it is held there first (my call). */
+const EDGE = 44;
+const EDGE_MS = 600;
 
 /** The pitch names' header: two rows high, so a long name wraps whole. */
 const HEADER_ROWS = 2;
@@ -97,6 +112,8 @@ type DragState = {
   booking: BoardBooking;
   originColumn: number;
   originRow: number;
+  /** Where the finger went down, from the left of what shows. */
+  fingerX: number;
   /** Rows the booking covers on the grid. */
   span: number;
   column: number;
@@ -108,7 +125,8 @@ type DragState = {
 };
 
 type Drag = {
-  start: (booking: BoardBooking, column: number, row: number, span: number) => void;
+  /** x: where the finger went down, from the booking's left edge. */
+  start: (booking: BoardBooking, column: number, row: number, span: number, x: number) => void;
   move: (dx: number, dy: number) => void;
   end: (dropped: boolean) => void;
 };
@@ -125,9 +143,14 @@ function hasStarted(booking: BoardBooking, day: string, clock: CalendarClock): b
 export function DayCalendar({ board, clock, onMoveDrop, checkMove, onDragChange, waits = [], ...handlers }: DayCalendarProps) {
   const styles = useStyles();
   const { t } = useTranslation();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
   const { textScale, maxFontSizeMultiplier } = useTheme();
-  const sizes = calendarSizes(fontScale, textScale, maxFontSizeMultiplier);
+  // What shows of the pitch columns; until laid out, the window less the times.
+  const [visible, setVisible] = useState<number | null>(null);
+  const gutter = calendarSizes(fontScale, textScale, maxFontSizeMultiplier).gutter;
+  const shown = visible ?? Math.max(0, width - gutter);
+  const sizes = calendarSizes(fontScale, textScale, maxFontSizeMultiplier, shown);
+  const maxScroll = Math.max(0, board.pitches.length * sizes.column - shown);
   const [drag, setDrag] = useState<DragState | null>(null);
   // The gesture's callbacks read the latest drag, not the one they were made with.
   const dragRef = useRef<DragState | null>(null);
@@ -135,20 +158,50 @@ export function DayCalendar({ board, clock, onMoveDrop, checkMove, onDragChange,
     dragRef.current = next;
     setDrag(next);
   };
+  const scroller = useRef<ScrollView>(null);
+  const scrollX = useRef(0);
+  // The finger's last move; the edge timer while it is held at an edge; the
+  // latest drag handlers, for that timer.
+  const last = useRef({ dx: 0, dy: 0 });
+  const edgeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latest = useRef<Drag | null>(null);
+  const stopEdge = () => {
+    if (edgeTimer.current) clearTimeout(edgeTimer.current);
+    edgeTimer.current = null;
+  };
+  useEffect(() => stopEdge, []);
 
   const dragging: Drag | null =
     onMoveDrop && checkMove
       ? {
-          start(booking, column, row, span) {
-            put({ booking, originColumn: column, originRow: row, span, column, row, target: null, answer: null });
+          start(booking, column, row, span, x) {
+            last.current = { dx: 0, dy: 0 };
+            const fingerX = column * sizes.column + space.xs + x - scrollX.current;
+            put({ booking, originColumn: column, originRow: row, fingerX, span, column, row, target: null, answer: null });
             onDragChange?.(true);
             tapHaptic();
           },
           move(dx, dy) {
+            last.current = { dx, dy };
             const was = dragRef.current;
             if (!was) return;
-            const column = clamp(was.originColumn + Math.round(dx / sizes.column), 0, board.pitches.length - 1);
+            // The finger, from the left of what shows; the pitch it is over.
+            const finger = was.fingerX + dx;
+            const column = clamp(Math.floor((finger + scrollX.current) / sizes.column), 0, board.pitches.length - 1);
             const row = clamp(was.originRow + Math.round(dy / sizes.row), 0, SLOT_STARTS.length - 1);
+            // Held at an edge with more pitches that way: turn one pitch.
+            const step = finger > shown - EDGE && scrollX.current < maxScroll ? 1 : finger < EDGE && scrollX.current > 0 ? -1 : 0;
+            if (step === 0) stopEdge();
+            else if (!edgeTimer.current) {
+              edgeTimer.current = setTimeout(() => {
+                edgeTimer.current = null;
+                if (!dragRef.current) return;
+                const x = clamp(scrollX.current + step * sizes.column, 0, maxScroll);
+                scrollX.current = x;
+                scroller.current?.scrollTo?.({ x, animated: false });
+                latest.current?.move(last.current.dx, last.current.dy);
+              }, EDGE_MS);
+            }
             if (column === was.column && row === was.row) return;
             const target = dropTarget(board, was.booking, column, row);
             put({ ...was, column, row, target, answer: null });
@@ -160,6 +213,7 @@ export function DayCalendar({ board, clock, onMoveDrop, checkMove, onDragChange,
             });
           },
           end(dropped) {
+            stopEdge();
             const was = dragRef.current;
             if (!was) return;
             put(null);
@@ -168,58 +222,93 @@ export function DayCalendar({ board, clock, onMoveDrop, checkMove, onDragChange,
           },
         }
       : null;
+  latest.current = dragging;
 
   if (board.pitches.length === 0) {
     return <EmptyState icon="sportscourt.fill" message={t('venueToday.calendar.noPitches')} />;
   }
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEnabled={drag === null}>
-      <View style={styles.grid}>
-        <View style={{ width: sizes.gutter }}>
-          <View style={[styles.header, { height: sizes.row * HEADER_ROWS }]} />
-          {SLOT_STARTS.map((start) => (
-            <View key={start} style={{ height: sizes.row }}>
-              {start.endsWith(':00') ? (
-                <Text variant="caption" tone="inkMuted" tabular>
-                  {start}
-                </Text>
-              ) : null}
-            </View>
-          ))}
-        </View>
-        {board.pitches.map((pitch, column) => (
-          <PitchColumn
-            key={pitch.id}
-            board={board}
-            clock={clock}
-            pitch={pitch}
-            column={column}
-            sizes={sizes}
-            drag={dragging}
-            waits={waits}
-            {...handlers}
-          />
+    <View style={styles.grid}>
+      <View testID="calendar-times" style={{ width: sizes.gutter }}>
+        <View style={[styles.header, { height: sizes.row * HEADER_ROWS }]} />
+        {SLOT_STARTS.map((start) => (
+          <View key={start} style={{ height: sizes.row }}>
+            {start.endsWith(':00') ? (
+              <Text variant="caption" tone="inkMuted" tabular>
+                {start}
+              </Text>
+            ) : null}
+          </View>
         ))}
-        {drag ? <DragOverlay drag={drag} board={board} sizes={sizes} /> : null}
       </View>
-    </ScrollView>
+      <ScrollView
+        ref={scroller}
+        testID="calendar-scroll"
+        horizontal
+        style={styles.pitches}
+        showsHorizontalScrollIndicator={false}
+        scrollEnabled={drag === null}
+        snapToInterval={sizes.column}
+        decelerationRate="fast"
+        scrollEventThrottle={16}
+        onScroll={(e) => {
+          scrollX.current = e.nativeEvent.contentOffset.x;
+        }}
+        onLayout={(e: LayoutChangeEvent) => setVisible(e.nativeEvent.layout.width)}>
+        <View style={styles.grid}>
+          {board.pitches.map((pitch, column) => (
+            <PitchColumn
+              key={pitch.id}
+              board={board}
+              clock={clock}
+              pitch={pitch}
+              column={column}
+              sizes={sizes}
+              drag={dragging}
+              waits={waits}
+              {...handlers}
+            />
+          ))}
+          {drag ? <DragGhosts drag={drag} board={board} sizes={sizes} /> : null}
+        </View>
+      </ScrollView>
+      {drag ? <DragStatus drag={drag} sizes={sizes} /> : null}
+    </View>
   );
 }
 
-/** While dragging: the slot under the finger, free (green), refused (red) or
- *  being checked (grey), with its time; and over the pitch names, what the
- *  server said. Nothing here takes a touch or changes the layout. */
-function DragOverlay({ drag, board, sizes }: { drag: DragState; board: DayBoard; sizes: Sizes }) {
+/** While dragging, over the pitch names that show (wherever the columns are
+ *  scrolled to): what the server said about the slot under the finger.
+ *  Nothing here takes a touch or changes the layout. */
+function DragStatus({ drag, sizes }: { drag: DragState; sizes: Sizes }) {
   const styles = useStyles();
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const pitchIds = drag.target?.pitchIds ?? [board.pitches[drag.column]?.id].filter((id): id is string => !!id);
-  const background = !drag.target || !drag.answer ? colors.fill : drag.answer.status === 'ok' ? colors.brandSoft : colors.dangerLight;
   let status: string | null = null;
   if (drag.target && !drag.answer) status = t('venueToday.move.checking');
   else if (drag.answer?.status === 'ok') status = t('venueToday.move.free');
   else if (drag.answer) status = drag.answer.reason;
   const tone = drag.answer?.status === 'refused' ? 'danger' : drag.answer ? 'success' : 'inkMuted';
+  if (!status) return null;
+  return (
+    <View
+      testID="drag-status"
+      pointerEvents="none"
+      accessibilityLiveRegion="polite"
+      style={[styles.status, { left: sizes.gutter, minHeight: sizes.row * HEADER_ROWS }]}>
+      <Text variant="callout" tone={tone}>
+        {status}
+      </Text>
+    </View>
+  );
+}
+
+/** While dragging: the slot under the finger, free (green), refused (red) or
+ *  being checked (grey), with its time. Nothing here takes a touch. */
+function DragGhosts({ drag, board, sizes }: { drag: DragState; board: DayBoard; sizes: Sizes }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const pitchIds = drag.target?.pitchIds ?? [board.pitches[drag.column]?.id].filter((id): id is string => !!id);
+  const background = !drag.target || !drag.answer ? colors.fill : drag.answer.status === 'ok' ? colors.brandSoft : colors.dangerLight;
   return (
     <>
       {pitchIds.map((id) => {
@@ -234,7 +323,7 @@ function DragOverlay({ drag, board, sizes }: { drag: DragState; board: DayBoard;
               styles.ghost,
               {
                 backgroundColor: background,
-                left: sizes.gutter + column * sizes.column + space.xs,
+                left: column * sizes.column + space.xs,
                 width: sizes.column - space.xs * 2,
                 top: sizes.row * HEADER_ROWS + drag.row * sizes.row + space.xs / 2,
                 height: Math.max(1, drag.span) * sizes.row - space.xs,
@@ -246,17 +335,6 @@ function DragOverlay({ drag, board, sizes }: { drag: DragState; board: DayBoard;
           </View>
         );
       })}
-      {status ? (
-        <View
-          testID="drag-status"
-          pointerEvents="none"
-          accessibilityLiveRegion="polite"
-          style={[styles.status, { left: sizes.gutter, minHeight: sizes.row * HEADER_ROWS, width: board.pitches.length * sizes.column }]}>
-          <Text variant="callout" tone={tone}>
-            {status}
-          </Text>
-        </View>
-      ) : null}
     </>
   );
 }
@@ -284,7 +362,7 @@ function DragHandle({
     .runOnJS(true)
     .withTestId(`drag-${booking.id}`)
     .activateAfterLongPress(LONG_PRESS_MS)
-    .onStart(() => drag.start(booking, column, row, span))
+    .onStart((e) => drag.start(booking, column, row, span, e.x ?? 0))
     .onUpdate((e) => drag.move(e.translationX, e.translationY))
     .onEnd(() => drag.end(true))
     .onFinalize(() => drag.end(false));
@@ -321,7 +399,7 @@ function PitchColumn({
   const { t } = useTranslation();
   const { bookings, cells } = pitchColumn(board, pitch.id);
   return (
-    <View style={[styles.column, { width: sizes.column }]}>
+    <View testID={`pitch-column-${pitch.id}`} style={[styles.column, { width: sizes.column }]}>
       <View testID={`pitch-header-${pitch.id}`} style={[styles.header, { height: sizes.row * HEADER_ROWS }]}>
         <Text variant="callout">{pitch.name}</Text>
         {!pitch.is_open ? (
@@ -370,12 +448,13 @@ function PitchColumn({
                 { top: row * sizes.row + space.xs / 2, height: span * sizes.row - space.xs },
                 pressed && styles.pressed,
               ]}>
-              <Text variant="caption" tone="inkMuted" numberOfLines={1}>
+              {/* Retest 14 December (B5): wraps between words, never «21:0…». */}
+              <Text variant="caption" tone="inkMuted">
                 {earlier
                   ? t('venueToday.calendar.earlierStart', { line: bookingLine(booking) })
                   : bookingLine(booking)}
               </Text>
-              <Text variant="callout" numberOfLines={1}>
+              <Text variant="callout">
                 {bookingTitle(booking)}
               </Text>
               {bookingSummary(booking) ? (
@@ -515,6 +594,7 @@ function Cell({
 
 const useStyles = makeStyles(({ colors }) => ({
   grid: { flexDirection: 'row' },
+  pitches: { flex: 1 },
   header: { justifyContent: 'center', paddingHorizontal: space.sm },
   column: { borderLeftWidth: hairline, borderLeftColor: colors.border },
   cell: {
@@ -549,6 +629,7 @@ const useStyles = makeStyles(({ colors }) => ({
   status: {
     position: 'absolute',
     top: 0,
+    right: 0,
     justifyContent: 'center',
     paddingHorizontal: space.sm,
     backgroundColor: colors.surface,

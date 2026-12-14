@@ -634,7 +634,7 @@ export default function VenueDashboardScreen() {
               ) : null}
             </NightHero>
 
-            <View style={styles.actions}>
+            <View style={styles.actions} testID="venue-dashboard-actions">
               <Button
                 label={t('venueToday.dashboard.block')}
                 variant="secondary"
@@ -932,7 +932,8 @@ const useStyles = makeStyles(({ colors }) => ({
   dayTitle: { flex: 1, alignItems: 'center' },
   heroVenue: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   grow: { flex: 1 },
-  actions: { flexDirection: 'row', gap: space.sm },
+  // Retest 14 December (B6): the second button goes under the first when both don't fit.
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   section: { gap: space.sm, marginTop: space.xl },
   divider: { marginTop: space.xl },
 }));

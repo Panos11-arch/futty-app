@@ -4641,6 +4641,7 @@
         "slot_held": "That time is held for another booking",
         "format_not_on_pitches": "These pitches don’t take that format",
         "already_switched": "This booking has already changed format",
+        "payment_not_taken_yet": "The payment is taken at {time}. Try again after that.",
         "not_paid_by_card": "Only for bookings already paid in full by card",
         "no_price": "No price for that format at that time",
         "price_difference": "This format change isn’t possible at these prices",

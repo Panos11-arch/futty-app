@@ -693,6 +693,36 @@ describe('Venue dashboard: Futty Night feature colours (9D)', () => {
   });
 });
 
+// Android retest, 14 December (B6, b6-dashboard-dark-200-button-overflow):
+// «Δήλωσε κακές συνθήκες» ran off the right edge at 200% (and was clipped a
+// little at 100%). Block and Flag conditions wrap: the second goes under the
+// first when both don't fit, each label on one line.
+describe('Venue dashboard: Block and Flag conditions at large text (retest 14 December)', () => {
+  const { flatStyle, withTheme } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+
+  it.each([
+    ['light', 1],
+    ['light', 2],
+    ['dark', 1],
+    ['dark', 2],
+  ] as const)('in Greek, %s at %sx: the two buttons wrap instead of running off the screen', async (appearance, textScale) => {
+    await i18n.changeLanguage('el');
+    try {
+      await render(withTheme(<VenueDashboardScreen />, { appearance, textScale }));
+      await screen.findByTestId('booking-b-walk');
+      const row = screen.getByTestId('venue-dashboard-actions');
+      expect(flatStyle(row)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+      expect(within(row).getByTestId('venue-dashboard-block')).toBeTruthy();
+      expect(within(row).getByText('Δήλωσε κακές συνθήκες')).toBeTruthy();
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage('en');
+      });
+    }
+  });
+});
+
 // Spec 13, "Moving bookings, refunds until kickoff and phone numbers",
 // section 3: Move on a booking, or a drop on the calendar, opens the Move
 // sheet; it asks booking_move_check, calls the booker with the number

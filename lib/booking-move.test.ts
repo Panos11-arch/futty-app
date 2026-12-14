@@ -145,4 +145,12 @@ describe('the dashboard\'s calls', () => {
       p_booking_id: 'b1', p_day: '2026-12-27', p_start: '19:00', p_pitch_ids: ['p2'], p_format: null,
     });
   });
+
+  it('payment_not_taken_yet: moveBooking keeps the refusal’s detail, the time the payment is taken (#530)', async () => {
+    mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'payment_not_taken_yet', details: '18:15' } });
+    expect(await moveBooking('b1', '2026-12-20', '19:00', ['p1', 'p2'], '7-a-side')).toEqual({
+      reason: 'payment_not_taken_yet',
+      detail: '18:15',
+    });
+  });
 });

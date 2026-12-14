@@ -109,6 +109,21 @@ describe('moveReasonWords', () => {
     expect(moveReasonWords('not_paid_by_card')).toBe('Μόνο για κρατήσεις ήδη πληρωμένες πλήρως με κάρτα');
   });
 
+  // Retest 14 December (#530): the booker's card payment is only held; the
+  // server sends when it is taken, HH:MM in Cyprus time, shown as sent.
+  it('payment_not_taken_yet says when the payment is taken, with the server’s time as sent', async () => {
+    expect(MOVE_REASONS).toContain('payment_not_taken_yet');
+    expect(moveReasonWords('payment_not_taken_yet', '18:15')).toBe('The payment is taken at 18:15. Try again after that.');
+    await i18n.changeLanguage('el');
+    expect(moveReasonWords('payment_not_taken_yet', '18:15')).toBe('Η πληρωμή χρεώνεται στις 18:15. Δοκίμασε ξανά μετά.');
+    expect(moveReasonWords('payment_not_taken_yet', '18:15').split(/\s+/).length).toBeLessThanOrEqual(10);
+  });
+
+  it('payment_not_taken_yet without a time: the plain line, never an empty time (my call)', () => {
+    expect(moveReasonWords('payment_not_taken_yet')).toBe('Couldn’t move it. Try again.');
+    expect(moveReasonWords('payment_not_taken_yet', null)).toBe('Couldn’t move it. Try again.');
+  });
+
   it('staff refusals and anything unknown in plain words, never a code', () => {
     expect(moveReasonWords('not_venue_staff')).toBe('Only the venue’s staff can move bookings');
     expect(moveReasonWords('not_authenticated')).toBe('Only the venue’s staff can move bookings');
@@ -342,6 +357,16 @@ describe('createMoveChecker', () => {
       status: 'refused',
       reason: 'That time is already booked',
       check: answer(false, 'slot_taken').data,
+    });
+  });
+
+  it('payment_not_taken_yet comes back with the server’s payment_taken_at, as sent (#530)', async () => {
+    const held = { data: { ...answer(false, 'payment_not_taken_yet').data, payment_taken_at: '18:15' } };
+    const checker = createMoveChecker('b1', async () => held);
+    expect(await checker.ask(target)).toEqual({
+      status: 'refused',
+      reason: 'The payment is taken at 18:15. Try again after that.',
+      check: held.data,
     });
   });
 

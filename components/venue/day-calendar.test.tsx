@@ -1,6 +1,6 @@
 import 'react-native-gesture-handler/jestSetup';
 
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { StyleSheet } from 'react-native';
@@ -332,6 +332,178 @@ describe('DayCalendar: drag to move', () => {
     await drawDrag(jest.fn(async () => ({ status: 'refused', reason: 'Πολύ μακριά για αυτή την κράτηση', check: null }) as never));
     await drag('b-app', 0, 88, false);
     expect(screen.getByTestId('drag-status')).toHaveTextContent('Πολύ μακριά για αυτή την κράτηση');
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+  });
+});
+
+// Android retest, 14 December (Part 2, B6, b6-calendar-200-hscroll): at 200%
+// only one pitch fitted, scrolling sideways took the times with it, and a
+// dragged booking couldn't reach the other pitch. The times stay put; the
+// pitch columns scroll, each at least as wide as at 100% and never wider
+// than what shows; a finger held at the edge while dragging turns the page
+// one pitch. B5: a block's time was cut «21:0…».
+describe('DayCalendar: large text (retest 14 December)', () => {
+  const { flatStyle, layoutEvent, neverCut, widestWord, withTheme } =
+    jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  const FREE = { status: 'ok' as const, check: {} as never };
+  const clock = { today: '2026-11-15', now: '12:00' };
+
+  function calendar(props: Partial<import('@/components/venue/day-calendar').DayCalendarProps> = {}) {
+    return (
+      <DayCalendar
+        board={dayBoard({ day: '2026-11-16' })}
+        clock={clock}
+        onOpenBooking={jest.fn()}
+        onAddAt={jest.fn()}
+        onFlagAt={jest.fn()}
+        onBlockAt={jest.fn()}
+        {...props}
+      />
+    );
+  }
+
+  /** The visible width the pitch columns get, as the phone lays it out. */
+  async function showWidth(width: number) {
+    await act(async () => {
+      fireEvent(screen.getByTestId('calendar-scroll'), 'layout', layoutEvent(width, 600));
+    });
+  }
+
+  it('the times stay put: only the pitch columns scroll sideways', async () => {
+    await render(calendar());
+    const scroll = screen.getByTestId('calendar-scroll');
+    const times = screen.getByTestId('calendar-times');
+    expect(within(scroll).queryByTestId('calendar-times')).toBeNull();
+    expect(within(times).getByText('18:00')).toBeTruthy();
+    expect(within(scroll).getByTestId('pitch-header-p1')).toBeTruthy();
+    expect(within(scroll).getByTestId('pitch-header-p2')).toBeTruthy();
+    expect(scroll.props.horizontal).toBe(true);
+  });
+
+  it('at 200% a pitch column fills what shows, never wider; never narrower than at 100%', async () => {
+    mockFontScale = 2;
+    await render(calendar());
+    await showWidth(286);
+    expect(flatStyle(screen.getByTestId('pitch-column-p1')).width).toBe(286);
+    expect(screen.getByTestId('calendar-scroll').props.snapToInterval).toBe(286);
+    // A wide screen: the column is its 200% width (148 × 2).
+    await showWidth(500);
+    expect(flatStyle(screen.getByTestId('pitch-column-p1')).width).toBe(296);
+    // Never narrower than at 100%.
+    mockFontScale = 1;
+    await render(calendar());
+    await showWidth(120);
+    expect(flatStyle(screen.getAllByTestId('pitch-column-p1').at(-1)!).width).toBe(148);
+  });
+
+  /** Long-press at x points into the booking, then move the finger; the finger stays down. */
+  async function hold(id: string, x: number, dx: number, dy = 0) {
+    const { handlers } = getByGestureTestId(`drag-${id}`) as unknown as {
+      handlers: { onStart: (e: object) => void; onUpdate: (e: object) => void; onEnd: (e: object) => void; onFinalize: (e: object) => void };
+    };
+    await act(async () => {
+      handlers.onStart({ x, translationX: 0, translationY: 0 });
+      handlers.onUpdate({ x: x + dx, translationX: dx, translationY: dy });
+    });
+    return handlers;
+  }
+
+  it('at 200%, a finger held at the right edge turns to the pitch off screen; dropping there opens Move with it', async () => {
+    jest.useFakeTimers();
+    try {
+      mockFontScale = 2;
+      const checkMove = jest.fn(async () => FREE as never);
+      const onMoveDrop = jest.fn();
+      await render(calendar({ checkMove, onMoveDrop }));
+      await showWidth(286);
+      // Pitch 1 at 18:00, finger 100 points in; 170 right is near the edge, still on Pitch 1.
+      const handlers = await hold('b-app', 100, 170);
+      expect(screen.queryByTestId('drag-ghost-p2')).toBeNull();
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      // Turned one pitch: the finger is over Pitch 2 now.
+      expect(screen.getByTestId('drag-ghost-p2')).toBeTruthy();
+      expect(checkMove).toHaveBeenLastCalledWith(appBooking(), { day: '2026-11-16', start: '18:00', pitchIds: ['p2'] });
+      // The server's answer shows over the visible pitch names, not over the content scrolled away.
+      expect(screen.getByTestId('drag-status')).toHaveTextContent('Free to move here');
+      expect(within(screen.getByTestId('calendar-scroll')).queryByTestId('drag-status')).toBeNull();
+      await act(async () => {
+        handlers.onEnd({});
+        handlers.onFinalize({});
+      });
+      expect(onMoveDrop).toHaveBeenCalledWith(appBooking(), { day: '2026-11-16', start: '18:00', pitchIds: ['p2'] });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('back at the left edge it turns back to Pitch 1', async () => {
+    jest.useFakeTimers();
+    try {
+      mockFontScale = 2;
+      await render(calendar({ checkMove: jest.fn(async () => FREE as never), onMoveDrop: jest.fn() }));
+      await showWidth(286);
+      const handlers = await hold('b-app', 100, 170);
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(screen.getByTestId('drag-ghost-p2')).toBeTruthy();
+      // The finger goes back to the left edge.
+      await act(async () => {
+        // Back to the left edge, one half hour down (88 points at 200%).
+        handlers.onUpdate({ translationX: -90, translationY: 88 });
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(screen.getByTestId('drag-ghost-p1')).toHaveTextContent('18:30');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('a finger away from the edges turns nothing', async () => {
+    jest.useFakeTimers();
+    try {
+      mockFontScale = 2;
+      await render(calendar({ checkMove: jest.fn(async () => FREE as never), onMoveDrop: jest.fn() }));
+      await showWidth(286);
+      await hold('b-app', 100, 20, 88);
+      await act(async () => {
+        jest.advanceTimersByTime(3000);
+      });
+      expect(screen.getByTestId('drag-ghost-p1')).toBeTruthy();
+      expect(screen.queryByTestId('drag-ghost-p2')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it.each([
+    ['light', 1],
+    ['light', 2],
+    ['dark', 1],
+    ['dark', 2],
+  ] as const)('in Greek, %s at %sx: no «…» on a pitch name, a time or a booking, and every word fits its column', async (appearance, textScale) => {
+    await i18n.changeLanguage('el');
+    const long = 'E2E Pitch Android';
+    await render(
+      withTheme(calendar({ board: dayBoard({ day: '2026-11-16', pitches: [{ ...PITCH_1, name: long }, PITCH_2], bookings: [walkIn({ pitch_ids: ['p1'] })] }) }), {
+        appearance,
+        textScale,
+      }),
+    );
+    await showWidth(286);
+    const column = Number(flatStyle(screen.getByTestId('pitch-column-p1')).width);
+    const block = screen.getByTestId('booking-b-walk');
+    for (const text of [screen.getByText(long), within(block).getByText(/20:00–21:00/), within(block).getByText('Andreas')]) {
+      expect(neverCut(text)).toBe(true);
+      expect(widestWord(text)).toBeLessThanOrEqual(column - 2 * 16);
+    }
+    expect(within(screen.getByTestId('calendar-times')).getByText('20:00')).toBeTruthy();
     await act(async () => {
       await i18n.changeLanguage('en');
     });

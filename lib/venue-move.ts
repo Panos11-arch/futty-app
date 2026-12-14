@@ -58,6 +58,7 @@ export const MOVE_REASONS: readonly MoveReason[] = [
   'slot_held',
   'format_not_on_pitches',
   'already_switched',
+  'payment_not_taken_yet',
   'not_paid_by_card',
   'no_price',
   'price_difference',
@@ -65,8 +66,14 @@ export const MOVE_REASONS: readonly MoveReason[] = [
   'old_cancellation_policy',
 ];
 
-/** The server's reason in words; staff refusals and anything else plainly. */
-export function moveReasonWords(reason: string | null): string {
+/** The server's reason in words; staff refusals and anything else plainly.
+ *  time: payment_not_taken_yet's (booking_move_check's payment_taken_at or
+ *  booking_move's detail), HH:MM in Cyprus time, shown as the server sent
+ *  it. Without one, the plain line (my call): never an empty time. */
+export function moveReasonWords(reason: string | null, time: string | null = null): string {
+  if (reason === 'payment_not_taken_yet') {
+    return time ? t('venueToday.move.reasons.payment_not_taken_yet', { time }) : t('venueToday.move.reasons.other');
+  }
   if (reason && (MOVE_REASONS as readonly string[]).includes(reason)) return t(`venueToday.move.reasons.${reason}`);
   if (reason === 'not_venue_staff' || reason === 'not_authenticated') return t('venueToday.move.reasons.not_venue_staff');
   return t('venueToday.move.reasons.other');
@@ -363,7 +370,7 @@ type CheckFn = (
   start: string,
   pitchIds: string[],
   format: string | null,
-) => Promise<{ data: MoveCheck } | { reason: string }>;
+) => Promise<{ data: MoveCheck } | { reason: string; detail?: string }>;
 
 /** One booking's checks while it is dragged or picked: each slot is asked
  *  once; an answer to an older question than the latest comes back null. */
@@ -381,7 +388,7 @@ export function createMoveChecker(bookingId: string, check: CheckFn) {
         if ('data' in result) {
           answer = result.data.ok
             ? { status: 'ok', check: result.data }
-            : { status: 'refused', reason: moveReasonWords(result.data.reason), check: result.data };
+            : { status: 'refused', reason: moveReasonWords(result.data.reason, result.data.payment_taken_at ?? null), check: result.data };
           answers.set(key, answer);
         } else {
           // A raised error (offline, signed out) isn't kept: the next ask tries again.
