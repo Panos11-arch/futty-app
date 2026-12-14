@@ -61,7 +61,8 @@ describe('DayCalendar', () => {
     const walk = screen.getByTestId('booking-b-walk');
     expect(walk.props.accessibilityLabel).toMatch(/^Walk-in, Andreas/);
     expect(walk).toHaveTextContent(/Andreas/);
-    expect(walk).toHaveTextContent(/5-a-side · 20:00–21:00/);
+    // A 148-point column at 100%: the time, with no room for «5-a-side».
+    expect(within(walk).getByTestId('block-line-detail')).toHaveTextContent('20:00–21:00');
     expect(walk).toHaveTextContent(/Paid cash · €45\.50/);
     const phone = screen.getByTestId('booking-b-phone');
     expect(phone.props.accessibilityLabel).toMatch(/^Phone, Maria/);
@@ -168,7 +169,7 @@ describe('DayCalendar', () => {
   it('a booking that starts before 07:00 is drawn from 07:00 with an earlier-start note', async () => {
     await draw(dayBoard({ bookings: [appBooking({ id: 'b-early', start_time: '06:00:00', end_time: '08:00:00' })] }));
     const early = screen.getByTestId('booking-b-early');
-    expect(early).toHaveTextContent(/5-a-side · 06:00–08:00/);
+    expect(early).toHaveTextContent(/Earlier start · 06:00–08:00/);
     expect(early).toHaveTextContent(/Earlier start/);
   });
 
@@ -235,12 +236,32 @@ describe('DayCalendar', () => {
     expect(flatStyle(screen.getByTestId('legend-walk_in')).backgroundColor).toBe(palette.warningLight);
   });
 
-  it('every block line is one line with an ellipsis: name, format and time, status', async () => {
+  it('name and status are one line with an ellipsis; line 2 starts with the time and is never cut', async () => {
     await draw(dayBoard({ bookings: [appBooking({ start_time: '11:30:00', end_time: '12:30:00' })] }));
     const block = screen.getByTestId('booking-b-app');
-    for (const text of ['Nikos Georgiou', '5-a-side · 11:30–12:30', '7 of 10 in · 1 unpaid · 2 cash to tick']) {
+    for (const text of ['Nikos Georgiou', '7 of 10 in · 1 unpaid · 2 cash to tick']) {
       expect(within(block).getByText(text).props.numberOfLines).toBe(1);
     }
+    const detail = within(block).getByTestId('block-line-detail');
+    expect(detail).toHaveTextContent(/^11:30–12:30/);
+    expect(detail.props.numberOfLines).toBeUndefined();
+  });
+
+  it('a phone that wraps line 2 onto two lines makes the block plan again: no line cut in half', async () => {
+    await draw(dayBoard({ bookings: [appBooking({ start_time: '11:30:00', end_time: '12:00:00' })] }));
+    // Half an hour at 100%: the name only (32 points inside).
+    expect(within(screen.getByTestId('booking-b-app')).queryByTestId('block-line-detail')).toBeNull();
+    mockFontScale = 2;
+    await draw(dayBoard({ bookings: [appBooking({ start_time: '11:30:00', end_time: '12:00:00' })] }));
+    const block = screen.getAllByTestId('booking-b-app').at(-1)!;
+    // At 200% the name and line 2 fit (76 inside: 40 + 36).
+    const detail = within(block).getByTestId('block-line-detail');
+    await act(async () => {
+      fireEvent(detail, 'textLayout', { nativeEvent: { lines: [{}, {}] } });
+    });
+    // Two lines of line 2 don't fit: it goes, the name stays.
+    expect(within(block).queryByTestId('block-line-detail')).toBeNull();
+    expect(block).toHaveTextContent('Nikos Georgiou');
   });
 
   it('a half-hour block keeps the name only, never half a line', async () => {
@@ -548,11 +569,14 @@ describe('DayCalendar: large text (retest 14 December)', () => {
     const name = screen.getByText(long);
     expect(neverCut(name)).toBe(true);
     expect(widestWord(name)).toBeLessThanOrEqual(column - 2 * 16);
-    // Retest 14 December: a block's lines are whole lines, one each, with an
-    // ellipsis; a 1-hour block has room for all three at any text size.
-    for (const text of [within(block).getByText('Andreas'), within(block).getByText('5x5 · 20:00–21:00'), within(block).getByText(/45,50/)]) {
+    // Retest 14 December: a block's lines are whole lines; a 1-hour block has
+    // room for all three at any text size. The name and status take an
+    // ellipsis; line 2's time is never cut (Dimitris's review of #535).
+    for (const text of [within(block).getByText('Andreas'), within(block).getByText(/45,50/)]) {
       expect(text.props.numberOfLines).toBe(1);
     }
+    const detail = within(block).getByText('20:00–21:00 · 5x5');
+    expect(neverCut(detail)).toBe(true);
     expect(within(screen.getByTestId('calendar-times')).getByText('20:00')).toBeTruthy();
     await act(async () => {
       await i18n.changeLanguage('en');

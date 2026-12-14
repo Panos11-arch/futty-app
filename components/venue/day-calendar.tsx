@@ -31,18 +31,31 @@
 // iPhone retest, 14 December (venue-calendar-mockup.png): each block takes
 // its kind's soft colour (app greenSoft, walk-in warningLight, phone
 // infoLight; a legend row of three chips over the grid) and shows whole
-// lines only (components/venue/calendar-block.ts).
+// lines only (components/venue/calendar-block.ts). Line 2's time is never
+// cut: it wraps, and if the phone wraps it onto more lines than planned the
+// block plans again with that many, so no line below is cut in half.
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+  type NativeSyntheticEvent,
+  type TextLayoutEventData,
+} from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
 import { EmptyState, IconSymbol, StatusPill, Text, useToneColour } from '@/components/ui';
 import { tapHaptic } from '@/components/ui/button';
 import {
   BLOCK_GAP,
+  BLOCK_INSET,
   BLOCK_PADDING,
+  BLOCK_SIDE_PADDING,
   blockKind,
   blockLines,
+  blockTextWidth,
   KIND_LOOK,
   LEGEND,
   linesThatFit,
@@ -393,11 +406,20 @@ function DragHandle({
 type Handlers = Omit<DayCalendarProps, 'board' | 'clock' | 'onMoveDrop' | 'checkMove' | 'onDragChange' | 'waits'>;
 
 /** One whole line of a block: one line with an ellipsis, never wrapped. */
-function BlockText({ line }: { line: BlockLine }) {
+function BlockText({ line, onLines }: { line: BlockLine; onLines?: (lines: number) => void }) {
   const styles = useStyles();
   const ink = useToneColour(line.tone);
   const text = (
-    <Text variant={line.variant} tone={line.tone} numberOfLines={1} tabular={line.key !== 'name'} style={styles.lineText}>
+    <Text
+      testID={`block-line-${line.key}`}
+      variant={line.variant}
+      tone={line.tone}
+      numberOfLines={line.wrap ? undefined : 1}
+      tabular={line.key !== 'name'}
+      onTextLayout={
+        onLines ? (e: NativeSyntheticEvent<TextLayoutEventData>) => onLines(e.nativeEvent.lines.length) : undefined
+      }
+      style={styles.lineText}>
       {line.text}
     </Text>
   );
@@ -407,6 +429,28 @@ function BlockText({ line }: { line: BlockLine }) {
       <IconSymbol name={line.icon} size={typeSpec.caption.size} color={ink} />
       {text}
     </View>
+  );
+}
+
+/** A block's lines: as many whole ones as fit its height. Line 2 says how
+ *  many lines the phone really wrapped it onto; more than planned and the
+ *  block plans again, dropping the last lines first. */
+function BlockBody({ lines, height, scale }: { lines: BlockLine[]; height: number; scale: number }) {
+  const [wrapped, setWrapped] = useState<{ text: string; lines: number } | null>(null);
+  const planned = lines.map((line) =>
+    line.wrap && wrapped && wrapped.text === line.text && wrapped.lines > (line.lines ?? 1) ? { ...line, lines: wrapped.lines } : line,
+  );
+  const fit = linesThatFit(planned, height, scale);
+  return (
+    <>
+      {planned.slice(0, fit).map((line) => (
+        <BlockText
+          key={line.key}
+          line={line}
+          onLines={line.wrap ? (count) => setWrapped((was) => (was?.text === line.text && was.lines === count ? was : { text: line.text, lines: count })) : undefined}
+        />
+      ))}
+    </>
   );
 }
 
@@ -457,8 +501,11 @@ function PitchColumn({
         ))}
         {bookings.map(({ booking, row, span, flagged, earlier }) => {
           const height = span * sizes.row - BLOCK_GAP;
-          const lines = blockLines(booking, { earlier, flagged, awaiting: !!waitFor(waits, booking.id) });
-          const fit = linesThatFit(lines, height, sizes.scale);
+          const lines = blockLines(
+            booking,
+            { earlier, flagged, awaiting: !!waitFor(waits, booking.id) },
+            { width: blockTextWidth(sizes.column), scale: sizes.scale },
+          );
           return (
             <DragHandle
               key={booking.id}
@@ -488,9 +535,7 @@ function PitchColumn({
                   pressed && styles.pressed,
                 ]}>
                 {/* Retest 14 December: whole lines only; the last ones go first. */}
-                {lines.slice(0, fit).map((line) => (
-                  <BlockText key={line.key} line={line} />
-                ))}
+                <BlockBody lines={lines} height={height} scale={sizes.scale} />
               </Pressable>
             </DragHandle>
           );
@@ -632,10 +677,10 @@ const useStyles = makeStyles(({ colors }) => ({
   // A booking: a rounded block on its kind's soft colour (set per block).
   booking: {
     position: 'absolute',
-    left: space.xs,
-    right: space.xs,
+    left: BLOCK_INSET,
+    right: BLOCK_INSET,
     borderRadius: radius.card,
-    paddingHorizontal: space.md,
+    paddingHorizontal: BLOCK_SIDE_PADDING,
     paddingVertical: BLOCK_PADDING,
     overflow: 'hidden',
   },

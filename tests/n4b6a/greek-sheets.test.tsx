@@ -366,7 +366,8 @@ describe('the calendar and the blocks and flags above it', () => {
       phone,
     );
     expectGreek(['Κλειστό για νέες κρατήσεις', 'Οι συνθήκες ίσως είναι ακατάλληλες', 'Αποκλεισμένο', 'Κακές συνθήκες'], ['Resurfacing']);
-    expect(screen.getByText('Νωρίτερη έναρξη · 5x5 · 06:00–19:00')).toBeTruthy();
+    // The time first and never cut; the format goes when there is no room.
+    expect(screen.getByText(/^Νωρίτερη έναρξη · 06:00–19:00/)).toBeTruthy();
     expect(screen.getByLabelText('Pitch 2, 09:00, αποκλεισμένο. Άρση αποκλεισμού')).toBeTruthy();
     expect(screen.getByLabelText('Pitch 2, 07:00, πέρασε')).toBeTruthy();
     expect(screen.getByLabelText('Pitch 1, 23:30, πολύ αργά για έναρξη αγώνα')).toBeTruthy();
