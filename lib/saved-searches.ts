@@ -4,6 +4,7 @@
 // checks every rule (the limit, how far ahead, the place); the app only
 // shows what it says.
 import { endTime, slotLabel } from '@/lib/booking-search';
+import { cityLabel } from '@/lib/city-label';
 import { t } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
 import { gameFormatLabel } from '@/lib/i18n/game-format';
@@ -101,7 +102,7 @@ export function savedSearchDetail(s: Pick<SavedSearch, 'minutes' | 'format' | 'c
   return t('nav.savedSearches.detail', {
     minutes: s.minutes,
     format: s.format ? gameFormatLabel(s.format) : t('nav.savedSearches.anyFormat'),
-    place: s.area ?? s.city ?? t('nav.savedSearches.anywhere'),
+    place: s.area ? cityLabel(s.area) : s.city ? cityLabel(s.city) : t('nav.savedSearches.anywhere'),
   });
 }
 

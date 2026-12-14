@@ -4670,7 +4670,31 @@
       "nicosia": "Nicosia",
       "limassol": "Limassol",
       "larnaca": "Larnaca",
-      "paphos": "Paphos"
+      "paphos": "Paphos",
+      "korakou": "Korakou",
+      "solea": "Solea",
+      "nicosia_district": "Nicosia district",
+      "alethriko": "Alethriko",
+      "aradippou": "Aradippou",
+      "dromolaxia": "Dromolaxia",
+      "livadia": "Livadia",
+      "agios_athanasios": "Agios Athanasios",
+      "germasogeia": "Germasogeia",
+      "kato_polemidia": "Kato Polemidia",
+      "mesa_geitonia": "Mesa Geitonia",
+      "mouttagiaka": "Mouttagiaka",
+      "palodia": "Palodia",
+      "paramytha": "Paramytha",
+      "ypsonas": "Ypsonas",
+      "aglantzia": "Aglantzia",
+      "anthoupoli": "Anthoupoli",
+      "lakatamia": "Lakatamia",
+      "strovolos": "Strovolos",
+      "emba": "Emba",
+      "geroskipou": "Geroskipou",
+      "tremithousa": "Tremithousa",
+      "paralimni": "Paralimni",
+      "xylofagou": "Xylofagou"
     },
     "citiesOf": {
       "nicosia": "Nicosia",
@@ -7386,5 +7410,9 @@
       "notStaff": "Only this venue's staff can do this.",
       "signIn": "Sign in to order."
     }
+  },
+  "places": {
+    "cityArea": "{city} ({area})",
+    "areaPair": "{first}, {second}"
   }
 }

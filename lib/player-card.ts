@@ -5,6 +5,7 @@
 // player without a username. The app only formats what it's given.
 import type { Href } from 'expo-router';
 
+import { cityLabel as placeLabel } from '@/lib/city-label';
 import { t } from '@/lib/i18n';
 import { formatLevel } from '@/lib/match/levels';
 import { supabase } from '@/lib/supabase';
@@ -50,9 +51,10 @@ export function footLabel(value: string): string {
   return shown(FOOT_KEYS, value);
 }
 
-/** "Nicosia" shown in the player's language; another town as it is. */
+/** "Nicosia" shown in the player's language; another town or area through
+ *  the one city helper (lib/city-label.ts), as stored when it has no words. */
 export function cityLabel(value: string): string {
-  return shown(CITY_KEYS, value);
+  return Object.prototype.hasOwnProperty.call(CITY_KEYS, value) ? shown(CITY_KEYS, value) : placeLabel(value);
 }
 
 /** profiles_favourite_player_check: 1 to 40 characters. */

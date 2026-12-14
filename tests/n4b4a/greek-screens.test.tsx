@@ -278,7 +278,7 @@ describe.each(CASES)('Save a search and the suggestions in Greek, %s, %s', (sche
       phoneScale,
     );
     expectGreek('Ημέρα', 'Μία μέρα', 'Κάθε εβδομάδα', 'Από', 'Έως', 'Διάρκεια', 'Μορφή', 'Οποιαδήποτε', 'Πού', 'Οπουδήποτε');
-    expectGreek('Limassol: όλες οι περιοχές', 'Αποθήκευσε την αναζήτηση');
+    expectGreek('Λεμεσός: όλες οι περιοχές', 'Αποθήκευσε την αναζήτηση');
     expect(screen.getByText('Αγώνας 120 λεπτών δεν χωράει ανάμεσα σε 18:00 και 19:00.')).toBeTruthy();
     expectNotCut('Αγώνας 120 λεπτών δεν χωράει ανάμεσα σε 18:00 και 19:00.');
     expect(englishLeft(NAMES)).toEqual([]);
@@ -345,7 +345,7 @@ describe.each(CASES)('Find a match in Greek, %s, %s', (scheme, _label, slider, p
         initial={{ ...emptyFilters(), format: '5-a-side' }}
         today={TODAY}
         windowDays={7}
-        towns={['Nicosia', 'Paralimni']}
+        towns={['Nicosia', 'Ayia Napa']}
         venues={[{ id: 'v1', name: 'Nuevo Campo', city: 'Limassol' }]}
         onApply={jest.fn()}
       />,
@@ -356,9 +356,9 @@ describe.each(CASES)('Find a match in Greek, %s, %s', (scheme, _label, slider, p
     await fireEvent.press(screen.getByTestId('find-match-filter-next-format'));
     expectGreek('Όλες οι περιοχές', 'Πόλεις', 'Λευκωσία', 'Γήπεδα');
     expect(screen.queryByText('Nicosia')).toBeNull();
-    expect(screen.getByText('Paralimni')).toBeTruthy();
+    expect(screen.getByText('Ayia Napa')).toBeTruthy();
     expectNotCut('Λευκωσία');
-    expect(englishLeft([...NAMES, 'Paralimni'])).toEqual([]);
+    expect(englishLeft([...NAMES, 'Ayia Napa'])).toEqual([]);
   });
 
   it('the filter sheet’s four steps', async () => {

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { MyBookingsView, type MyBookingsViewProps } from '@/components/booking/my-bookings-view';
+import { i18n } from '@/lib/i18n';
 import type { MyBooking } from '@/lib/use-my-bookings';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -114,5 +115,21 @@ describe('MyBookingsView: R5a cards', () => {
     await render(<MyBookingsView {...props({ venues: [] })} />);
     expect(within(screen.getByTestId('booking-b1')).getByText('Unknown venue')).toBeTruthy();
     expect(within(screen.getByTestId('booking-b1-facts')).queryByText('Nicosia')).toBeNull();
+  });
+});
+
+// City names in Greek (Panos's retest, 14 December): the city pill through cityLabel.
+describe('MyBookingsView: the city pill in Greek', () => {
+  afterEach(() => i18n.changeLanguage('en'));
+
+  it('«Λευκωσία (Λακατάμια)» in Greek, as stored in English', async () => {
+    const venues = [{ id: 'v1', name: 'Nuevo Campo', city: 'Nicosia (Lakatamia)' }];
+    await render(<MyBookingsView {...props({ venues })} />);
+    expect(within(screen.getByTestId('booking-b1-facts')).getByText('Nicosia (Lakatamia)')).toBeTruthy();
+    await i18n.changeLanguage('el');
+    await render(<MyBookingsView {...props({ venues })} />);
+    const pill = within(screen.getByTestId('booking-b1-facts')).getByText('Λευκωσία (Λακατάμια)');
+    expect(pill.props.numberOfLines ?? 0).toBe(0);
+    expect(screen.queryByText(/Nicosia/)).toBeNull();
   });
 });

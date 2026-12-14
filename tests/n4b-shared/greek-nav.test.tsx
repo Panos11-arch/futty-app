@@ -120,7 +120,7 @@ describe('lib lines in Greek', () => {
     );
     expect(savedSearchDetail({ minutes: 60, format: null, city: null, area: null })).toBe('60 λεπτά · Οποιαδήποτε μορφή · Οπουδήποτε');
     // FMT: the stored '5-a-side' shows as «5x5» on a Greek phone.
-    expect(savedSearchDetail({ minutes: 60, format: '5-a-side', city: 'Nicosia', area: null })).toBe('60 λεπτά · 5x5 · Nicosia');
+    expect(savedSearchDetail({ minutes: 60, format: '5-a-side', city: 'Nicosia', area: null })).toBe('60 λεπτά · 5x5 · Λευκωσία');
     expect(savedSearchDetail({ minutes: 90, format: '7-a-side', city: null, area: null })).toBe('90 λεπτά · 7x7 · Οπουδήποτε');
     expect(savedSearchErrorMessage('saved_search_unknown_place')).toBe('Δεν υπάρχει ακόμα γήπεδο του Futty εκεί. Διάλεξε άλλο μέρος.');
     expect(savedSearchErrorMessage('anything')).toBe('Η αναζήτηση δεν αποθηκεύτηκε. Δοκίμασε ξανά.');

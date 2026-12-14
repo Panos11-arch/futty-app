@@ -39,6 +39,7 @@ import { openBookingDetail } from '@/lib/booking-navigation';
 import type { AvatarLook } from '@/lib/avatar';
 import { fetchBookingRoster, useLoad, whoHasntPaid, type RosterEntry } from '@/lib/booking-search';
 import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
+import { cityLabel } from '@/lib/city-label';
 import { t as translate, useTranslation } from '@/lib/i18n';
 import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { formatKickoff, formatMatchDate } from '@/lib/match/format';
@@ -126,7 +127,7 @@ export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = 
           <WhenPill label={when} />
           <FactPill label={gameFormatLabel(booking.format)} />
           {/* Android retest (14 December): a city is never cut; at large text it wraps. */}
-          {venue?.city ? <FactPill label={venue.city} wrap /> : null}
+          {venue?.city ? <FactPill label={cityLabel(venue.city)} wrap /> : null}
         </View>
         {atVenue && (atVenue.amenities.length > 0 || atVenue.hasAfterGameOffers) ? (
           <View style={styles.rosterRow}>

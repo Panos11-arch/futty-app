@@ -24,6 +24,7 @@ import { space, type KitColourName } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import { FRIENDS_HREF } from '@/lib/friends';
 import { haptic } from '@/lib/haptics';
+import { cityLabel } from '@/lib/city-label';
 import { t as word, useTranslation } from '@/lib/i18n';
 import { teamHref } from '@/lib/messages';
 import {
@@ -149,7 +150,7 @@ export function NewTeamSheet({
         />
         <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t('community.newTeam.town')}>
           {TEAM_CITIES.map((c) => (
-            <Chip key={c} testID={`new-team-city-${c.toLowerCase()}`} label={c} selected={city === c} onPress={() => setCity(c)} />
+            <Chip key={c} testID={`new-team-city-${c.toLowerCase()}`} label={cityLabel(c)} selected={city === c} onPress={() => setCity(c)} />
           ))}
         </View>
         <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t('community.newTeam.kit')}>

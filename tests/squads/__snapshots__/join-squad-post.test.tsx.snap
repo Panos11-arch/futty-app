@@ -258,7 +258,6 @@ exports[`Join squad post shows the server’s price unchanged, split as the serv
             >
               <Text
                 maxFontSizeMultiplier={2}
-                numberOfLines={1}
                 style={
                   [
                     {

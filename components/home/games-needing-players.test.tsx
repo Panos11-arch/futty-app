@@ -187,6 +187,17 @@ describe('Home "Games needing players" in Greek', () => {
     expect(game.props.accessibilityLabel).toContain(', 7x7, ');
     expect(game.props.accessibilityLabel).not.toMatch(/a-side/);
   });
+
+  // City names in Greek (14 December): the town pill through cityLabel.
+  it('the town pill in Greek, "City (Area)" both parts', async () => {
+    mockFetch.mockResolvedValue([card({ venue_city: 'Nicosia (Lakatamia)' })]);
+    await render(<GamesNeedingPlayers refreshSignal={0} />);
+    const game = await screen.findByTestId('home-game-p1');
+    expect(within(game).getByText('Λευκωσία (Λακατάμια)')).toBeTruthy();
+    expect(within(game).getByText('Λευκωσία (Λακατάμια)').props.numberOfLines ?? 0).toBe(0);
+    expect(game.props.accessibilityLabel).toContain('Λευκωσία (Λακατάμια)');
+    expect(screen.queryByText(/Nicosia/)).toBeNull();
+  });
 });
 
 // Home polish (Panos, 11 December; spec 15 section 0.2.1): the section in

@@ -4670,7 +4670,31 @@
       "nicosia": "Λευκωσία",
       "limassol": "Λεμεσός",
       "larnaca": "Λάρνακα",
-      "paphos": "Πάφος"
+      "paphos": "Πάφος",
+      "korakou": "Κοράκου",
+      "solea": "Σολέα",
+      "nicosia_district": "επαρχία Λευκωσίας",
+      "alethriko": "Αλεθρικό",
+      "aradippou": "Αραδίππου",
+      "dromolaxia": "Δρομολαξιά",
+      "livadia": "Λιβάδια",
+      "agios_athanasios": "Άγιος Αθανάσιος",
+      "germasogeia": "Γερμασόγεια",
+      "kato_polemidia": "Κάτω Πολεμίδια",
+      "mesa_geitonia": "Μέσα Γειτονιά",
+      "mouttagiaka": "Μουτταγιάκα",
+      "palodia": "Παλώδια",
+      "paramytha": "Παραμύθα",
+      "ypsonas": "Ύψωνας",
+      "aglantzia": "Αγλαντζιά",
+      "anthoupoli": "Ανθούπολη",
+      "lakatamia": "Λακατάμια",
+      "strovolos": "Στρόβολος",
+      "emba": "Έμπα",
+      "geroskipou": "Γεροσκήπου",
+      "tremithousa": "Τρεμιθούσα",
+      "paralimni": "Παραλίμνι",
+      "xylofagou": "Ξυλοφάγου"
     },
     "citiesOf": {
       "nicosia": "Λευκωσίας",
@@ -7386,5 +7410,9 @@
       "notStaff": "Μόνο το προσωπικό αυτού του γηπέδου μπορεί να το κάνει.",
       "signIn": "Συνδέσου για να παραγγείλεις."
     }
+  },
+  "places": {
+    "cityArea": "{city} ({area})",
+    "areaPair": "{first}, {second}"
   }
 }

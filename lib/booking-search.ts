@@ -16,6 +16,7 @@ import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { supabase } from '@/lib/supabase';
 import { VENUE_PHOTOS_BUCKET, type AmenityKind, type CancellationTerms } from '@/lib/venue-page';
 import { formatDate } from '@/lib/i18n/format';
+import { cityLabel } from '@/lib/city-label';
 import { t } from '@/lib/i18n';
 
 // ---- Server responses -------------------------------------------------
@@ -551,7 +552,7 @@ export type BookPlace =
   | { kind: 'venue'; venueId: string; name: string };
 
 export function placeLabel(place: BookPlace): string {
-  if (place.kind === 'town') return place.town;
+  if (place.kind === 'town') return cityLabel(place.town);
   if (place.kind === 'venue') return place.name;
   return t('bookSearch.allVenues');
 }

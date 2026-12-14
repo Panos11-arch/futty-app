@@ -12,6 +12,7 @@ import { space } from '@/constants/futty-theme';
 import { searchTeams } from '@/lib/booking-opposition';
 import { listTeams, type TeamListing } from '@/lib/community';
 import { teamHref } from '@/lib/messages';
+import { cityLabel } from '@/lib/city-label';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import type { useFollows } from '@/lib/use-follows';
@@ -93,7 +94,7 @@ export function TeamsList({
           key={team.id}
           testID={`team-row-${team.id}`}
           name={team.name}
-          subtitle={team.city}
+          subtitle={team.city ? cityLabel(team.city) : team.city}
           onPress={() => router.push(teamHref(team.id))}
           actions={
             <FollowToggle

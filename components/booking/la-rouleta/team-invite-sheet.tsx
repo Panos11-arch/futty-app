@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 
 import { Button, ListRow, Sheet, Text, TextField } from '@/components/ui';
 import type { TeamResult } from '@/lib/booking-opposition';
+import { cityLabel } from '@/lib/city-label';
 import { useTranslation } from '@/lib/i18n';
 
 export type InviteSheetAction = { label: string; onPress: () => void; disabled?: boolean };
@@ -71,7 +72,7 @@ export function LaRouletaTeamInviteSheet({
           <ListRow
             key={team.id}
             title={team.name}
-            subtitle={team.city ?? undefined}
+            subtitle={team.city ? cityLabel(team.city) : undefined}
             leading={{ avatar: { name: team.name } }}
             trailing={
               <Button

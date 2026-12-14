@@ -26,8 +26,9 @@ import { formatLevel } from '@/lib/match/levels';
 import { formatEuros } from '@/lib/money/format';
 import { getSquadPostPrices, type SquadPostPrice } from '@/lib/squads';
 import { supabase } from '@/lib/supabase';
-import { currentLanguage, i18n, t } from '@/lib/i18n';
+import { currentLanguage, t } from '@/lib/i18n';
 import { formatDate, relativeDayLabel } from '@/lib/i18n/format';
+import { cityLabel } from '@/lib/city-label';
 
 // ---- Filters ------------------------------------------------------------
 
@@ -55,14 +56,9 @@ export function emptyFilters(): MatchFilters {
   };
 }
 
-/** A city as the server names it ("Nicosia"), in the language shown: the
- *  leagues' city words (leagues.cities.*); a city the app has no words for
- *  stays as sent (as lib/match/area-name.ts). The server is always sent its
- *  own name (bug hunt 22). */
-export function cityLabel(city: string): string {
-  const key = `leagues.cities.${city.toLowerCase()}`;
-  return i18n.exists(key) ? t(key) : city;
-}
+/** A city, town or "City (Area)" in the language shown (lib/city-label.ts):
+ *  the one helper for every city on screen (city names in Greek, 14 December). */
+export { cityLabel } from '@/lib/city-label';
 
 /** The filter chip: "Format | Places | Dates and times" before any filter,
  *  then "5-a-side | Limassol | Today", each part its placeholder while unset. */

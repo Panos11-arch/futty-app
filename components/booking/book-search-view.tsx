@@ -235,7 +235,7 @@ function BookSearchReady({
   const close = () => setOpen(null);
   const where = nearMe ? t('bookSearch.aroundMe') : placeLabel(query.place);
   // The town in the language shown (re-check, r18); the server keeps its own name.
-  const placeLine = (r: BookResult) => [distances[r.venue_id], r.area, r.town && cityLabel(r.town)].filter(Boolean).join(' · ');
+  const placeLine = (r: BookResult) => [distances[r.venue_id], r.area && cityLabel(r.area), r.town && cityLabel(r.town)].filter(Boolean).join(' · ');
 
   async function toggleFavourite(venueId: string, on: boolean) {
     setFavouriteError(null);

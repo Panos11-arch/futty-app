@@ -20,6 +20,7 @@ import { ICON } from '@/components/ui/foundation';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { dateKeyToDate, dayLabel } from '@/lib/days';
+import { cityLabel } from '@/lib/city-label';
 import { useTranslation } from '@/lib/i18n';
 import { gameFormatLabel } from '@/lib/i18n/game-format';
 import type { useMyBookings } from '@/lib/use-my-bookings';
@@ -99,7 +100,7 @@ export function MyBookingsView({ bookings, venues, linkedBooking, onOpen, onBook
             </View>
             <View testID={`booking-${booking.id}-facts`}>
               <FactRow>
-                {venue?.city ? <FactPill label={venue.city} /> : null}
+                {venue?.city ? <FactPill label={cityLabel(venue.city)} wrap /> : null}
                 <FactPill label={day} />
                 <FactPill label={time} />
                 <FactPill label={gameFormatLabel(booking.format)} />

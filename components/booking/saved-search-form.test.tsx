@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 
 import { SavedSearchForm, type SavedSearchFormProps } from '@/components/booking/saved-search-form';
+import { i18n } from '@/lib/i18n';
 import { draftFromSearch } from '@/lib/saved-searches';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -120,5 +121,27 @@ describe('SavedSearchForm', () => {
     scrollTo.mockClear();
     await fireEvent(screen.getByTestId('from-08:00'), 'layout', { nativeEvent: { layout: { x: 640, y: 0, width: 72, height: 44 } } });
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+// City names in Greek (Panos's retest, 14 December): the place chips through
+// cityLabel; the server is still sent its own names.
+describe('SavedSearchForm: the place chips in Greek', () => {
+  afterEach(() => i18n.changeLanguage('en'));
+
+  it('«Λευκωσία (Στρόβολος)» and the whole city in Greek; saves the stored names', async () => {
+    await i18n.changeLanguage('el');
+    const p = props();
+    await render(<SavedSearchForm {...p} />);
+    // An area the app has no words for keeps its stored name.
+    expect(screen.getByText('Λευκωσία (Engomi)')).toBeTruthy();
+    const strovolos = screen.getByRole('button', { name: 'Λευκωσία (Στρόβολος)' });
+    expect(screen.queryByText(/Nicosia/)).toBeNull();
+    await fireEvent.press(strovolos);
+    expect(p.onSave).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Λευκωσία (Στρόβολος)' }).props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(screen.getByRole('button', { name: 'Λευκωσία: όλες οι περιοχές' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Αποθήκευσε την αναζήτηση' }));
+    expect(p.onSave).toHaveBeenLastCalledWith(expect.objectContaining({ city: 'Nicosia', area: null }));
   });
 });

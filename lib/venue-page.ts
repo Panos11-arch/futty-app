@@ -3,6 +3,7 @@
 // server's venue_page function: the app only formats it. Amounts are
 // integer cents from price_rules and venue_menu_items, never computed here.
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
+import { cityLabel } from '@/lib/city-label';
 import { t } from '@/lib/i18n';
 import { formatDate, tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
@@ -307,7 +308,7 @@ export function pitchLine(pitch: VenuePageData['pitches'][number]): string {
 
 /** The card's one line: the area. The amenities are icons under the card (S5A). */
 export function venueCardLine(venue: Pick<VenuePageData['venue'], 'address' | 'city'>): string {
-  return [venue.address, venue.city].filter(Boolean).join(', ');
+  return [venue.address, venue.city && cityLabel(venue.city)].filter(Boolean).join(', ');
 }
 
 /** Call: the number as a tel: link, without spaces, brackets or dashes. */
@@ -325,7 +326,7 @@ export function websiteUrl(website: string | null): string | null {
 
 /** Share: the name, the area and the map link. */
 export function venueShareMessage(venue: Pick<VenuePageData['venue'], 'name' | 'address' | 'city' | 'google_maps_link'>): string {
-  const area = [venue.address, venue.city].filter(Boolean).join(', ');
+  const area = [venue.address, venue.city && cityLabel(venue.city)].filter(Boolean).join(', ');
   return [venue.name, area, googleMapsUrl(venue)].filter(Boolean).join('\n');
 }
 

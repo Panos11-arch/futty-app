@@ -170,7 +170,9 @@ describe('on a Greek phone', () => {
   it('cities, areas and formats; badges stay Latin', () => {
     expect(areaLabel('limassol')).toBe('Λεμεσός');
     expect(areaLabel('island-wide')).toBe('Όλη η Κύπρος');
-    expect(areaLabel('paralimni')).toBe('Paralimni');
+    // City names in Greek (14 December): a town from the venues data has words now.
+    expect(areaLabel('paralimni')).toBe('Παραλίμνι');
+    expect(areaLabel('ayia napa')).toBe('Ayia Napa');
     expect(LEAGUE_FORMATS.map(formatLabel)).toEqual(['5x5', '6x6', '7x7', '9x9', '11x11']);
     expect(competitionBadge('limassol', '5-a-side')).toBe('L5');
     expect(competitionBadge('island-wide', '11-a-side')).toBe('C11');
@@ -182,7 +184,8 @@ describe('on a Greek phone', () => {
     expect(competitionName('nicosia', '5-a-side')).toBe('Πρωτάθλημα 5x5 Λευκωσίας');
     expect(competitionName('limassol', '7-a-side')).toBe('Πρωτάθλημα 7x7 Λεμεσού');
     expect(competitionName('island-wide', '11-a-side')).toBe('Πρωτάθλημα Cyprus Open 11x11');
-    expect(competitionName('paralimni', '6-a-side')).toBe('Πρωτάθλημα 6x6 (Paralimni)');
+    expect(competitionName('paralimni', '6-a-side')).toBe('Πρωτάθλημα 6x6 (Παραλίμνι)');
+    expect(competitionName('ayia napa', '6-a-side')).toBe('Πρωτάθλημα 6x6 (Ayia Napa)');
   });
 
   it('the Leagues tab: groups, counts and stages', () => {

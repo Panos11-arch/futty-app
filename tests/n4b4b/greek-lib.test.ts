@@ -249,7 +249,7 @@ describe('the booking detail in Greek', () => {
     expect(calendarMessage('permission_denied')).toBe(
       'Επίτρεψε την πρόσβαση στο ημερολόγιο στις Ρυθμίσεις για να προσθέσεις αυτόν τον αγώνα.',
     );
-    expect(shareText(detail)).toMatch(/^Ποδόσφαιρο στο Alpha Arena, .+\. Makariou 1, Limassol$/);
+    expect(shareText(detail)).toMatch(/^Ποδόσφαιρο στο Alpha Arena, .+\. Makariou 1, Λεμεσός$/);
     expect(venueNotTakingPlayers()).toBe('Αυτό το γήπεδο δεν δέχεται νέα άτομα στο Futty αυτή τη στιγμή.');
     expect(describeVenuePlayerAnswerError('offer_closed')).toBe('Η έναρξη πέρασε, οπότε αυτή η πρόταση έκλεισε.');
     expect(describePlayerRequestError('half_pitch')).toBe('Δεν είναι διαθέσιμο σε μισό γήπεδο.');

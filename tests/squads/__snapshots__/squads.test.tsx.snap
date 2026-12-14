@@ -1404,7 +1404,6 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
               >
                 <Text
                   maxFontSizeMultiplier={2}
-                  numberOfLines={1}
                   style={
                     [
                       {
@@ -1442,7 +1441,6 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
               >
                 <Text
                   maxFontSizeMultiplier={2}
-                  numberOfLines={1}
                   style={
                     [
                       {
@@ -1480,7 +1478,6 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
               >
                 <Text
                   maxFontSizeMultiplier={2}
-                  numberOfLines={1}
                   style={
                     [
                       {
@@ -1518,7 +1515,6 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
               >
                 <Text
                   maxFontSizeMultiplier={2}
-                  numberOfLines={1}
                   style={
                     [
                       {
@@ -2256,7 +2252,6 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
               >
                 <Text
                   maxFontSizeMultiplier={2}
-                  numberOfLines={1}
                   style={
                     [
                       {
@@ -2294,7 +2289,6 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
               >
                 <Text
                   maxFontSizeMultiplier={2}
-                  numberOfLines={1}
                   style={
                     [
                       {
@@ -2332,7 +2326,6 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
               >
                 <Text
                   maxFontSizeMultiplier={2}
-                  numberOfLines={1}
                   style={
                     [
                       {

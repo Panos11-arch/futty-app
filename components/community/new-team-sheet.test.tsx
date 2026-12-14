@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { router } from 'expo-router';
 
 import { NewTeamSheet } from '@/components/community/new-team-sheet';
+import { i18n } from '@/lib/i18n';
 
 const mockCreate = jest.fn();
 const mockReload = jest.fn();
@@ -228,5 +229,26 @@ describe('New team sheet', () => {
     await fireEvent.changeText(screen.getByLabelText('Team name'), 'Latsia FC 2');
     expect(screen.queryByText('This team name already exists.')).toBeNull();
     expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+// City names in Greek (Panos's retest, 14 December): the town chips through
+// cityLabel; the team is still saved with the English name.
+describe('New team sheet: the town chips in Greek', () => {
+  afterEach(() => i18n.changeLanguage('en'));
+
+  it('«Λεμεσός» on the chip, "Limassol" saved', async () => {
+    await i18n.changeLanguage('el');
+    mockCreate.mockResolvedValue({ data: { id: 'tm9' }, error: null });
+    await open();
+    for (const city of ['Λευκωσία', 'Λεμεσός', 'Λάρνακα', 'Πάφος']) expect(screen.getByRole('button', { name: city })).toBeTruthy();
+    expect(screen.queryByText('Limassol')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Όνομα ομάδας'), 'Kato United');
+    await fireEvent.press(screen.getByRole('button', { name: 'Λεμεσός' }));
+    expect(screen.getByTestId('new-team-city-limassol')).toBeSelected();
+    await act(async () => {
+      await fireEvent.press(screen.getByRole('button', { name: 'Φτιάξε ομάδα' }));
+    });
+    expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ city: 'Limassol' }));
   });
 });

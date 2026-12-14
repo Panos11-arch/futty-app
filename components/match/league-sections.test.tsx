@@ -468,3 +468,26 @@ describe('Premium to play', () => {
     expect(screen.queryByTestId('register-team-go-premium')).toBeNull();
   });
 });
+
+// City names in Greek (Panos's retest, 14 December): the new town and area
+// words (leagues.cities) are no league city. Register new team still offers
+// only the four league cities; a suggested team's town pill reads in Greek.
+describe('Register new team sheet: cities in Greek', () => {
+  afterEach(() => i18n.changeLanguage('en'));
+
+  it('the City chips are still the four league cities; a suggestion’s town pill is Greek', async () => {
+    await i18n.changeLanguage('el');
+    mockMyTeams = { status: 'ready', teams: [mine(team('t1', 'Latsia FC', { city: 'Nicosia (Lakatamia)' }))] };
+    await show();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Δήλωσε νέα ομάδα' }));
+    const sheet = screen.getByTestId('sheet');
+    const chips = ['Λευκωσία', 'Λεμεσός', 'Λάρνακα', 'Πάφος'];
+    for (const city of chips) expect(within(sheet).getByRole('button', { name: city })).toBeTruthy();
+    for (const town of ['Παραλίμνι', 'Λακατάμια', 'Στρόβολος', 'Γεροσκήπου']) expect(within(sheet).queryByRole('button', { name: town })).toBeNull();
+    await fireEvent.changeText(within(sheet).getByLabelText('Όνομα ομάδας'), 'La');
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+    expect(within(screen.getByTestId('register-suggestion-t1')).getByText('Λευκωσία (Λακατάμια)')).toBeTruthy();
+  });
+});

@@ -19,6 +19,7 @@ import { walletPayOptions } from '@/lib/wallet-pay';
 import { getBookingPostQuotes, type BookingPostQuote } from '@/lib/booking-posts';
 import { createSharePayment } from '@/lib/booking-shares';
 import { describeFunctionError } from '@/lib/edge-functions';
+import { cityLabel } from '@/lib/city-label';
 import { useTranslation } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
 import { formatMatchWhen } from '@/lib/match/format';
@@ -265,7 +266,7 @@ export default function JoinSquadPostScreen() {
           <View testID="join-squad-post-facts">
             <FactRow>
               {post.level ? <FactPill label={skillLevelLabel(post.level)} /> : null}
-              <FactPill label={post.venue_city ?? t('bookSearch.unknownCity')} />
+              <FactPill label={post.venue_city ? cityLabel(post.venue_city) : t('bookSearch.unknownCity')} wrap />
               <FactPill label={formatMatchWhen(post.scheduled_at)} />
             </FactRow>
           </View>

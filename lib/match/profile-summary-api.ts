@@ -7,6 +7,7 @@ import type { FormBadgeResult } from '@/components/ui/form-badge';
 import { formatLevel } from '@/lib/match/levels';
 import { formatMatchRating } from '@/lib/match/rating';
 import { supabase } from '@/lib/supabase';
+import { cityLabel } from '@/lib/city-label';
 import { t } from '@/lib/i18n';
 import { formatDate, tCount } from '@/lib/i18n/format';
 
@@ -31,9 +32,10 @@ function savedValue(value: string): string {
   return Object.prototype.hasOwnProperty.call(SAVED_KEYS, value) ? t(SAVED_KEYS[value]) : value;
 }
 
-/** "Limassol" as «Λεμεσός» on a Greek phone; another town as it is. */
+/** "Limassol" as «Λεμεσός» on a Greek phone; another town or area through
+ *  the one city helper (lib/city-label.ts), as stored when it has no words. */
 export function cityName(city: string): string {
-  return savedValue(city);
+  return Object.prototype.hasOwnProperty.call(SAVED_KEYS, city) ? savedValue(city) : cityLabel(city);
 }
 
 export type ProfileSummary = {

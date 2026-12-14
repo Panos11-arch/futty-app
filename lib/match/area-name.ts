@@ -9,7 +9,8 @@
 // - league: only the server's own exact names are matched; a name someone
 //   typed stays as sent;
 // - venue: a venue's name is data.
-import { i18n, t } from '@/lib/i18n';
+import { cityLabel } from '@/lib/city-label';
+import { t } from '@/lib/i18n';
 import type { TeamOfTheWeek } from '@/lib/match/stats-api';
 
 const SEASON = /^Season (\d+)$/;
@@ -20,7 +21,8 @@ export function totwAreaText(row: Pick<TeamOfTheWeek, 'area' | 'area_key' | 'are
     case 'all':
       return t('games.totw.allCyprus');
     case 'city':
-      return i18n.exists(`leagues.cities.${row.area_key}`) ? t(`leagues.cities.${row.area_key}`) : row.area_name;
+      // The one city helper (city names in Greek, 14 December): as sent when it has no words.
+      return cityLabel(row.area_name);
     case 'league': {
       const season = SEASON.exec(row.area_name);
       if (season) return t('leagues.page.seasonNumber', { n: Number(season[1]) });

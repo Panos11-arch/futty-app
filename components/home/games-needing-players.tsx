@@ -16,7 +16,7 @@ import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { useLoad } from '@/lib/booking-search';
-import { cardHref, emptyFilters, fetchMatches, type MatchCard, priceText } from '@/lib/find-match';
+import { cardHref, cityLabel, emptyFilters, fetchMatches, type MatchCard, priceText } from '@/lib/find-match';
 import { formatMatchWhen } from '@/lib/match/format';
 import { tCount } from '@/lib/i18n/format';
 import { gameFormatLabel } from '@/lib/i18n/game-format';
@@ -62,7 +62,7 @@ function SpotDots({ playersIn, capacity }: { playersIn: number; capacity: number
 function GameCard({ card }: { card: MatchCard }) {
   const styles = useStyles();
   const when = formatMatchWhen(card.scheduled_at);
-  const facts = [gameFormatLabel(card.format), card.venue_city].filter((f): f is string => Boolean(f));
+  const facts = [gameFormatLabel(card.format), card.venue_city && cityLabel(card.venue_city)].filter((f): f is string => Boolean(f));
   const price = priceText(card.priceCents);
   const spots = spotsLeftText(card);
   return (
@@ -86,7 +86,7 @@ function GameCard({ card }: { card: MatchCard }) {
       </View>
       <FactRow>
         {facts.map((fact) => (
-          <FactPill key={fact} label={fact} />
+          <FactPill key={fact} label={fact} wrap />
         ))}
       </FactRow>
       <SpotDots playersIn={card.players_in ?? 0} capacity={card.capacity ?? 0} />
