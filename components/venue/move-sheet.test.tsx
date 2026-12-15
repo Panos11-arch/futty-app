@@ -384,6 +384,37 @@ describe('MoveSheet: what you save comes first (retest 14 December)', () => {
     expect(within(to()).getByText('19:00–20:00')).toBeTruthy();
   });
 
+  // Bug hunt 15 December (venue 4): after picking 16:00, «Νέα» and «Αυτή η
+  // ώρα είναι ήδη κλεισμένη» stayed on 16:30 until the server answered.
+  it('a new pick shows in Νέα at once, with Checking…, and the last pick’s refusal goes', async () => {
+    const replies: ((value: ReturnType<typeof answer>) => void)[] = [];
+    const check = jest.fn(() => new Promise<ReturnType<typeof answer>>((resolve) => replies.push(resolve)));
+    await draw(fromButton({ check }));
+    await fireEvent.press(screen.getByTestId('move-time-16:30'));
+    await act(async () => replies[0](answer(false, 'slot_taken', { ...TO, start_time: '16:30:00', end_time: '17:30:00' })));
+    await settle();
+    expect(screen.getByTestId('move-reason')).toHaveTextContent('That time is already booked');
+    // Pick 16:00: the server hasn't answered yet.
+    await fireEvent.press(screen.getByTestId('move-time-16:00'));
+    const to = screen.getByTestId('move-to');
+    expect(within(to).getByText('16:00')).toBeTruthy();
+    expect(within(to).queryByText('16:30–17:30')).toBeNull();
+    expect(screen.queryByTestId('move-reason')).toBeNull();
+    expect(within(screen.getByTestId('move-reason-slot')).getByText('Checking…')).toBeTruthy();
+    expect(saveDisabled()).toBe(true);
+    // Back to 16:30: its answer is known, and shows again without asking.
+    await fireEvent.press(screen.getByTestId('move-time-16:30'));
+    await settle();
+    expect(screen.getByTestId('move-reason')).toHaveTextContent('That time is already booked');
+    expect(check).toHaveBeenCalledTimes(2);
+  });
+
+  it('the answer’s slot holds one line, so no gap opens above Day', async () => {
+    const { typeSpec } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    await draw(fromButton());
+    expect(screen.getByTestId('move-reason-slot')).toHaveStyle({ minHeight: typeSpec.body.line });
+  });
+
   it('Νέα keeps at least Τώρα’s height, so nothing under it moves when the answer comes', async () => {
     await draw(fromButton());
     await act(async () => {

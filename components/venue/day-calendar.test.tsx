@@ -61,7 +61,9 @@ describe('DayCalendar', () => {
     const walk = screen.getByTestId('booking-b-walk');
     expect(walk.props.accessibilityLabel).toMatch(/^Walk-in, Andreas/);
     expect(walk).toHaveTextContent(/Andreas/);
-    // A block's format is the short «5x5» in English too (the sheet keeps «5-a-side»).
+    // A block's format is the short «5x5» in English too (the sheet keeps «5-a-side»),
+    // where the phone measures that it fits on one line.
+    await measure(walk, () => 1);
     expect(within(walk).getByTestId('block-line-detail')).toHaveTextContent('20:00–21:00 · 5x5');
     expect(walk).toHaveTextContent(/Paid cash · €45\.50/);
     const phone = screen.getByTestId('booking-b-phone');
@@ -255,13 +257,64 @@ describe('DayCalendar', () => {
     await draw(dayBoard({ bookings: [appBooking({ start_time: '11:30:00', end_time: '12:00:00' })] }));
     const block = screen.getAllByTestId('booking-b-app').at(-1)!;
     // At 200% the name and line 2 fit (76 inside: 40 + 36).
-    const detail = within(block).getByTestId('block-line-detail');
-    await act(async () => {
-      fireEvent(detail, 'textLayout', { nativeEvent: { lines: [{}, {}] } });
-    });
+    expect(within(block).getByTestId('block-line-detail')).toBeTruthy();
+    // The phone wraps every way of writing line 2 onto two lines.
+    await measure(block, () => 2);
     // Two lines of line 2 don't fit: it goes, the name stays.
     expect(within(block).queryByTestId('block-line-detail')).toBeNull();
     expect(block).toHaveTextContent('Nikos Georgiou');
+  });
+
+  /** The phone lays out the hidden copies of line 2 (beside the block, never
+   *  read out): `lines(text)` lines each. */
+  async function measure(_block: unknown, lines: (text: string) => number) {
+    for (const copy of screen.getAllByTestId(/^line-measure-\d/, { includeHiddenElements: true })) {
+      const text = String(copy.props.children);
+      await act(async () => {
+        fireEvent(copy, 'textLayout', { nativeEvent: { lines: Array.from({ length: lines(text) }, () => ({})) } });
+      });
+    }
+  }
+
+  // Bug hunt 15 December (venue 1): on Android «13:30–14:30 · 5x5» wrapped
+  // onto two lines at 100%, the status line was cut, and «2 γήπεδα» never
+  // showed. The phone measures each way of writing line 2 first (hidden
+  // copies); line 2 is the longest that takes one line.
+  it('line 2 is the longest way that fits on one line, as the phone measures it', async () => {
+    const two = appBooking({ start_time: '19:30:00', end_time: '21:30:00', pitch_ids: ['p1', 'p2'] });
+    await draw(dayBoard({ bookings: [two] }));
+    const block = screen.getAllByTestId('booking-b-app')[0];
+    // Everything fits on one line on this phone: «2 pitches» shows.
+    await measure(block, () => 1);
+    expect(within(block).getByTestId('block-line-detail')).toHaveTextContent('19:30–21:30 · 5x5 · 2 pitches');
+  });
+
+  it('when the format would wrap, the format goes before the time wraps, and the status line stays whole', async () => {
+    await draw(dayBoard({ bookings: [appBooking({ start_time: '13:30:00', end_time: '14:30:00' })] }));
+    const block = screen.getByTestId('booking-b-app');
+    await measure(block, (text) => (text.includes('·') ? 2 : 1));
+    const detail = within(block).getByTestId('block-line-detail');
+    expect(detail).toHaveTextContent('13:30–14:30');
+    expect(detail).not.toHaveTextContent(/5x5/);
+    expect(within(block).getByTestId('block-line-status')).toHaveTextContent('7 of 10 in · 1 unpaid · 2 cash to tick');
+  });
+
+  it('the hidden copies take no touch and are never read out; line 2 shows once measured', async () => {
+    await draw(dayBoard({ bookings: [appBooking({ start_time: '13:30:00', end_time: '14:30:00' })] }));
+    const block = screen.getByTestId('booking-b-app');
+    const copies = screen.getAllByTestId(/^line-measure-\d/, { includeHiddenElements: true });
+    expect(copies.map((c) => String(c.props.children))).toEqual(['13:30–14:30', '13:30–14:30 · 5x5']);
+    // Not part of the block: not in its text, never read out, never touched.
+    expect(within(block).queryAllByTestId(/^line-measure/, { includeHiddenElements: true })).toEqual([]);
+    const box = screen.getByTestId('line-measure', { includeHiddenElements: true });
+    expect(StyleSheet.flatten(box.props.style)).toMatchObject({ position: 'absolute', opacity: 0, top: StyleSheet.flatten(block.props.style).top });
+    expect(box.props.accessibilityElementsHidden).toBe(true);
+    expect(box.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(box.props.pointerEvents).toBe('none');
+    // Until the phone has measured, line 2 holds its place unseen, so it never jumps.
+    expect(StyleSheet.flatten(within(block).getByTestId('block-line-detail').props.style).opacity).toBe(0);
+    await measure(block, () => 1);
+    expect(StyleSheet.flatten(within(block).getByTestId('block-line-detail').props.style).opacity).toBeUndefined();
   });
 
   it('a half-hour block keeps the name only, never half a line', async () => {
@@ -306,29 +359,91 @@ describe('DayCalendar: drag to move', () => {
   }
 
   /** Long-press, then move the finger by dx, dy points; optionally lift it.
-   *  fireGestureHandler always ends the gesture, so a finger still down
-   *  calls the gesture's own callbacks, as the native side would. */
+   *  The finger's place in the block (x, y) and on the screen (absoluteX,
+   *  absoluteY), as the native side sends them. fireGestureHandler always
+   *  ends the gesture, so a finger still down calls the gesture's own
+   *  callbacks, as the native side would. */
   async function drag(id: string, dx: number, dy: number, lift = true) {
+    const at = (mx: number, my: number) => ({ x: 10 + mx, y: 10 + my, absoluteX: 100 + mx, absoluteY: 500 + my });
     if (lift) {
       await act(async () => {
         fireGestureHandler(getByGestureTestId(`drag-${id}`), [
-          { state: State.BEGAN, translationX: 0, translationY: 0 },
-          { state: State.ACTIVE, translationX: 0, translationY: 0 },
-          { state: State.ACTIVE, translationX: dx, translationY: dy },
-          { state: State.END, translationX: dx, translationY: dy },
+          { state: State.BEGAN, ...at(0, 0) },
+          { state: State.ACTIVE, ...at(0, 0) },
+          { state: State.ACTIVE, ...at(dx, dy) },
+          { state: State.END, ...at(dx, dy) },
         ]);
       });
     } else {
       const { handlers } = getByGestureTestId(`drag-${id}`) as unknown as {
-        handlers: { onStart: (e: object) => void; onUpdate: (e: object) => void };
+        handlers: { onBegin: (e: object) => void; onStart: (e: object) => void; onUpdate: (e: object) => void };
       };
       await act(async () => {
-        handlers.onStart({ translationX: 0, translationY: 0 });
-        handlers.onUpdate({ translationX: dx, translationY: dy });
+        handlers.onBegin(at(0, 0));
+        handlers.onStart(at(0, 0));
+        handlers.onUpdate(at(dx, dy));
       });
     }
     await act(async () => {});
   }
+
+  /** Bug hunt 15 December (venue 5): the finger moves during the 400 ms
+   *  hold (`during` points down, negative up) before the booking lifts, as
+   *  on the Android emulator; then `after` more. Android's translation
+   *  starts at the lift, so only the absolute place counts. */
+  async function dragWithHold(id: string, grabY: number, during: number, after: number, dx = 0) {
+    const { handlers } = getByGestureTestId(`drag-${id}`) as unknown as {
+      handlers: { onBegin: (e: object) => void; onStart: (e: object) => void; onUpdate: (e: object) => void };
+    };
+    await act(async () => {
+      handlers.onBegin({ x: 20, y: grabY, absoluteX: 100, absoluteY: 800 });
+      // At the lift the block hasn't moved, so the finger is `during` points from where it touched.
+      handlers.onStart({ x: 20, y: grabY + during, absoluteX: 100, absoluteY: 800 + during, translationX: 0, translationY: 0 });
+      handlers.onUpdate({ x: 20 + dx, y: grabY + during + after, absoluteX: 100 + dx, absoluteY: 800 + during + after, translationX: dx, translationY: after });
+    });
+    await act(async () => {});
+  }
+
+  it.each([1, 2])('at %sx: a walk-in grabbed by its top and dropped with its top at 13:00 lands at 13:00 (bug hunt 15 December)', async (scale) => {
+    mockFontScale = scale;
+    const row = 44 * scale;
+    const late = walkIn({ start_time: '16:00:00', end_time: '17:00:00', pitch_ids: ['p2'], contact_name: 'BH Walkin Cash' });
+    const checkMove = jest.fn(async () => FREE as never);
+    const onMoveDrop = jest.fn();
+    await render(
+      <DayCalendar
+        board={dayBoard({ day: '2026-11-16', bookings: [late] })}
+        clock={{ today: '2026-11-15', now: '12:00' }}
+        onOpenBooking={jest.fn()}
+        onAddAt={jest.fn()}
+        onFlagAt={jest.fn()}
+        onBlockAt={jest.fn()}
+        onMoveDrop={onMoveDrop}
+        checkMove={checkMove}
+      />,
+    );
+    // Six half hours up (16:00 → 13:00): 0.8 of a row during the hold, the rest after it.
+    const during = -Math.round(row * 0.8);
+    await dragWithHold('b-walk', 4, during, -6 * row - during);
+    expect(checkMove).toHaveBeenLastCalledWith(late, { day: '2026-11-16', start: '13:00', pitchIds: ['p2'] });
+    const ghost = screen.getByTestId('drag-ghost-p2');
+    expect(ghost).toHaveTextContent(/BH Walkin Cash/);
+    expect(ghost).toHaveTextContent(/13:00/);
+    // Drawn on the 13:00 row: the header's two rows, then twelve half hours from 07:00.
+    expect(StyleSheet.flatten(ghost.props.style).top).toBe(row * 2 + 12 * row + 2);
+  });
+
+  it.each([
+    ['walk-in', 'b-walk', 'warningLight'],
+    ['app booking', 'b-app', 'greenSoft'],
+  ] as const)('the ghost of a %s takes its own colour, and shows its name', async (_kind, id, fill) => {
+    await drawDrag();
+    await drag(id, 0, 88, false);
+    const pitch = id === 'b-walk' ? 'p2' : 'p1';
+    const ghost = screen.getByTestId(`drag-ghost-${pitch}`);
+    expect(StyleSheet.flatten(ghost.props.style).backgroundColor).toBe(paletteFor('light')[fill]);
+    expect(ghost).toHaveTextContent(id === 'b-walk' ? /Andreas/ : /Nikos Georgiou/);
+  });
 
   it('asks the server about the slot under the finger and shows it free', async () => {
     const { checkMove, onDragChange } = await drawDrag();
@@ -338,7 +453,7 @@ describe('DayCalendar: drag to move', () => {
     expect(checkMove).toHaveBeenLastCalledWith(appBooking(), { day: '2026-11-16', start: '19:00', pitchIds: ['p2'] });
     expect(screen.getByTestId('drag-status')).toHaveTextContent('Free to move here');
     expect(screen.getByTestId('drag-ghost-p2')).toBeTruthy();
-    expect(screen.getByTestId('drag-ghost-p2')).toHaveTextContent('19:00');
+    expect(screen.getByTestId('drag-ghost-p2')).toHaveTextContent(/19:00/);
   });
 
   it('a refused slot shows the server’s reason, on the refused colour', async () => {
@@ -465,14 +580,22 @@ describe('DayCalendar: large text (retest 14 December)', () => {
     expect(flatStyle(screen.getAllByTestId('pitch-column-p1').at(-1)!).width).toBe(148);
   });
 
-  /** Long-press at x points into the booking, then move the finger; the finger stays down. */
+  /** Long-press at x points into the booking, then move the finger; the
+   *  finger stays down. Its screen place starts at (0, 0). */
   async function hold(id: string, x: number, dx: number, dy = 0) {
     const { handlers } = getByGestureTestId(`drag-${id}`) as unknown as {
-      handlers: { onStart: (e: object) => void; onUpdate: (e: object) => void; onEnd: (e: object) => void; onFinalize: (e: object) => void };
+      handlers: {
+        onBegin: (e: object) => void;
+        onStart: (e: object) => void;
+        onUpdate: (e: object) => void;
+        onEnd: (e: object) => void;
+        onFinalize: (e: object) => void;
+      };
     };
     await act(async () => {
-      handlers.onStart({ x, translationX: 0, translationY: 0 });
-      handlers.onUpdate({ x: x + dx, translationX: dx, translationY: dy });
+      handlers.onBegin({ x, y: 10, absoluteX: 0, absoluteY: 0 });
+      handlers.onStart({ x, y: 10, absoluteX: 0, absoluteY: 0 });
+      handlers.onUpdate({ x: x + dx, y: 10 + dy, absoluteX: dx, absoluteY: dy });
     });
     return handlers;
   }
@@ -521,12 +644,12 @@ describe('DayCalendar: large text (retest 14 December)', () => {
       // The finger goes back to the left edge.
       await act(async () => {
         // Back to the left edge, one half hour down (88 points at 200%).
-        handlers.onUpdate({ translationX: -90, translationY: 88 });
+        handlers.onUpdate({ absoluteX: -90, absoluteY: 88 });
       });
       await act(async () => {
         jest.advanceTimersByTime(1000);
       });
-      expect(screen.getByTestId('drag-ghost-p1')).toHaveTextContent('18:30');
+      expect(screen.getByTestId('drag-ghost-p1')).toHaveTextContent(/18:30/);
     } finally {
       jest.useRealTimers();
     }
@@ -575,7 +698,9 @@ describe('DayCalendar: large text (retest 14 December)', () => {
     for (const text of [within(block).getByText('Andreas'), within(block).getByText(/45,50/)]) {
       expect(text.props.numberOfLines).toBe(1);
     }
-    const detail = within(block).getByText('20:00–21:00 · 5x5');
+    // Line 2 starts with the whole time (the format joins it where the phone measures room).
+    const detail = within(block).getByTestId('block-line-detail');
+    expect(detail).toHaveTextContent(/^20:00–21:00/);
     expect(neverCut(detail)).toBe(true);
     expect(within(screen.getByTestId('calendar-times')).getByText('20:00')).toBeTruthy();
     await act(async () => {

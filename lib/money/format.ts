@@ -65,6 +65,16 @@ export function formatEurosPlain(cents: number): string {
   return `${sign}${euros}.${rest}`;
 }
 
+/** 6000 -> '60.00' in English, '60,00' in Greek: an amount to type over (a
+ *  walk-in's price), with the language's decimal mark and no € or thousands
+ *  mark, so parseEurosInput reads it back as the same cents (bug hunt 15
+ *  December). Integer cents only. */
+export function formatEurosInput(cents: number): string {
+  if (!Number.isInteger(cents)) throw new Error('formatEurosInput takes integer cents');
+  const { sign, euros, cents: rest } = euroParts(cents);
+  return `${sign}${euros}${currentLanguage() === 'el' ? ',' : '.'}${rest}`;
+}
+
 // Up to 5 euro digits, then optionally a point or comma and 1-2 cent digits.
 const EURO_INPUT = /^€?\s*(\d{1,5})(?:[.,](\d{1,2}))?$/;
 

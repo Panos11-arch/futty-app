@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Linking, Modal } from 'react-native';
+import { AccessibilityInfo, Linking, Modal } from 'react-native';
 
 import { BookingSheet, type BookingSheetActions } from '@/components/venue/booking-sheet';
 import { loadWithFile } from '@/components/ui/test-utils';
@@ -251,6 +251,53 @@ describe('BookingSheet: walk-in or phone booking', () => {
     expect(a.cancelCounter).not.toHaveBeenCalled();
     expect(screen.queryByText('Cancel it')).toBeNull();
     expect(screen.getByText('Cancel phone booking')).toBeTruthy();
+  });
+
+  // Bug hunt 15 December (venue 11): after «Ακύρωσέ την» the sheet stayed
+  // open still saying «Πληρώθηκε με μετρητά». The roster comes back
+  // cancelled: the sheet says so, and screen readers hear it.
+  it('once cancelled it says so: «Cancelled», not paid, and no Move or Cancel', async () => {
+    await open(counterRoster({ status: 'cancelled', paid_method: 'cash', paid_at: 'x', cancelled_at: '2026-11-15T10:00:00Z' }), actions(), walkIn());
+    expect(screen.getByTestId('counter-cancelled')).toHaveTextContent(/^Booking cancelled\./);
+    expect(screen.getByTestId('counter-state')).toHaveTextContent('Cancelled');
+    expect(screen.queryByText('Paid cash')).toBeNull();
+    // What it means for the till, in the words the confirm used.
+    expect(screen.getByText('€45.50 off your revenue. Hand it back at the counter.')).toBeTruthy();
+    expect(screen.queryByText('Cancel walk-in')).toBeNull();
+    expect(screen.queryByText('Mark cash paid')).toBeNull();
+  });
+
+  it('a cancelled unpaid one says the pitch is free again', async () => {
+    await open(counterRoster({ source: 'phone', status: 'cancelled', cancelled_at: '2026-11-15T10:00:00Z' }), actions(), walkIn());
+    expect(screen.getByTestId('counter-cancelled')).toHaveTextContent(/^Booking cancelled\./);
+    expect(screen.getByText('The pitch is released for new bookings.')).toBeTruthy();
+    expect(screen.queryByText('Not paid')).toBeNull();
+  });
+
+  it('the cancel is announced to screen readers', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    try {
+      const a = await open(counterRoster({ paid_method: 'cash', paid_at: 'x' }), actions(), walkIn());
+      await act(() => fireEvent.press(screen.getByText('Cancel walk-in')));
+      await act(() => fireEvent.press(screen.getByText('Cancel it')));
+      expect(a.cancelCounter).toHaveBeenCalledWith('b-walk');
+      expect(announce).toHaveBeenCalledWith('Booking cancelled.');
+    } finally {
+      announce.mockRestore();
+    }
+  });
+
+  it('in Greek: «Ακυρώθηκε»', async () => {
+    const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+    await i18n.changeLanguage('el');
+    try {
+      await open(counterRoster({ status: 'cancelled', paid_method: 'cash', paid_at: 'x', cancelled_at: '2026-11-15T10:00:00Z' }), actions(), walkIn());
+      expect(screen.getByTestId('counter-cancelled')).toHaveTextContent(/^Η κράτηση ακυρώθηκε\./);
+      expect(screen.getByTestId('counter-state')).toHaveTextContent('Ακυρώθηκε');
+      expect(screen.queryByText('Πληρώθηκε με μετρητά')).toBeNull();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('cancels it on the second tap, saying the money comes off revenue', async () => {
@@ -1032,7 +1079,9 @@ describe('BookingSheet: retest 14 December layout', () => {
     expect(within(facts).getByTestId('booking-sheet-pitch')).toHaveTextContent('Pitch 2');
     expect(within(facts).queryByTestId('booking-sheet-players')).toBeNull();
     const contact = screen.getByTestId('counter-contact');
-    expect(contact).toHaveTextContent(/Andreas.*Made the booking · \+35799123456/);
+    // Bug hunt 15 December: written as the phone's dialer writes it (its spaces
+    // never break: lib/venue-phones.test.ts).
+    expect(contact).toHaveTextContent(/Andreas.*Made the booking · \+357 99 123456/);
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     await fireEvent.press(screen.getByTestId('counter-call'));
     expect(open).toHaveBeenCalledWith('tel:+35799123456');

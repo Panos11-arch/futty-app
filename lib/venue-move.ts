@@ -17,7 +17,7 @@
 //   working one out), and reads the format changes still waiting for the
 //   booker to pay (booking_format_moves, readable by the venue's staff):
 //   «Αναμονή πληρωμής» on the booking, its target slot held.
-import type { FormatChange, MoveCheck, MoveReason } from '@/lib/booking-move';
+import type { FormatChange, MoveCheck, MoveReason, MoveResult } from '@/lib/booking-move';
 import { t } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
 import { momentLabel } from '@/lib/cancel-moments';
@@ -197,6 +197,42 @@ export function dropTarget(board: DayBoard, booking: BoardBooking, column: numbe
     pitchIds.length === booking.pitch_ids.length &&
     pitchIds.every((id) => booking.pitch_ids.includes(id));
   return same ? null : { day: board.day, start, pitchIds };
+}
+
+/** The half hour a dragged booking's top lands on (bug hunt 15 December,
+ *  venue 5): its own row plus `moved` points (the whole distance the finger
+ *  went since it touched, the 400 ms hold included), to the nearest row,
+ *  kept on the grid. The block keeps where it was grabbed, so this is where
+ *  its top is under the finger. */
+export function dropRow(originRow: number, rowHeight: number, moved: number, lastRow: number): number {
+  return Math.min(Math.max(originRow + Math.round(moved / rowHeight), 0), lastRow);
+}
+
+/** The day board with a saved move shown at once (bug hunt 15 December,
+ *  venue 6), from booking_move's answer only: its new time, pitches and
+ *  (after a format change) format; to another day, it leaves this one.
+ *  Null when the answer shows nothing to change yet (a bigger format waits
+ *  for the booker; no end time; a booking not on this board): the day is
+ *  read again either way. */
+export function applyMove(board: DayBoard, result: MoveResult): DayBoard | null {
+  if (result.status === 'awaiting_payment' || !result.to.end_time) return null;
+  if (!board.bookings.some((b) => b.id === result.booking_id)) return null;
+  const { to } = result;
+  if (to.day !== board.day) return { ...board, bookings: board.bookings.filter((b) => b.id !== result.booking_id) };
+  return {
+    ...board,
+    bookings: board.bookings.map((b) =>
+      b.id === result.booking_id
+        ? {
+            ...b,
+            start_time: to.start_time,
+            end_time: to.end_time as string,
+            pitch_ids: to.pitch_ids,
+            format: result.format_change?.to_format ?? b.format,
+          }
+        : b,
+    ),
+  };
 }
 
 export type MoveCombination = { pitch_ids: string[]; format: string };

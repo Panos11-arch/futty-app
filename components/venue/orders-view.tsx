@@ -7,7 +7,7 @@
 // order's total, from the server) and that the venue pays Stripe's fee from
 // its next payout. Today is the Cyprus day. Every amount is the server's.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Banner, Button, Card, EmptyState, SectionHeader, SkeletonBlock, StatusPill, Text } from '@/components/ui';
 import { ConfirmStep } from '@/components/venue/setup-parts';
@@ -71,27 +71,33 @@ export function OrdersView({ venueId, now }: { venueId: string; now?: Date }) {
     };
   }, [load]);
 
+  // Bug hunt 15 December (venue 7): the page's side margin, as every venue
+  // screen keeps it, and a list that scrolls.
   if (state.status === 'loading') {
     return (
-      <View style={styles.stack} testID="orders-loading">
-        <SkeletonBlock width="100%" height={120} />
-        <SkeletonBlock width="100%" height={120} />
-      </View>
+      <ScrollView testID="orders-scroll" contentContainerStyle={styles.content}>
+        <View style={styles.stack} testID="orders-loading">
+          <SkeletonBlock width="100%" height={120} />
+          <SkeletonBlock width="100%" height={120} />
+        </View>
+      </ScrollView>
     );
   }
   if (state.status === 'error') {
     return (
-      <Banner
-        tone="danger"
-        message={t('venueOrders.staff.loadFailed')}
-        action={{ label: t('ui.tryAgain'), onPress: () => void load() }}
-      />
+      <ScrollView testID="orders-scroll" contentContainerStyle={styles.content}>
+        <Banner
+          tone="danger"
+          message={t('venueOrders.staff.loadFailed')}
+          action={{ label: t('ui.tryAgain'), onPress: () => void load() }}
+        />
+      </ScrollView>
     );
   }
 
   const { data, games } = state;
   return (
-    <View style={styles.stack}>
+    <ScrollView testID="orders-scroll" contentContainerStyle={styles.content}>
       <SectionHeader
         title={t('venueOrders.staff.today')}
         count={data.new_count > 0 ? tCount('venueOrders.staff.newCount', data.new_count) : undefined}
@@ -101,7 +107,7 @@ export function OrdersView({ venueId, now }: { venueId: string; now?: Date }) {
       {data.orders.map((order) => (
         <OrderCard key={order.id} order={order} game={games[order.booking_id] ?? null} onChanged={() => void load()} />
       ))}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -225,6 +231,7 @@ function OrderCard({
 }
 
 const styles = StyleSheet.create({
+  content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl * 2 },
   stack: { gap: space.md },
   card: { gap: space.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

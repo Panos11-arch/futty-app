@@ -34,7 +34,10 @@
 // section 3 (13 December): a booking dragged on the calendar, or Move on its
 // sheet, opens the Move sheet (booking_move_check, booking_move); after a
 // move the day is read again. The page holds its scroll while a booking is
-// dragged.
+// dragged. Bug hunt 15 December (venue 6): the day took 10 s to come back on
+// staging, and the block stayed in its old place meanwhile; now the save's
+// own answer (booking_move: the new day, time and pitches) shows it at its
+// new place at once, then the day is read again and the server's wins.
 //
 // Section 4: the Move sheet can change the format. A move to a bigger format
 // waits for the booker to pay (awaiting_payment): the day's open format
@@ -89,6 +92,7 @@ import { tCount } from '@/lib/i18n/format';
 import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/lib/use-profile';
 import {
+  applyMove,
   createMoveChecker,
   fetchBookerPhone,
   fetchCounterPhone,
@@ -220,7 +224,14 @@ function useDayBoard(venueId: string | null, day: string) {
     reload();
   }, [reload]);
 
-  return { state, reload };
+  /** Shows a board the server just answered with, until the next read; a
+   *  read already on its way is dropped, as older than this. */
+  const show = useCallback((board: DayBoard) => {
+    requestId.current += 1;
+    setState({ status: 'ready', board });
+  }, []);
+
+  return { state, reload, show };
 }
 
 /** Today's date and the time now in Cyprus, refreshed every minute so past
@@ -282,7 +293,7 @@ export default function VenueDashboardScreen() {
   const [venueId, setVenueId] = useState<string | null>(null);
   const [day, setDay] = useState(today);
   const datePill = dayDatePill(day, today);
-  const { state: board, reload: reloadBoard } = useDayBoard(venueId, day);
+  const { state: board, reload: reloadBoard, show: showBoard } = useDayBoard(venueId, day);
   const waits = useFormatWaits(board, clock.tick, reloadBoard);
 
   const [opened, setOpened] = useState<BoardBooking | null>(null);
@@ -841,6 +852,8 @@ export default function VenueDashboardScreen() {
           onMoved={(result) => {
             setMoving(null);
             setMovedKey((k) => k + 1);
+            const moved = applyMove(ready, result);
+            if (moved) showBoard(moved);
             reloadBoard();
             AccessibilityInfo.announceForAccessibility(
               t(result.status === 'awaiting_payment' ? 'venueToday.move.awaitingSaved' : 'venueToday.move.moved'),

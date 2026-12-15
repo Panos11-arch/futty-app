@@ -78,7 +78,10 @@ export function VenueCircle({ name, testID }: { name: string; testID?: string })
   );
 }
 
-/** A circle action (62pt) with its label under it; the label wraps, never cut. */
+/** A circle action (62pt) with its label under it; the label wraps between
+ *  words, never cut. Bug hunt 15 December (player 18): a one-word label
+ *  («Οδηγίες», «Ιστότοπος») broke mid-word at 200%; it stays on one line and
+ *  shrinks to fit its column instead (allowed by that step). */
 export function CircleAction({
   icon,
   label,
@@ -93,10 +96,19 @@ export function CircleAction({
   testID?: string;
 }) {
   const styles = useStyles();
+  const oneWord = !/\s/.test(label.trim());
   return (
     <View style={styles.action}>
       <IconButton icon={icon} accessibilityLabel={label} onPress={onPress} variant={variant} circle="quick" testID={testID} />
-      <Text variant="caption" style={styles.center} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Text
+        testID={testID ? `${testID}-label` : undefined}
+        variant="caption"
+        style={styles.center}
+        numberOfLines={oneWord ? 1 : undefined}
+        adjustsFontSizeToFit={oneWord}
+        minimumFontScale={oneWord ? 0.5 : undefined}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants">
         {label}
       </Text>
     </View>

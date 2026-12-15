@@ -186,6 +186,16 @@ describe('View map', () => {
     await waitFor(() => expect(view().view).toBe('list'));
   });
 
+  // Bug hunt 15 December (player 17): at 200% «Αναζήτηση» and «Δες χάρτη»
+  // sat with almost no gap and read as one phrase.
+  it('the header’s buttons keep a gap from the title', async () => {
+    const { StyleSheet } = jest.requireActual<typeof import('react-native')>('react-native');
+    await render(<BookScreen />);
+    await ready();
+    await headerRight();
+    expect(StyleSheet.flatten(screen.getByTestId('book-header-actions').props.style).marginStart).toBe(12);
+  });
+
   it('the view can switch back from inside (the empty map\'s button)', async () => {
     await render(<BookScreen />);
     await ready();

@@ -479,6 +479,7 @@ const NOT_ON_SCREEN = new Set([
   'spokenEuros takes integer cents',
   'formatEuros takes integer cents',
   'formatEurosPlain takes integer cents',
+  'formatEurosInput takes integer cents',
   // Moving bookings (13 December): the day calendar's drag gesture testID, not a word.
   'drag- x',
 ]);

@@ -4,7 +4,7 @@
 // returns, WhatsApp for an adult with an international number only.
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
-import { callUrl, fetchBookingPhones, useBookingPhones, whatsAppUrl, type BookingPhone } from '@/lib/venue-phones';
+import { callUrl, displayPhone, fetchBookingPhones, useBookingPhones, whatsAppUrl, type BookingPhone } from '@/lib/venue-phones';
 
 const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...args: unknown[]) => mockRpc(...args) } }));
@@ -41,6 +41,27 @@ describe('fetchBookingPhones', () => {
   it('drops a row without a number', async () => {
     mockRpc.mockResolvedValue({ data: [nikos, { ...nikos, profile_id: 'u2', phone: '  ' }, { ...nikos, profile_id: 'u3', phone: null }], error: null });
     expect(await fetchBookingPhones('v1', 'b1')).toEqual({ data: [nikos] });
+  });
+});
+
+// Bug hunt 15 December: the booker card showed «+35799000001»; the dialer
+// and the venue's settings write «+357 99 000001». Spaces that never break.
+describe('displayPhone', () => {
+  const NB = '\u00A0';
+  it.each([
+    ['+35799000001', `+357${NB}99${NB}000001`],
+    ['+357 99000001', `+357${NB}99${NB}000001`],
+    ['+357 99 555 000', `+357${NB}99${NB}555000`],
+    ['+306912345678', `+30${NB}6912345678`],
+    ['+447700900123', `+44${NB}7700900123`],
+  ])('%s is written %s', (stored, shown) => {
+    expect(displayPhone(stored)).toBe(shown);
+  });
+
+  it('a number with no country code, or one we don’t know, stays as typed', () => {
+    expect(displayPhone('99000001')).toBe('99000001');
+    expect(displayPhone('+99912345')).toBe('+99912345');
+    expect(displayPhone('  ')).toBe('');
   });
 });
 

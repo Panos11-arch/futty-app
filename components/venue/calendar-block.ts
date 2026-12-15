@@ -11,6 +11,10 @@
 // lines. When the block is too short the last lines go first, so a line is
 // never cut in half. Every count and amount is the server's
 // (bookingSummary), only formatted.
+// Bug hunt 15 December (venue 1): Android's Inter is wider than the guess,
+// so «13:30–14:30 · 5x5» wrapped at «·». The guess now keeps a 5% margin,
+// and line 2 carries every way it can be written (options) for the calendar
+// to measure on the phone and keep the longest that takes one line.
 import type { IconSymbolName, StatusTone, TextTone } from '@/components/ui';
 import type { ColorName } from '@/constants/futty-theme';
 import { space, typeSpec } from '@/constants/futty-theme';
@@ -52,6 +56,9 @@ export type BlockLine = {
   lines?: number;
   /** Never cut: wraps instead of an ellipsis (line 2's time). */
   wrap?: boolean;
+  /** Line 2: every way it can be written, shortest first (the time, then
+   *  with the format, then the pitches), for the phone to measure. */
+  options?: string[];
 };
 
 /** A format on a block: «5x5», «7x7» in every language (English «5-a-side»
@@ -80,6 +87,9 @@ const DIGIT = /\p{Nd}/u;
 const NARROW = /[\s:;.,·'’()\-|/]/;
 const UPPER = /\p{Lu}/u;
 
+/** What the guess is widened by, for fonts wider than it (Android's Inter). */
+const MARGIN = 1.05;
+
 /** A text's width on one line at `fontSize`, estimated on the generous side
  *  (tabular figures are the widest glyphs on the line). */
 export function estimateWidth(text: string, fontSize: number): number {
@@ -98,10 +108,16 @@ export function blockTextWidth(column: number): number {
  *  when even the time alone doesn't fit. */
 export function fitDetail(parts: string[], width: number, scale: number, wrapIn: (line: string) => string = (l) => l) {
   const size = typeSpec.caption.size * scale;
+  const wide = (text: string) => estimateWidth(text, size) * MARGIN;
   let kept = 1;
-  while (kept < parts.length && estimateWidth(wrapIn(parts.slice(0, kept + 1).join(' · ')), size) <= width) kept += 1;
+  while (kept < parts.length && wide(wrapIn(parts.slice(0, kept + 1).join(' · '))) <= width) kept += 1;
   const text = wrapIn(parts.slice(0, kept).join(' · '));
-  return { text, lines: Math.max(1, Math.ceil(estimateWidth(text, size) / Math.max(1, width))) };
+  return { text, lines: Math.max(1, Math.ceil(wide(text) / Math.max(1, width))) };
+}
+
+/** Line 2 every way it can be written, shortest first. */
+export function detailOptions(parts: string[], wrapIn: (line: string) => string = (l) => l): string[] {
+  return parts.map((_, i) => wrapIn(parts.slice(0, i + 1).join(' · ')));
 }
 
 /** Every line the block would show with room for all of them, in the order
@@ -112,9 +128,9 @@ export function blockLines(
   room: { width: number; scale: number } = { width: Number.POSITIVE_INFINITY, scale: 1 },
 ): BlockLine[] {
   const kind = blockKind(booking);
-  const detail = fitDetail(detailParts(booking), room.width, room.scale, (line) =>
-    extras.earlier ? t('venueToday.calendar.earlierStart', { line }) : line,
-  );
+  const wrapIn = (line: string) => (extras.earlier ? t('venueToday.calendar.earlierStart', { line }) : line);
+  const parts = detailParts(booking);
+  const detail = fitDetail(parts, room.width, room.scale, wrapIn);
   const lines: BlockLine[] = [
     {
       key: 'name',
@@ -129,6 +145,7 @@ export function blockLines(
       tone: KIND_LOOK[kind].tone,
       lines: detail.lines,
       wrap: true,
+      options: detailOptions(parts, wrapIn),
     },
   ];
   const summary = bookingSummary(booking);

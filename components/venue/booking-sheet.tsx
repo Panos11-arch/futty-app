@@ -27,7 +27,7 @@
 //   booker's whole amount, as the server adds it up (its people line).
 // Every amount is the server's, only formatted. Every action sends ids.
 import { Children, useRef, useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import {
@@ -57,7 +57,7 @@ import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { formatEuros } from '@/lib/money/format';
 import { useTextScale } from '@/lib/use-text-scale';
 import type { FormatWait } from '@/lib/venue-move';
-import { callUrl, useBookingPhones, whatsAppUrl, type BookingPhone } from '@/lib/venue-phones';
+import { callUrl, displayPhone, useBookingPhones, whatsAppUrl, type BookingPhone } from '@/lib/venue-phones';
 import {
   attendanceLabel,
   hhmm,
@@ -977,13 +977,16 @@ function CounterBooking({
   /** Marking it paid writes the ledger, so it takes a second tap. */
   const [paying, setPaying] = useState<'cash' | 'card' | null>(null);
   const paid = roster.paid_method !== null;
+  // Bug hunt 15 December (venue 11): cancelled, the sheet says so instead of «Paid cash».
+  const cancelled = roster.status === 'cancelled';
   const charged = formatEuros(roster.charged_cents);
   const price =
     roster.venue_price_cents !== null && roster.venue_price_cents !== roster.charged_cents
       ? t('venueToday.sheet.chargedAndPrice', { charged, price: formatEuros(roster.venue_price_cents) })
       : null;
-  const state: { label: string; tone: StatusTone } =
-    roster.charged_cents === 0
+  const state: { label: string; tone: StatusTone } = cancelled
+    ? { label: t('venueToday.sheet.cancelledState'), tone: 'neutral' }
+    : roster.charged_cents === 0
       ? { label: t('venueToday.summary.free'), tone: 'neutral' }
       : { label: paidMethodLabel(roster.paid_method), tone: paid ? 'positive' : 'warning' };
 
@@ -994,6 +997,11 @@ function CounterBooking({
     setBusy(null);
     if (refusal) setError(refusal);
     return refusal;
+  }
+
+  async function cancel() {
+    const refusal = await run('cancel', () => actions.cancelCounter(roster.booking_id));
+    if (!refusal) AccessibilityInfo.announceForAccessibility(t('venueToday.sheet.counterCancelled'));
   }
 
   async function markPaid(method: 'cash' | 'card') {
@@ -1008,7 +1016,7 @@ function CounterBooking({
         lineTestID="counter-contact-line"
         name={roster.contact.name}
         initialOf={roster.contact.name}
-        caption={[t('venueToday.sheet.madeBooking'), roster.contact.phone].filter(Boolean).join(' · ')}
+        caption={[t('venueToday.sheet.madeBooking'), roster.contact.phone ? displayPhone(roster.contact.phone) : null].filter(Boolean).join(' · ')}
         large={large}
         buttons={
           call ? (
@@ -1027,6 +1035,16 @@ function CounterBooking({
             : null
         }
       />
+      {cancelled ? (
+        <View testID="counter-cancelled" style={styles.quote}>
+          <Banner tone="info" message={t('venueToday.sheet.counterCancelled')} />
+          <Text tabular>
+            {paid && roster.charged_cents > 0
+              ? t('venueToday.sheet.offRevenue', { amount: charged })
+              : t('venueToday.sheet.pitchReleased')}
+          </Text>
+        </View>
+      ) : null}
       <Card testID="counter-payment" style={styles.card}>
         <Fact label={t('venueToday.sheet.payment')}>
           <StatusPill testID="counter-state" label={state.label} tone={state.tone} />
@@ -1068,7 +1086,7 @@ function CounterBooking({
             label={t('venueToday.sheet.cancelIt')}
             variant="destructive"
             loading={busy === 'cancel'}
-            onPress={() => run('cancel', () => actions.cancelCounter(roster.booking_id))}
+            onPress={() => void cancel()}
           />
           <Button label={t('venueToday.sheet.keepIt')} variant="plain" onPress={() => setConfirming(false)} />
         </View>

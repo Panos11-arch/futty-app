@@ -32,8 +32,18 @@
 // its kind's soft colour (app greenSoft, walk-in warningLight, phone
 // infoLight; a legend row of three chips over the grid) and shows whole
 // lines only (components/venue/calendar-block.ts). Line 2's time is never
-// cut: it wraps, and if the phone wraps it onto more lines than planned the
-// block plans again with that many, so no line below is cut in half.
+// cut. Bug hunt 15 December (venue 1): the phone measures every way of
+// writing line 2 first (hidden copies, the block's text width); line 2 is
+// the longest that takes one line, else the time with as many lines as it
+// takes, and the block plans its lines with that, so no line below is cut
+// in half. Line 2 holds its place unseen until measured, so it never jumps.
+// Bug hunt 15 December (venue 5): on Android the pan's translation starts
+// only when the booking lifts, after the hold, so what the finger moved
+// during the hold was lost and a drop landed a half hour late at 100%. The
+// drag now reads where the finger is (its place in the block when it
+// touched and when it lifted, then on the screen): the block keeps where it
+// was grabbed, and lands where its top is. The ghost takes the booking's
+// own colour (a refused slot the danger colour) and shows its name.
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import {
   Pressable,
@@ -64,7 +74,7 @@ import {
 import { hairline, radius, space, typeSpec } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
-import { dropTarget, heldOn, waitFor, type CheckAnswer, type FormatWait, type MoveTarget } from '@/lib/venue-move';
+import { dropRow, dropTarget, heldOn, waitFor, type CheckAnswer, type FormatWait, type MoveTarget } from '@/lib/venue-move';
 import {
   bookingSummary,
   bookingTitle,
@@ -79,6 +89,7 @@ import {
   type BoardPitch,
   type CalendarCell,
   type DayBoard,
+  type PlacedBooking,
 } from '@/lib/venue-today';
 
 /** A half hour at the default text size: a 44-point touch target. */
@@ -135,12 +146,20 @@ export type DayCalendarProps = {
 /** How long a booking is held before it lifts. */
 const LONG_PRESS_MS = 400;
 
+/** Where the finger is: in the booking (x, y) and on the screen. */
+export type FingerAt = { x: number; y: number; absoluteX: number; absoluteY: number };
+
 type DragState = {
   booking: BoardBooking;
   originColumn: number;
   originRow: number;
-  /** Where the finger went down, from the left of what shows. */
+  /** Where the finger was when the booking lifted, from the left of what shows. */
   fingerX: number;
+  /** The finger's place on the screen when the booking lifted. */
+  liftX: number;
+  liftY: number;
+  /** How far down the finger moved during the hold, before the lift. */
+  heldY: number;
   /** Rows the booking covers on the grid. */
   span: number;
   column: number;
@@ -152,9 +171,11 @@ type DragState = {
 };
 
 type Drag = {
-  /** x: where the finger went down, from the booking's left edge. */
-  start: (booking: BoardBooking, column: number, row: number, span: number, x: number) => void;
-  move: (dx: number, dy: number) => void;
+  /** at: the finger when the booking lifts; touched: where it went down in
+   *  the booking (null when not known: then it didn't move during the hold). */
+  start: (booking: BoardBooking, column: number, row: number, span: number, at: FingerAt, touched: { y: number } | null) => void;
+  /** The finger's place on the screen. */
+  move: (absoluteX: number, absoluteY: number) => void;
   end: (dropped: boolean) => void;
 };
 
@@ -187,9 +208,9 @@ export function DayCalendar({ board, clock, onMoveDrop, checkMove, onDragChange,
   };
   const scroller = useRef<ScrollView>(null);
   const scrollX = useRef(0);
-  // The finger's last move; the edge timer while it is held at an edge; the
-  // latest drag handlers, for that timer.
-  const last = useRef({ dx: 0, dy: 0 });
+  // The finger's last place on the screen; the edge timer while it is held
+  // at an edge; the latest drag handlers, for that timer.
+  const last = useRef({ x: 0, y: 0 });
   const edgeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef<Drag | null>(null);
   const stopEdge = () => {
@@ -201,21 +222,36 @@ export function DayCalendar({ board, clock, onMoveDrop, checkMove, onDragChange,
   const dragging: Drag | null =
     onMoveDrop && checkMove
       ? {
-          start(booking, column, row, span, x) {
-            last.current = { dx: 0, dy: 0 };
-            const fingerX = column * sizes.column + space.xs + x - scrollX.current;
-            put({ booking, originColumn: column, originRow: row, fingerX, span, column, row, target: null, answer: null });
+          start(booking, column, row, span, at, touched) {
+            last.current = { x: at.absoluteX, y: at.absoluteY };
+            const fingerX = column * sizes.column + space.xs + at.x - scrollX.current;
+            const heldY = touched ? at.y - touched.y : 0;
+            put({
+              booking,
+              originColumn: column,
+              originRow: row,
+              fingerX,
+              liftX: at.absoluteX,
+              liftY: at.absoluteY,
+              heldY,
+              span,
+              column,
+              row,
+              target: null,
+              answer: null,
+            });
             onDragChange?.(true);
             tapHaptic();
           },
-          move(dx, dy) {
-            last.current = { dx, dy };
+          move(absoluteX, absoluteY) {
+            last.current = { x: absoluteX, y: absoluteY };
             const was = dragRef.current;
             if (!was) return;
             // The finger, from the left of what shows; the pitch it is over.
-            const finger = was.fingerX + dx;
+            // The page doesn't scroll while dragging, so the screen is the grid.
+            const finger = was.fingerX + absoluteX - was.liftX;
             const column = clamp(Math.floor((finger + scrollX.current) / sizes.column), 0, board.pitches.length - 1);
-            const row = clamp(was.originRow + Math.round(dy / sizes.row), 0, SLOT_STARTS.length - 1);
+            const row = dropRow(was.originRow, sizes.row, was.heldY + absoluteY - was.liftY, SLOT_STARTS.length - 1);
             // Held at an edge with more pitches that way: turn one pitch.
             const step = finger > shown - EDGE && scrollX.current < maxScroll ? 1 : finger < EDGE && scrollX.current > 0 ? -1 : 0;
             if (step === 0) stopEdge();
@@ -226,7 +262,7 @@ export function DayCalendar({ board, clock, onMoveDrop, checkMove, onDragChange,
                 const x = clamp(scrollX.current + step * sizes.column, 0, maxScroll);
                 scrollX.current = x;
                 scroller.current?.scrollTo?.({ x, animated: false });
-                latest.current?.move(last.current.dx, last.current.dy);
+                latest.current?.move(last.current.x, last.current.y);
               }, EDGE_MS);
             }
             if (column === was.column && row === was.row) return;
@@ -336,13 +372,16 @@ function DragStatus({ drag, sizes }: { drag: DragState; sizes: Sizes }) {
   );
 }
 
-/** While dragging: the slot under the finger, free (green), refused (red) or
- *  being checked (grey), with its time. Nothing here takes a touch. */
+/** While dragging: the booking where it would land, on its own colour (a
+ *  walk-in yellow, a phone booking blue, an app booking green; bug hunt 15
+ *  December), or the danger colour where the server refused it; its name
+ *  and the time it would start. Nothing here takes a touch. */
 function DragGhosts({ drag, board, sizes }: { drag: DragState; board: DayBoard; sizes: Sizes }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const pitchIds = drag.target?.pitchIds ?? [board.pitches[drag.column]?.id].filter((id): id is string => !!id);
-  const background = !drag.target || !drag.answer ? colors.fill : drag.answer.status === 'ok' ? colors.brandSoft : colors.dangerLight;
+  const refused = drag.target !== null && drag.answer?.status === 'refused';
+  const background = refused ? colors.dangerLight : colors[KIND_LOOK[blockKind(drag.booking)].fill];
   return (
     <>
       {pitchIds.map((id) => {
@@ -363,7 +402,10 @@ function DragGhosts({ drag, board, sizes }: { drag: DragState; board: DayBoard; 
                 height: Math.max(1, drag.span) * sizes.row - space.xs,
               },
             ]}>
-            <Text variant="callout" tabular>
+            <Text variant="callout" numberOfLines={1}>
+              {bookingTitle(drag.booking)}
+            </Text>
+            <Text variant="caption" tone={KIND_LOOK[blockKind(drag.booking)].tone} tabular>
               {SLOT_STARTS[drag.row]}
             </Text>
           </View>
@@ -391,13 +433,18 @@ function DragHandle({
   span: number;
   children: ReactElement;
 }) {
+  // Where the finger went down in the booking, before the hold ends.
+  const touched = useRef<{ y: number } | null>(null);
   if (!enabled || !drag) return children;
   const gesture = Gesture.Pan()
     .runOnJS(true)
     .withTestId(`drag-${booking.id}`)
     .activateAfterLongPress(LONG_PRESS_MS)
-    .onStart((e) => drag.start(booking, column, row, span, e.x ?? 0))
-    .onUpdate((e) => drag.move(e.translationX, e.translationY))
+    .onBegin((e) => {
+      touched.current = { y: e.y };
+    })
+    .onStart((e) => drag.start(booking, column, row, span, e, touched.current))
+    .onUpdate((e) => drag.move(e.absoluteX, e.absoluteY))
     .onEnd(() => drag.end(true))
     .onFinalize(() => drag.end(false));
   return <GestureDetector gesture={gesture}>{children}</GestureDetector>;
@@ -405,8 +452,9 @@ function DragHandle({
 
 type Handlers = Omit<DayCalendarProps, 'board' | 'clock' | 'onMoveDrop' | 'checkMove' | 'onDragChange' | 'waits'>;
 
-/** One whole line of a block: one line with an ellipsis, never wrapped. */
-function BlockText({ line, onLines }: { line: BlockLine; onLines?: (lines: number) => void }) {
+/** One whole line of a block: one line with an ellipsis, never wrapped
+ *  (line 2 wraps instead). `unseen`: holds its place, not yet shown. */
+function BlockText({ line, unseen = false }: { line: BlockLine; unseen?: boolean }) {
   const styles = useStyles();
   const ink = useToneColour(line.tone);
   const text = (
@@ -416,10 +464,7 @@ function BlockText({ line, onLines }: { line: BlockLine; onLines?: (lines: numbe
       tone={line.tone}
       numberOfLines={line.wrap ? undefined : 1}
       tabular={line.key !== 'name'}
-      onTextLayout={
-        onLines ? (e: NativeSyntheticEvent<TextLayoutEventData>) => onLines(e.nativeEvent.lines.length) : undefined
-      }
-      style={styles.lineText}>
+      style={[styles.lineText, unseen && styles.unseen]}>
       {line.text}
     </Text>
   );
@@ -432,24 +477,109 @@ function BlockText({ line, onLines }: { line: BlockLine; onLines?: (lines: numbe
   );
 }
 
-/** A block's lines: as many whole ones as fit its height. Line 2 says how
- *  many lines the phone really wrapped it onto; more than planned and the
- *  block plans again, dropping the last lines first. */
-function BlockBody({ lines, height, scale }: { lines: BlockLine[]; height: number; scale: number }) {
-  const [wrapped, setWrapped] = useState<{ text: string; lines: number } | null>(null);
-  const planned = lines.map((line) =>
-    line.wrap && wrapped && wrapped.text === line.text && wrapped.lines > (line.lines ?? 1) ? { ...line, lines: wrapped.lines } : line,
-  );
+/** Line 2 as the phone measured it: the longest way that takes one line,
+ *  else the shortest (the time) with the lines it takes. Null until every
+ *  way is measured. */
+export function measuredDetail(options: string[], measured: Record<string, number>): { text: string; lines: number } | null {
+  if (options.length === 0 || options.some((o) => measured[o] === undefined)) return null;
+  const one = [...options].reverse().find((o) => measured[o] === 1);
+  return one ? { text: one, lines: 1 } : { text: options[0], lines: measured[options[0]] };
+}
+
+/** A block's lines: as many whole ones as fit its height, line 2 as the
+ *  phone measured it, dropping the last lines first. */
+function BlockBody({ lines, height, scale, measured }: { lines: BlockLine[]; height: number; scale: number; measured: Record<string, number> }) {
+  const options = lines.find((line) => line.key === 'detail')?.options ?? [];
+  const chosen = measuredDetail(options, measured);
+  const planned = lines.map((line) => (line.key === 'detail' && chosen ? { ...line, ...chosen } : line));
   const fit = linesThatFit(planned, height, scale);
   return (
     <>
       {planned.slice(0, fit).map((line) => (
-        <BlockText
-          key={line.key}
-          line={line}
-          onLines={line.wrap ? (count) => setWrapped((was) => (was?.text === line.text && was.lines === count ? was : { text: line.text, lines: count })) : undefined}
-        />
+        <BlockText key={line.key} line={line} unseen={line.key === 'detail' && options.length > 0 && !chosen} />
       ))}
+    </>
+  );
+}
+
+/** Line 2's hidden copies, each way to write it, laid out at the block's
+ *  text width beside the block (never inside it: never read out, never
+ *  touched, never part of its text). */
+function DetailMeasure({ line, top, onMeasured }: { line: BlockLine; top: number; onMeasured: (text: string, lines: number) => void }) {
+  const styles = useStyles();
+  return (
+    <View
+      testID="line-measure"
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.measure, { top }]}>
+      {(line.options ?? []).map((option, i) => (
+        <Text
+          key={option}
+          testID={`line-measure-${i}`}
+          variant={line.variant}
+          tabular
+          onTextLayout={(e: NativeSyntheticEvent<TextLayoutEventData>) => onMeasured(option, e.nativeEvent.lines.length)}
+          style={styles.measureText}>
+          {option}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+/** One booking on its pitch: its block, and line 2's hidden copies. */
+function BookingBlock({
+  placed,
+  lines,
+  sizes,
+  label,
+  draggable,
+  drag,
+  column,
+  onPress,
+}: {
+  placed: PlacedBooking;
+  lines: BlockLine[];
+  sizes: Sizes;
+  label: string;
+  draggable: boolean;
+  drag: Drag | null;
+  column: number;
+  onPress: () => void;
+}) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const [measured, setMeasured] = useState<Record<string, number>>({});
+  const { booking, row, span } = placed;
+  const height = span * sizes.row - BLOCK_GAP;
+  const top = row * sizes.row + BLOCK_GAP / 2;
+  const detail = lines.find((line) => line.key === 'detail');
+  return (
+    <>
+      <DragHandle booking={booking} enabled={draggable} drag={drag} column={column} row={row} span={span}>
+        <Pressable
+          testID={`booking-${booking.id}`}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          onPress={onPress}
+          style={({ pressed }) => [
+            styles.booking,
+            { top, height, backgroundColor: colors[KIND_LOOK[blockKind(booking)].fill] },
+            pressed && styles.pressed,
+          ]}>
+          {/* Retest 14 December: whole lines only; the last ones go first. */}
+          <BlockBody lines={lines} height={height} scale={sizes.scale} measured={measured} />
+        </Pressable>
+      </DragHandle>
+      {detail?.options ? (
+        <DetailMeasure
+          line={detail}
+          top={top}
+          onMeasured={(text, count) => setMeasured((was) => (was[text] === count ? was : { ...was, [text]: count }))}
+        />
+      ) : null}
     </>
   );
 }
@@ -475,7 +605,6 @@ function PitchColumn({
 } & Handlers) {
   const styles = useStyles();
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const { bookings, cells } = pitchColumn(board, pitch.id);
   return (
     <View testID={`pitch-column-${pitch.id}`} style={[styles.column, { width: sizes.column }]}>
@@ -499,26 +628,25 @@ function PitchColumn({
             {...cellHandlers}
           />
         ))}
-        {bookings.map(({ booking, row, span, flagged, earlier }) => {
-          const height = span * sizes.row - BLOCK_GAP;
+        {bookings.map((placed) => {
+          const { booking, flagged, earlier } = placed;
           const lines = blockLines(
             booking,
             { earlier, flagged, awaiting: !!waitFor(waits, booking.id) },
             { width: blockTextWidth(sizes.column), scale: sizes.scale },
           );
           return (
-            <DragHandle
-              key={booking.id}
-              booking={booking}
-              enabled={!hasStarted(booking, board.day, clock)}
+            <BookingBlock
+              // A new width or text size measures line 2 again.
+              key={`${booking.id}-${sizes.column}-${sizes.scale}`}
+              placed={placed}
+              lines={lines}
+              sizes={sizes}
+              draggable={!hasStarted(booking, board.day, clock)}
               drag={drag}
               column={column}
-              row={row}
-              span={span}>
-              <Pressable
-                testID={`booking-${booking.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={[
+              onPress={() => onOpenBooking(booking)}
+              label={[
                   kindLabel(booking),
                   bookingTitle(booking),
                   t('venueToday.calendar.timeRangeLabel', { start: hhmm(booking.start_time), end: hhmm(booking.end_time) }),
@@ -528,16 +656,7 @@ function PitchColumn({
                 ]
                   .filter(Boolean)
                   .join(', ')}
-                onPress={() => onOpenBooking(booking)}
-                style={({ pressed }) => [
-                  styles.booking,
-                  { top: row * sizes.row + BLOCK_GAP / 2, height, backgroundColor: colors[KIND_LOOK[blockKind(booking)].fill] },
-                  pressed && styles.pressed,
-                ]}>
-                {/* Retest 14 December: whole lines only; the last ones go first. */}
-                <BlockBody lines={lines} height={height} scale={sizes.scale} />
-              </Pressable>
-            </DragHandle>
+            />
           );
         })}
       </View>
@@ -685,6 +804,10 @@ const useStyles = makeStyles(({ colors }) => ({
     overflow: 'hidden',
   },
   lineText: { flexShrink: 1 },
+  unseen: { opacity: 0 },
+  // Line 2's hidden copies: at the block's text width, never seen.
+  measure: { position: 'absolute', left: BLOCK_INSET + BLOCK_SIDE_PADDING, right: BLOCK_INSET + BLOCK_SIDE_PADDING, opacity: 0 },
+  measureText: { position: 'absolute', top: 0, left: 0, right: 0 },
   iconLine: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   pressed: { opacity: 0.8 },
   // Dragging: the slot under the finger, and what the server said, over the pitch names.

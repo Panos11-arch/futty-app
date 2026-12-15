@@ -5,9 +5,11 @@
 // booking may move to, and asking the server once per slot while dragging.
 // The server decides every move; this file only asks it and words it.
 import { i18n } from '@/lib/i18n';
-import type { MoveCheck } from '@/lib/booking-move';
+import type { MoveCheck, MoveResult } from '@/lib/booking-move';
 import {
+  applyMove,
   createMoveChecker,
+  dropRow,
   dropTarget,
   fetchBookerPhone,
   fetchCounterPhone,
@@ -27,6 +29,7 @@ import {
 } from '@/lib/venue-move';
 import { EXAMPLE_E, EXAMPLE_G, formatWait } from '@/lib/venue-move.fixtures';
 import { appBooking, dayBoard, PITCH_1, PITCH_2, walkIn } from '@/lib/venue-today.fixtures';
+import { SLOT_STARTS } from '@/lib/venue-today';
 
 const mockRpc = jest.fn();
 const mockQuery = {
@@ -233,6 +236,93 @@ describe('fetchBookerPhone', () => {
     expect(await fetchBookerPhone('v1', 'b1')).toBeNull();
     mockRpc.mockResolvedValue({ data: null, error: { message: 'x' } });
     expect(await fetchBookerPhone('v1', 'b1')).toBeNull();
+  });
+});
+
+// Bug hunt 15 December (venue 5): on Android the pan's translation starts
+// when the booking lifts, after the 400 ms hold; what the finger moved during
+// the hold was lost, so a drop landed a half hour late at 100%. The row now
+// comes from the whole distance the finger moved since it went down.
+describe('dropRow', () => {
+  const LAST = SLOT_STARTS.length - 1;
+
+  it('at 100% (44 pt rows): six rows up lands six rows up, even when the finger moved during the hold', () => {
+    // The booking starts at 16:00 (row 18): 35 pt moved during the hold, 229 pt after it.
+    expect(SLOT_STARTS[18]).toBe('16:00');
+    expect(dropRow(18, 44, -(35 + 229), LAST)).toBe(12);
+    expect(SLOT_STARTS[12]).toBe('13:00');
+  });
+
+  it('at 200% (88 pt rows) the same', () => {
+    expect(dropRow(18, 88, -(70 + 458), LAST)).toBe(12);
+  });
+
+  it('a still hold: just the distance after the lift', () => {
+    expect(dropRow(18, 44, -264, LAST)).toBe(12);
+    expect(dropRow(18, 88, -528, LAST)).toBe(12);
+  });
+
+  it('rounds to the nearest half hour, and stays on the grid', () => {
+    expect(dropRow(18, 44, 21, LAST)).toBe(18);
+    expect(dropRow(18, 44, 23, LAST)).toBe(19);
+    expect(dropRow(18, 44, -23, LAST)).toBe(17);
+    expect(dropRow(2, 44, -500, LAST)).toBe(0);
+    expect(dropRow(LAST - 1, 44, 500, LAST)).toBe(LAST);
+  });
+});
+
+// Bug hunt 15 December (venue 6): after a save the calendar shows the new
+// place at once, from the save's answer only, then reads the day again.
+describe('applyMove', () => {
+  const board = dayBoard({ day: '2026-12-16' });
+  const slot = (over: Partial<MoveResult['to']> = {}): MoveResult['to'] => ({
+    day: '2026-12-16',
+    start_time: '13:00:00',
+    end_time: '14:00:00',
+    pitch_ids: ['p1'],
+    pitches: 'Pitch 1',
+    ...over,
+  });
+  const result = (over: Partial<MoveResult> = {}): MoveResult => ({
+    booking_id: 'b-walk',
+    move_id: 'm1',
+    status: 'moved',
+    from: slot({ start_time: '20:00:00', end_time: '21:00:00', pitch_ids: ['p2'], pitches: 'Pitch 2' }),
+    to: slot(),
+    ...over,
+  });
+
+  it("the same day: the booking takes the server's new time and pitches", () => {
+    const next = applyMove(board, result());
+    expect(next?.bookings.find((b) => b.id === 'b-walk')).toMatchObject({
+      start_time: '13:00:00',
+      end_time: '14:00:00',
+      pitch_ids: ['p1'],
+    });
+    // Nothing else changes, and the board given isn't touched.
+    expect(next?.bookings.find((b) => b.id === 'b-app')).toEqual(board.bookings[0]);
+    expect(board.bookings[1].start_time).toBe('20:00:00');
+  });
+
+  it('a move without a status (older answers) counts as moved', () => {
+    expect(applyMove(board, result({ status: undefined }))?.bookings[1].start_time).toBe('13:00:00');
+  });
+
+  it("a smaller format: the server's new format too", () => {
+    const change = { to_format: '5-a-side' } as NonNullable<MoveResult['format_change']>;
+    const big = dayBoard({ day: '2026-12-16', bookings: [walkIn({ format: '7-a-side' })] });
+    expect(applyMove(big, result({ format_change: change }))?.bookings[0].format).toBe('5-a-side');
+  });
+
+  it('another day: the booking leaves this day', () => {
+    const next = applyMove(board, result({ to: slot({ day: '2026-12-17' }) }));
+    expect(next?.bookings.map((b) => b.id)).toEqual(['b-app']);
+  });
+
+  it('nothing to show at once: waiting for the booker, no end time, or another booking', () => {
+    expect(applyMove(board, result({ status: 'awaiting_payment' }))).toBeNull();
+    expect(applyMove(board, result({ to: slot({ end_time: null }) }))).toBeNull();
+    expect(applyMove(board, result({ booking_id: 'nobody' }))).toBeNull();
   });
 });
 

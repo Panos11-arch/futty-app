@@ -150,3 +150,81 @@ describe('VenueResultCard: the town in Greek (re-check)', () => {
     expect(screen.getByText('Ayia Napa')).toBeTruthy();
   });
 });
+
+// Bug hunt 15 December (player 17): at 200% «Λευκωσία» was squeezed into a
+// one-letter column beside «από 6,45 € ανά άτομο». Areas can be long now
+// («Λευκωσία (Λακατάμια)») at 100% too, so the card measures: the price
+// sits beside the place only when both fit on one line, else under it.
+describe('VenueResultCard: the price beside the place, or under it', () => {
+  const { flatStyle, neverCut, withTheme } =
+    jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  const { act } = jest.requireActual<typeof import('@testing-library/react-native')>('@testing-library/react-native');
+  const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+  const lakatamia: BookResult = { ...result, area: 'Nicosia (Lakatamia)', town: null as unknown as string };
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  const layout = (width: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width, height: 20 } } });
+
+  /** The phone lays out the row and the one-line copies of the place and the price. */
+  async function measure(row: number, place: number, price: number) {
+    await act(async () => {
+      fireEvent(screen.getByTestId('free-venue-v1-place-row'), 'layout', layout(row));
+      fireEvent(screen.getByTestId('free-venue-v1-measure-place', { includeHiddenElements: true }), 'layout', layout(place));
+      fireEvent(screen.getByTestId('free-venue-v1-measure-price', { includeHiddenElements: true }), 'layout', layout(price));
+    });
+  }
+  const direction = () => flatStyle(screen.getByTestId('free-venue-v1-place-row')).flexDirection;
+
+  it.each([
+    ['light', 1],
+    ['dark', 1],
+    ['light', 2],
+    ['dark', 2],
+  ] as const)('%s at %sx, in Greek: a long area puts the price under it, the area whole', async (appearance, textScale) => {
+    await i18n.changeLanguage('el');
+    await render(
+      withTheme(
+        <VenueResultCard result={lakatamia} severalDays={false} timesDisabled={false} onOpen={jest.fn()} onTime={jest.fn()} onFavourite={jest.fn()} />,
+        { appearance, textScale },
+      ),
+    );
+    const place = screen.getByText('Λευκωσία (Λακατάμια)');
+    // At 100% on a 390-point phone: 326 points, the area 168, the price 150, and a 12 gap.
+    await measure(326 * 1, 168 * textScale, 150 * textScale);
+    expect(direction()).toBe('column');
+    expect(neverCut(place)).toBe(true);
+    expect(flatStyle(place).flex).toBeUndefined();
+    expect(screen.getByText('από 6,80\u00A0€ ανά άτομο')).toBeTruthy();
+    // The hidden copies are never read out.
+    expect(screen.getByTestId('free-venue-v1-measure', { includeHiddenElements: true }).props.accessibilityElementsHidden).toBe(true);
+  });
+
+  it('at 100% a short area keeps the price beside it', async () => {
+    await renderCard();
+    await measure(326, 110, 140);
+    expect(direction()).toBe('row');
+    expect(screen.getByText('Kamares · Limassol')).toBeTruthy();
+  });
+
+  it('exactly enough room is still one line; a point less is not', async () => {
+    await renderCard();
+    await measure(326, 174, 140);
+    expect(direction()).toBe('row');
+    await measure(325, 174, 140);
+    expect(direction()).toBe('column');
+  });
+
+  it('until the phone has measured, the price waits under the place, so nothing is squeezed', async () => {
+    await renderCard();
+    expect(direction()).toBe('column');
+  });
+
+  it('with no price there is nothing to place beside it', async () => {
+    await renderCard({ result: { ...result, from_player_cents: null } });
+    expect(screen.queryByTestId('free-venue-v1-measure-price', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByText('Kamares · Limassol')).toBeTruthy();
+  });
+});

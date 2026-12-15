@@ -4,13 +4,19 @@
 // slot (slot_price_cents) and staff may change it, for example a discount
 // for regulars: only then is the typed price sent (that money never goes
 // through Futty). It can be marked paid by cash or card at once, or later.
+// Bug hunt 15 December: the price is written the language's way («60,00» in
+// Greek) and either mark is read when typed (venue 2); the whole day comes
+// first, as on the booking sheet, so a walk-in never goes on the wrong day
+// (venue 3); the list shrinks to what the sheet has above the keyboard, so
+// its last button always scrolls into view, at 200% too (venue 9).
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, Chip, SegmentedControl, Sheet, Text, TextField } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
-import { formatEuros, formatEurosPlain, parseEurosInput } from '@/lib/money/format';
+import { fullDay } from '@/components/venue/booking-sheet';
+import { formatEuros, formatEurosInput, parseEurosInput } from '@/lib/money/format';
 import { formatLabel, GAME_LENGTHS, gameEnd, sourceLabel, type BoardPitch, type CounterBookingInput, type Slot } from '@/lib/venue-today';
 
 export type WalkInSheetProps = {
@@ -27,7 +33,6 @@ export type WalkInSheetProps = {
 
 export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, loadPrice, onAdd }: WalkInSheetProps) {
   const { t } = useTranslation();
-  const { height } = useWindowDimensions();
   const [source, setSource] = useState<'walk_in' | 'phone'>('walk_in');
   // The shortest game that still ends by midnight (the calendar never offers
   // a start time with none).
@@ -70,7 +75,7 @@ export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, load
         return;
       }
       setVenuePrice(result.cents);
-      setPriceText(result.cents === null ? '' : formatEurosPlain(result.cents));
+      setPriceText(result.cents === null ? '' : formatEurosInput(result.cents));
     });
   }, [visible, venueId, day, start, end, format, loadPrice]);
 
@@ -120,10 +125,10 @@ export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, load
 
   return (
     <Sheet visible={visible} onClose={onClose} title={title}>
-      <ScrollView
-        style={{ maxHeight: height * 0.7 }}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled">
+      <ScrollView testID="walk-in-scroll" style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Text testID="walk-in-day" tone="inkMuted">
+          {fullDay(day)}
+        </Text>
         <SegmentedControl
           accessibilityLabel={t('venueToday.walkIn.sourceLabel')}
           options={[
@@ -198,6 +203,8 @@ export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, load
 }
 
 const styles = StyleSheet.create({
-  content: { gap: space.md, paddingBottom: space.sm },
+  // Shrinks to what the sheet has left above the keyboard, then scrolls.
+  scroll: { flexShrink: 1 },
+  content: { gap: space.md, paddingBottom: space.lg },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

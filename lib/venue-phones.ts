@@ -6,6 +6,7 @@
 // or written to the device.
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { splitPhone } from '@/lib/countries';
 import { supabase } from '@/lib/supabase';
 import { phoneUrl } from '@/lib/venue-page';
 import { normalisePhone } from '@/lib/whatsapp';
@@ -36,6 +37,22 @@ export async function fetchBookingPhones(venueId: string, bookingId: string): Pr
   } catch {
     return { error: true };
   }
+}
+
+const NBSP = '\u00A0';
+
+/** A stored number as the phone's dialer writes it (bug hunt 15 December):
+ *  «+357 99 000001» for a Cyprus mobile, else the country code and the
+ *  number («+30 6912345678»), the spaces never breaking. A number with no
+ *  country code, or one the app doesn't know, stays as it was typed. Shown
+ *  only: Call and WhatsApp use the number as stored. */
+export function displayPhone(stored: string): string {
+  const trimmed = stored.trim();
+  const { country, national } = splitPhone(trimmed);
+  if (!trimmed.startsWith('+') || !trimmed.startsWith(country.dialCode)) return trimmed;
+  const digits = national.replace(/\D/g, '');
+  const grouped = country.iso2 === 'CY' && digits.length === 8 ? `${digits.slice(0, 2)}${NBSP}${digits.slice(2)}` : digits;
+  return `${country.dialCode}${NBSP}${grouped}`;
 }
 
 /** Call: a tel: link. */

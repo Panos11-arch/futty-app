@@ -777,6 +777,53 @@ describe('Venue dashboard: moving a booking', () => {
     await waitFor(() => expect(rpcCalls('venue_day_board').length).toBe(boards + 1));
   });
 
+  // Bug hunt 15 December (venue 6): on staging the day took 10 s to come
+  // back, and the calendar kept the block in its old place meanwhile. The
+  // save's own answer shows the new place at once; the day is read again.
+  it('after Save the block shows at its new place at once, from the server’s answer, before the day comes back', async () => {
+    await openMoveFromBooking();
+    await act(() => fireEvent.press(screen.getByTestId('move-time-19:00')));
+    await waitFor(() => expect(rpcCalls('booking_move_check').length).toBe(1));
+    // The next read of the day is slow.
+    let answerDay: (board: unknown) => void = () => {};
+    mockRpcHandlers.venue_day_board = () => new Promise((resolve) => (answerDay = (board) => resolve({ data: board, error: null })));
+    await act(async () => fireEvent.press(await screen.findByTestId('move-save')));
+    await waitFor(() => expect(screen.queryByTestId('move-sheet')).toBeNull());
+    // Still waiting for the day: the block already says 19:00–20:00.
+    expect(within(screen.getByTestId('booking-b-app')).getByTestId('block-line-detail')).toHaveTextContent(/19:00–20:00/);
+    // A tap on it opens that booking, never a new one.
+    await act(() => fireEvent.press(screen.getByTestId('booking-b-app')));
+    expect(await screen.findByTestId('booking-move')).toBeTruthy();
+    expect(screen.queryByText('Add a booking')).toBeNull();
+    // The day comes back: what the server says wins.
+    const board = mockRpcData.venue_day_board as ReturnType<typeof dayBoard>;
+    await act(async () =>
+      answerDay({
+        ...board,
+        bookings: board.bookings.map((b) => (b.id === 'b-app' ? { ...b, start_time: '19:30:00', end_time: '20:30:00' } : b)),
+      }),
+    );
+    await waitFor(() =>
+      expect(within(screen.getByTestId('booking-b-app')).getByTestId('block-line-detail')).toHaveTextContent(/19:30–20:30/),
+    );
+  });
+
+  it('a move to another day takes the booking off this day at once', async () => {
+    mockRpcData.booking_move = {
+      booking_id: 'b-app',
+      move_id: 'm1',
+      from: slot('18:00', '19:00', 'p1'),
+      to: { ...slot('19:00', '20:00', 'p1'), day: '2099-01-02' },
+    };
+    await openMoveFromBooking();
+    await act(() => fireEvent.press(screen.getByTestId('move-time-19:00')));
+    await waitFor(() => expect(rpcCalls('booking_move_check').length).toBe(1));
+    mockRpcHandlers.venue_day_board = () => new Promise(() => {});
+    await act(async () => fireEvent.press(await screen.findByTestId('move-save')));
+    await waitFor(() => expect(screen.queryByTestId('booking-b-app')).toBeNull());
+    expect(screen.getByTestId('booking-b-walk')).toBeTruthy();
+  });
+
   it('a refusal on Save shows the reason; nothing reloads', async () => {
     mockRpcHandlers.booking_move = async () => ({ data: null, error: { message: 'too_far_ahead' } });
     await openMoveFromBooking();
@@ -814,10 +861,10 @@ describe('Venue dashboard: moving a booking', () => {
     await open();
     await act(async () => {
       fireGestureHandler(getByGestureTestId('drag-b-app'), [
-        { state: State.BEGAN, translationX: 0, translationY: 0 },
-        { state: State.ACTIVE, translationX: 0, translationY: 0 },
-        { state: State.ACTIVE, translationX: 0, translationY: 88 },
-        { state: State.END, translationX: 0, translationY: 88 },
+        { state: State.BEGAN, x: 10, y: 10, absoluteX: 100, absoluteY: 500 },
+        { state: State.ACTIVE, x: 10, y: 10, absoluteX: 100, absoluteY: 500 },
+        { state: State.ACTIVE, x: 10, y: 98, absoluteX: 100, absoluteY: 588 },
+        { state: State.END, x: 10, y: 98, absoluteX: 100, absoluteY: 588 },
       ]);
     });
     await screen.findByTestId('move-sheet');
