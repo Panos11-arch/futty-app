@@ -94,31 +94,66 @@ describe('AfterPayView (B3: the screen after paying)', () => {
     expect(p.onDone).toHaveBeenCalled();
   });
 
-  // QA 24 November, S4: the screen says the payment went through.
-  it('says Paid until the booking is confirmed, then Confirmed', async () => {
+  // Retest 14 December: right after paying by card the screen said «Paid
+  // €64.50», then «€64.50 held». Only the server's state shows: while the
+  // share is still pending (the webhook on its way), a short "Confirming"
+  // pill in place of the status and the amount.
+  it('while the payment is confirming: no Paid and no amount, then the server\'s held state', async () => {
     const pending = bookerDetail({ v2: openHalf });
     pending.booking = { ...pending.booking, status: 'pending_payment' };
+    pending.me = { ...pending.me!, status: 'pending', amount_cents: 6450 };
     const view = await render(<AfterPayView {...props(pending)} />);
-    expect(within(screen.getByTestId('after-pay-status')).getByText('Paid')).toBeTruthy();
-    expect(screen.queryByText('Confirmed')).toBeNull();
+    expect(screen.getByTestId('after-pay-confirming')).toHaveTextContent('Confirming your payment…');
+    expect(screen.queryByTestId('after-pay-status')).toBeNull();
+    expect(screen.queryByTestId('after-pay-amount')).toBeNull();
+    expect(screen.queryByText(/Paid/)).toBeNull();
+    expect(screen.queryByText(/€64\.50/)).toBeNull();
 
     const confirmed = bookerDetail({ v2: openHalf });
     confirmed.booking = { ...confirmed.booking, status: 'confirmed' };
+    confirmed.me = { ...confirmed.me!, status: 'authorized', amount_cents: 6450 };
     await view.rerender(<AfterPayView {...props(confirmed)} />);
+    expect(screen.queryByTestId('after-pay-confirming')).toBeNull();
     expect(within(screen.getByTestId('after-pay-status')).getByText('Confirmed')).toBeTruthy();
-    expect(screen.queryByText('Paid')).toBeNull();
+    expect(screen.getByTestId('after-pay-amount')).toHaveTextContent('€64.50 held');
+    expect(screen.queryByText(/Paid/)).toBeNull();
   });
 
-  // Bug hunt 1a, bug 28: the amount paid shows, and the status sits on the
-  // card colour, so «Επιβεβαιώθηκε» isn't dark green on black.
-  it('shows the amount: held in its free hour, paid once taken', async () => {
+  // The held case: the card is only held (its free hour), so it says held
+  // from the first frame, even before the booking is confirmed.
+  it('held: Held and «€64.50 held», never Paid', async () => {
+    const detail = bookerDetail({ v2: openHalf });
+    detail.booking = { ...detail.booking, status: 'pending_payment' };
+    await render(<AfterPayView {...props({ ...detail, me: { ...detail.me!, status: 'authorized', amount_cents: 6450 } })} />);
+    expect(within(screen.getByTestId('after-pay-status')).getByText('Held')).toBeTruthy();
+    expect(screen.getByTestId('after-pay-amount')).toHaveTextContent('€64.50 held');
+    expect(screen.queryByText(/Paid/)).toBeNull();
+    expect(screen.queryByTestId('after-pay-confirming')).toBeNull();
+  });
+
+  // The taken case: the server says paid.
+  it('taken: Paid and «€64.50 paid», Confirmed once the booking is', async () => {
+    const detail = bookerDetail({ v2: openHalf });
+    detail.booking = { ...detail.booking, status: 'pending_payment' };
+    const me = { ...detail.me!, status: 'paid', amount_cents: 6450 };
+    const view = await render(<AfterPayView {...props({ ...detail, me })} />);
+    expect(within(screen.getByTestId('after-pay-status')).getByText('Paid')).toBeTruthy();
+    expect(screen.getByTestId('after-pay-amount')).toHaveTextContent('€64.50 paid');
+    await view.rerender(<AfterPayView {...props({ ...detail, booking: { ...detail.booking, status: 'confirmed' }, me })} />);
+    expect(within(screen.getByTestId('after-pay-status')).getByText('Confirmed')).toBeTruthy();
+    expect(screen.getByTestId('after-pay-amount')).toHaveTextContent('€64.50 paid');
+  });
+
+  // Bug hunt 1a, bug 28: the status sits on the card colour, so
+  // «Επιβεβαιώθηκε» isn't dark green on black.
+  it('the amount from the server\'s state, and the status on the card colour', async () => {
     const detail = bookerDetail({ v2: openHalf });
     await render(<AfterPayView {...props({ ...detail, me: { ...detail.me!, status: 'authorized', amount_cents: 6450 } })} />);
-    expect(screen.getByTestId('after-pay-amount')).toHaveTextContent('€64.50 held');
     const status = screen.getByTestId('after-pay-status');
     expect(StyleSheet.flatten(status.props.style).backgroundColor).toBe(lightPalette.surface);
+    expect(afterPayAmount({ ...detail.me!, status: 'authorized', amount_cents: 6450 })).toBe('€64.50 held');
     expect(afterPayAmount({ ...detail.me!, status: 'paid', amount_cents: 6450 })).toBe('€64.50 paid');
-    expect(afterPayAmount({ ...detail.me!, status: 'pending', amount_cents: 6450 })).toBe('€64.50');
+    expect(afterPayAmount({ ...detail.me!, status: 'pending', amount_cents: 6450 })).toBeNull();
     expect(afterPayAmount({ ...detail.me!, status: 'covered', amount_cents: 0 })).toBeNull();
     expect(afterPayAmount(null)).toBeNull();
   });
