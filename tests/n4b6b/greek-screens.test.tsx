@@ -264,6 +264,20 @@ describe('Payouts', () => {
     ]);
   });
 
+  it.each(CASES)('%s, %s: before Futty payouts, each row in Greek and never cut', async (scheme, _l, slider, phone) => {
+    const data = overview({
+      before_payouts: [
+        {
+          booking_id: 'b9', label: 'Nuevo Campo on Friday 4 Dec at 20:00', venue_cents: 4000,
+          booking_day: '2026-12-04', start_time: '20:00:00', venue_name: 'Nuevo Campo',
+        },
+      ],
+    });
+    await show(<PayoutsView {...props(data)} />, scheme, slider, phone);
+    expectGreek(['Nuevo Campo · Παρ 4 Δεκ · 20:00', 'Πριν από τις εκκαθαρίσεις Futty: δεν στάλθηκε μέσω Futty']);
+    expect(screen.queryByText(/Friday|…/)).toBeNull();
+  });
+
   it('every account state, before Futty payouts, and none yet', async () => {
     const states: [PayoutsOverview['account'], string, string | null][] = [
       [{ status: 'not_started', venue_live: true, requirements_due: 0 }, 'Ρύθμιση εκκαθαρίσεων', 'Ρύθμισε εκκαθαρίσεις'],
@@ -277,7 +291,12 @@ describe('Payouts', () => {
         account,
         payouts: [],
         payouts_from: null,
-        before_payouts: [{ booking_id: 'b9', label: 'Nuevo Campo on Sunday 15 Nov at 18:00', venue_cents: 4000 }],
+        before_payouts: [
+          {
+            booking_id: 'b9', label: 'Nuevo Campo on Sunday 15 Nov at 18:00', venue_cents: 4000,
+            booking_day: '2026-11-15', start_time: '18:00:00', venue_name: 'Nuevo Campo',
+          },
+        ],
       });
       await show(<PayoutsView {...props(data)} />, 'light', 2, 1);
       expectGreek(
@@ -288,6 +307,7 @@ describe('Payouts', () => {
           'Πριν από τις εκκαθαρίσεις Futty',
           'Οι εκκαθαρίσεις Futty δεν έχουν ξεκινήσει: δεν πληρώνονται μέσω Futty.',
           'Πριν από τις εκκαθαρίσεις Futty: δεν στάλθηκε μέσω Futty',
+          'Nuevo Campo · Κυρ 15 Νοε · 18:00',
         ],
       );
     }

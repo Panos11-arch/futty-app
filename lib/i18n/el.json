@@ -5518,6 +5518,7 @@
         "reversed": "Αντιλογίστηκε",
         "waiting": "Αναμονή ολοκλήρωσης πληρωμών με κάρτα"
       },
+      "beforeLine": "{venue} · {day} · {time}",
       "beforeSubtitle": "Πριν από τις εκκαθαρίσεις Futty: δεν στάλθηκε μέσω Futty",
       "earlier_one": "και {count} προηγούμενη κράτηση",
       "earlier_other": "και {count} προηγούμενες κρατήσεις",
