@@ -169,3 +169,37 @@ describe('Greek Terms: La Rouleta, orders and awards', () => {
     ]);
   });
 });
+
+// Terms update (15 December): the Greek of lib/terms.test.ts's block.
+describe('Terms update, 15 December', () => {
+  it('sets the minimum age at 14 (spec 05 A2)', () => {
+    expect(sectionEl('Ο λογαριασμός σας')[0]).toBe('Πρέπει να είστε τουλάχιστον 14 ετών για να χρησιμοποιείτε το Futty.');
+    expect(text()).not.toContain('16 ετών');
+  });
+
+  it('says only the card service fee counts when cash isn’t paid yet', () => {
+    expect(sectionEl('Ακυρώσεις')).toContain(
+      'Αν επιλέξατε μετρητά και δεν τα έχετε πληρώσει ακόμα στο γήπεδο, μετράει μόνο η χρέωση υπηρεσίας που πληρώσατε με κάρτα: επιστρέφει στην κάρτα σας μέσα στον χρόνο δωρεάν ακύρωσης και κρατείται μετά από αυτόν.',
+    );
+  });
+
+  it('spells out moving and changing a booking', () => {
+    const moving = sectionEl('Μετακίνηση και αλλαγή κράτησης');
+    expect(moving[0]).toBe(
+      'Το γήπεδο μπορεί να μετακινήσει μια κράτηση σε άλλη ώρα ή άλλο γήπεδο της ίδιας μορφής, αφού συμφωνήσει με τον διοργανωτή. Ενημερώνονται όλοι όσοι είναι στην κράτηση. Δεν μετακινούνται χρήματα, και η κράτηση κρατά τους κανόνες ακύρωσής της, μετρημένους από τη νέα ώρα έναρξης.',
+    );
+    expect(moving[1]).toContain('με πλήρη επιστροφή, μαζί με τη χρέωση υπηρεσίας, όποια κι αν είναι η προθεσμία του γηπέδου');
+    expect(moving[3]).toContain('(δείτε «Αλλαγή μορφής»)');
+    expect(moving[4]).toContain('συν τη χρέωση υπηρεσίας για κάθε επιπλέον παίκτη');
+    expect(moving[5]).toContain('η χρέωση υπηρεσίας μένει όπως πληρώθηκε');
+  });
+
+  it('spells out the player’s own switch, from the rules', () => {
+    const switching = sectionEl('Αλλαγή μορφής');
+    expect(switching[0]).toContain('μέχρι 6 ώρες πριν από την έναρξη (και ακριβώς τότε)');
+    expect(switching[3]).toContain('χρεώνεται 2 ώρες μετά τον αγώνα, όπως στο «Κράτηση και πληρωμή»');
+    expect(switching[7]).toContain('«Πάγκος» ή «Αφαίρεση»');
+    expect(sectionEl('Αλλαγή μορφής', CHANGED_RULES)[0]).toContain('μέχρι 4 ώρες πριν από την έναρξη');
+    expect(sectionEl('Αλλαγή μορφής', CHANGED_RULES)[6]).toContain('χρεώνεται 3 ώρες μετά τον αγώνα');
+  });
+});
