@@ -60,7 +60,8 @@ export function termsSections(r: AppRules): TermsSection[] {
     {
       heading: 'Your account',
       bullets: [
-        'You must be at least 16 years old to use Futty.',
+        // Spec 05 A2 (decided 24 November): 14, not 16.
+        'You must be at least 14 years old to use Futty.',
         "You're responsible for the activity on your account and for keeping your login secure.",
         'Information you provide (name, username, profile details) must be accurate.',
       ],
@@ -93,6 +94,8 @@ export function termsSections(r: AppRules): TermsSection[] {
         `Within ${minutesText(r.free_cancel_minutes)} of paying, and before the venue’s cutoff, you can cancel and get everything back. If you pay after the venue’s cutoff, there is no free time.`,
         `After that, until the venue’s cutoff, ${fee} is kept and the rest goes back the way you paid: to your card, and any credit you used back to that credit, with its expiry date unchanged. Exactly at the cutoff still counts as before.`,
         `If you paid your part of the pitch in cash at the venue, the ${fee} is kept from the service fee you paid by card first, then from your cash, and the venue hands back the rest of your cash.`,
+        // Spec 13 "Cash at the venue": cash not yet ticked by the venue.
+        'If you chose cash and haven’t paid it at the venue yet, only the service fee you paid by card is at stake: it goes back to your card within your free time to cancel, and is kept after that.',
         `After the venue’s cutoff, nothing is given back, unless another player then joins and pays for your spot and nobody else has to pay more: you then get your share back less ${fee}, the way you paid. Where several players cancelled late, the first to cancel is refunded first, one for each new player.`,
         'After the venue’s cutoff, the venue may refund one player’s part of the pitch, for example after an injury, the way they paid. The service fee is not refunded.',
         `A booker who cancels the whole team (each player paying) pays ${fee} for each other player whose payment was already taken, shown before they confirm; the other players get their whole share back at once. After the venue’s cutoff nobody gets money back and there is no such charge.`,
@@ -144,6 +147,37 @@ export function termsSections(r: AppRules): TermsSection[] {
         `You can cancel your own spot under the venue’s cancellation policy, as in “Cancelling”; your free time to cancel starts when you save your card. If ${fee} is due before your card is held, it is charged to your saved card; once your card is held, it is taken from the hold and the rest released. Until confirmation, only the captain can cancel the whole team.`,
         'After confirmation, the team can no longer be cancelled. A player can still cancel their own spot: the split stays as it was, and a spot nobody fills is covered by the captain’s hold after the match. A player who fills a spot after confirmation pays the share of the player they replace.',
         'A La Rouleta never switches format. Its results count for levels, rankings and stats.',
+      ],
+    },
+    // Spec 13 "Moving bookings, refunds until kickoff and phone numbers"
+    // (Panos, 13 December), sections 3 and 4.
+    {
+      heading: 'Moving and changing a booking',
+      bullets: [
+        'The venue may move a booking to another time or pitch of the same format, after agreeing it with the booker. Everyone in the booking is told. No money moves, and the booking keeps its cancellation rules, counted from the new kickoff.',
+        'A player other than the booker who joined before the latest move can leave, until the new kickoff, with a full refund, service fee included, whatever the venue’s cutoff. The booker, and players who joined after the move, follow “Cancelling”.',
+        'When two teams share a booking, each paying half, and the other team joined before the latest move, its captain can cancel that team after the move and every player in it gets their whole share back.',
+        'Once, when the booker paid for the whole booking by card with no venue credit, the venue may also change its format. That counts as the booking’s one format switch (see “Switching format”).',
+        'Bigger format: the booker pays the pitch price difference plus the service fee for each extra player, charged to the card they paid with. If that charge needs their approval or fails, they can pay it in the app within the time shown; if they don’t, nothing changes. The booking moves only once the difference is paid.',
+        'Smaller format: the pitch price difference goes back to the booker’s card and the service fee stays as paid. It is possible only when the players who have joined fit the smaller format.',
+        'If the booking is cancelled later, “Cancelling” applies to everything paid, the difference included, which has no free time of its own.',
+      ],
+    },
+    // Spec 13 "6 v 6 on a 5-a-side pitch" (switching after booking) and
+    // "7 v 7 → 5 v 5" (Panos, 7 and 8 December). The deadline is app_rules'
+    // refund_cutoff_hours, not the venue's cutoff.
+    {
+      heading: 'Switching format',
+      bullets: [
+        `A booking can switch format once, either way, until ${hoursText(r.refund_cutoff_hours)} before kickoff (exactly then included), whatever the venue’s cutoff. Everyone in the booking is told. La Rouleta and Gipedo Pano bookings never switch, and a format change by the venue counts as the booking’s switch.`,
+        '5 v 5 and 6 v 6: where the venue allows 6 v 6 on its 5-a-side pitches, the booker can switch between them. 6 v 6 splits the same pitch price between 12 players instead of 10.',
+        '5 v 5 to 6 v 6: each player’s part of the pitch gets smaller, and the difference goes back the way they paid: to their card, to the credit they used, or in cash from the venue if their cash was recorded. A payment not yet taken gets it when it is taken; a player who hasn’t paid their cash yet just owes less.',
+        `6 v 6 to 5 v 5: allowed only while 10 or fewer players have joined. Each player’s part gets bigger, and the difference is charged ${collection} after the match, as in “Booking and paying”.`,
+        'When the booker paid for everyone, switching between 5 v 5 and 6 v 6 moves no money.',
+        '7 v 7 to 5 v 5: only for a 7 v 7 played on two pitches combined. The game keeps one of them and the other is freed. The booker switches; when two teams share the booking, once both have joined, the captain whose team has more than 5 players switches when the other has 5 or fewer (either captain, when both have 5).',
+        `The booking then costs the venue’s 5-a-side price (half of it for each team, when two teams share it), split between the players still in it. A player whose part goes down gets the difference back the way they paid; a part that goes up is charged ${collection} after the match. The service fee doesn’t change.`,
+        'Players above 10 (above 5 in a team, when two teams share it) are each marked “Bench” or “Remove” by the booker or their captain. A benched player stays in the booking and pays an equal share. A removed player leaves and gets a full refund, service fee included, the way they paid.',
+        'When the booker, or a team’s captain, paid for everyone, removed players’ spots just go, with no money for them, and the pitch price difference goes back to the card of whoever paid.',
       ],
     },
     {

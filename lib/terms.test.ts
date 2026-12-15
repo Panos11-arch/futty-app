@@ -208,3 +208,55 @@ describe('Premium and awards', () => {
     expect(headings.indexOf('Awards')).toBe(headings.indexOf('Ratings and levels') + 1);
   });
 });
+
+// Terms update (15 December): spec 05 A2's minimum age, and spec 13's
+// "Moving bookings, refunds until kickoff and phone numbers" (13 December,
+// sections 3 and 4), the player's own switch ("6 v 6 on a 5-a-side pitch",
+// "7 v 7 → 5 v 5") and cash not yet paid at the venue ("Cash at the venue").
+describe('Terms update, 15 December', () => {
+  it('sets the minimum age at 14 (spec 05 A2)', () => {
+    expect(section('Your account')[0]).toBe('You must be at least 14 years old to use Futty.');
+    expect(text()).not.toContain('16 years old');
+  });
+
+  it('says only the card service fee is at stake when cash isn’t paid yet', () => {
+    expect(section('Cancelling')).toContain(
+      'If you chose cash and haven’t paid it at the venue yet, only the service fee you paid by card is at stake: it goes back to your card within your free time to cancel, and is kept after that.',
+    );
+  });
+
+  it('spells out moving and changing a booking', () => {
+    expect(section('Moving and changing a booking')).toEqual([
+      'The venue may move a booking to another time or pitch of the same format, after agreeing it with the booker. Everyone in the booking is told. No money moves, and the booking keeps its cancellation rules, counted from the new kickoff.',
+      'A player other than the booker who joined before the latest move can leave, until the new kickoff, with a full refund, service fee included, whatever the venue’s cutoff. The booker, and players who joined after the move, follow “Cancelling”.',
+      'When two teams share a booking, each paying half, and the other team joined before the latest move, its captain can cancel that team after the move and every player in it gets their whole share back.',
+      'Once, when the booker paid for the whole booking by card with no venue credit, the venue may also change its format. That counts as the booking’s one format switch (see “Switching format”).',
+      'Bigger format: the booker pays the pitch price difference plus the service fee for each extra player, charged to the card they paid with. If that charge needs their approval or fails, they can pay it in the app within the time shown; if they don’t, nothing changes. The booking moves only once the difference is paid.',
+      'Smaller format: the pitch price difference goes back to the booker’s card and the service fee stays as paid. It is possible only when the players who have joined fit the smaller format.',
+      'If the booking is cancelled later, “Cancelling” applies to everything paid, the difference included, which has no free time of its own.',
+    ]);
+  });
+
+  it('spells out the player’s own switch, at spec 13’s numbers', () => {
+    expect(section('Switching format')).toEqual([
+      'A booking can switch format once, either way, until 6 hours before kickoff (exactly then included), whatever the venue’s cutoff. Everyone in the booking is told. La Rouleta and Gipedo Pano bookings never switch, and a format change by the venue counts as the booking’s switch.',
+      '5 v 5 and 6 v 6: where the venue allows 6 v 6 on its 5-a-side pitches, the booker can switch between them. 6 v 6 splits the same pitch price between 12 players instead of 10.',
+      '5 v 5 to 6 v 6: each player’s part of the pitch gets smaller, and the difference goes back the way they paid: to their card, to the credit they used, or in cash from the venue if their cash was recorded. A payment not yet taken gets it when it is taken; a player who hasn’t paid their cash yet just owes less.',
+      '6 v 6 to 5 v 5: allowed only while 10 or fewer players have joined. Each player’s part gets bigger, and the difference is charged 2 hours after the match, as in “Booking and paying”.',
+      'When the booker paid for everyone, switching between 5 v 5 and 6 v 6 moves no money.',
+      '7 v 7 to 5 v 5: only for a 7 v 7 played on two pitches combined. The game keeps one of them and the other is freed. The booker switches; when two teams share the booking, once both have joined, the captain whose team has more than 5 players switches when the other has 5 or fewer (either captain, when both have 5).',
+      'The booking then costs the venue’s 5-a-side price (half of it for each team, when two teams share it), split between the players still in it. A player whose part goes down gets the difference back the way they paid; a part that goes up is charged 2 hours after the match. The service fee doesn’t change.',
+      'Players above 10 (above 5 in a team, when two teams share it) are each marked “Bench” or “Remove” by the booker or their captain. A benched player stays in the booking and pays an equal share. A removed player leaves and gets a full refund, service fee included, the way they paid.',
+      'When the booker, or a team’s captain, paid for everyone, removed players’ spots just go, with no money for them, and the pitch price difference goes back to the card of whoever paid.',
+    ]);
+  });
+
+  it('puts the two sections after La Rouleta, and follows the rules with no code change', () => {
+    const headings = termsSections(SPEC_RULES).map((s) => s.heading);
+    expect(headings.slice(6, 10)).toEqual(['Gipedo Pano', 'La Rouleta', 'Moving and changing a booking', 'Switching format']);
+    const switching = section('Switching format', CHANGED_RULES);
+    expect(switching[0]).toContain('until 4 hours before kickoff');
+    expect(switching[3]).toContain('charged 3 hours after the match');
+    expect(switching[6]).toContain('charged 3 hours after the match');
+  });
+});
