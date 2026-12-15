@@ -101,7 +101,10 @@ function Breakdown({ teamId, format }: { teamId: string; format: string }) {
   );
 }
 
-function Row({ row, format, open, onToggle }: { row: PowerRankingRow; format: string; open: boolean; onToggle: () => void }) {
+/** One ranked team: rank, team, the move pill and form under the name, the
+ *  rating beside it (under it at large text); tapping it opens its games in
+ *  place. Also the league Overview's Power Ranking card (bug 8). */
+export function RankingRow({ row, format, open, onToggle }: { row: PowerRankingRow; format: string; open: boolean; onToggle: () => void }) {
   const styles = useStyles();
   const { large } = useTextScale();
   const { t } = useTranslation();
@@ -212,7 +215,7 @@ export function PowerRankingRows({ state, reload, format, empty, footer }: Power
       ListEmptyComponent={<EmptyState icon="trophy.fill" message={empty.message} action={empty.action} />}
       ListFooterComponent={footer && rows.length > 0 ? <View style={styles.footer}>{footer}</View> : null}
       renderItem={({ item }) => (
-        <Row
+        <RankingRow
           row={item}
           format={format}
           open={openId === item.team_id}
