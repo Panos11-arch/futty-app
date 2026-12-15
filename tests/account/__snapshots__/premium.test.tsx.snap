@@ -110,6 +110,7 @@ exports[`Go Premium list lists Personal Premium with its rules price and opens t
             onBlur={[Function]}
             onClick={[Function]}
             onFocus={[Function]}
+            onLayout={[Function]}
             onResponderGrant={[Function]}
             onResponderMove={[Function]}
             onResponderRelease={[Function]}
@@ -127,12 +128,15 @@ exports[`Go Premium list lists Personal Premium with its rules price and opens t
                   "paddingHorizontal": 16,
                   "paddingVertical": 12,
                 },
-                {
-                  "borderRadius": 999,
-                  "paddingLeft": 8,
-                  "paddingRight": 12,
-                  "paddingVertical": 8,
-                },
+                [
+                  {
+                    "borderRadius": 999,
+                    "paddingLeft": 8,
+                    "paddingRight": 12,
+                    "paddingVertical": 8,
+                  },
+                  false,
+                ],
                 false,
               ]
             }
@@ -163,95 +167,122 @@ exports[`Go Premium list lists Personal Premium with its rules price and opens t
             <View
               style={
                 {
+                  "alignItems": "center",
+                  "columnGap": 12,
                   "flex": 1,
-                  "gap": 2,
+                  "flexDirection": "row",
+                  "flexWrap": "wrap",
+                  "rowGap": 4,
                 }
               }
+              testID="list-row-body"
             >
-              <Text
-                maxFontSizeMultiplier={2}
+              <View
                 style={
-                  [
-                    {
-                      "fontFamily": "Inter_400Regular",
-                      "fontSize": 16,
-                      "lineHeight": 22,
-                    },
-                    {
-                      "color": "#0B1215",
-                    },
-                    false,
-                    undefined,
-                  ]
-                }
-              >
-                Personal Premium
-              </Text>
-              <Text
-                maxFontSizeMultiplier={2}
-                style={
-                  [
-                    {
-                      "fontFamily": "Inter_500Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    },
-                    {
-                      "color": "#5B6470",
-                    },
-                    false,
-                    undefined,
-                  ]
-                }
-              >
-                €3.99/mo
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="Off"
-              accessible={true}
-              style={
-                [
                   {
-                    "alignItems": "center",
-                    "alignSelf": "flex-start",
-                    "borderRadius": 999,
-                    "flexDirection": "row",
-                    "gap": 4,
+                    "flexBasis": "55%",
+                    "flexGrow": 1,
+                    "flexShrink": 1,
+                    "gap": 2,
+                  }
+                }
+                testID="list-row-text"
+              >
+                <Text
+                  maxFontSizeMultiplier={2}
+                  style={
+                    [
+                      {
+                        "fontFamily": "Inter_400Regular",
+                        "fontSize": 16,
+                        "lineHeight": 22,
+                      },
+                      {
+                        "color": "#0B1215",
+                      },
+                      false,
+                      undefined,
+                    ]
+                  }
+                >
+                  Personal Premium
+                </Text>
+                <Text
+                  maxFontSizeMultiplier={2}
+                  style={
+                    [
+                      {
+                        "fontFamily": "Inter_500Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      },
+                      {
+                        "color": "#5B6470",
+                      },
+                      false,
+                      undefined,
+                    ]
+                  }
+                >
+                  €3.99/mo
+                </Text>
+              </View>
+              <View
+                style={
+                  {
+                    "flexShrink": 0,
                     "maxWidth": "100%",
-                  },
-                  {
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  },
-                  {
-                    "backgroundColor": "#F1F3F5",
-                  },
-                ]
-              }
-              testID="plan-personal-status"
-            >
-              <Text
-                maxFontSizeMultiplier={2}
-                style={
-                  [
-                    {
-                      "fontFamily": "Inter_500Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    },
-                    {
-                      "color": "#5B6470",
-                    },
-                    false,
-                    {
-                      "flexShrink": 1,
-                    },
-                  ]
+                  }
                 }
+                testID="list-row-trailing"
               >
-                Off
-              </Text>
+                <View
+                  accessibilityLabel="Off"
+                  accessible={true}
+                  style={
+                    [
+                      {
+                        "alignItems": "center",
+                        "alignSelf": "flex-start",
+                        "borderRadius": 999,
+                        "flexDirection": "row",
+                        "gap": 4,
+                        "maxWidth": "100%",
+                      },
+                      {
+                        "paddingHorizontal": 12,
+                        "paddingVertical": 6,
+                      },
+                      {
+                        "backgroundColor": "#F1F3F5",
+                      },
+                    ]
+                  }
+                  testID="plan-personal-status"
+                >
+                  <Text
+                    maxFontSizeMultiplier={2}
+                    style={
+                      [
+                        {
+                          "fontFamily": "Inter_500Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
+                        },
+                        {
+                          "color": "#5B6470",
+                        },
+                        false,
+                        {
+                          "flexShrink": 1,
+                        },
+                      ]
+                    }
+                  >
+                    Off
+                  </Text>
+                </View>
+              </View>
             </View>
             <View
               style={

@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Pressable, View, type AccessibilityRole, type AccessibilityState } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, View, type AccessibilityRole, type AccessibilityState, type LayoutChangeEvent } from 'react-native';
 
 import { Avatar } from '@/components/ui/avatar';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
@@ -52,6 +52,11 @@ export function ListRow({
   const styles = useStyles();
   const { colors } = useTheme();
   const pill = variant === 'pill';
+  // Bug hunt 15 December, bug 23: a pill row grown taller than one line
+  // keeps the one-line pill's corners (a card), never an oval.
+  const [tall, setTall] = useState(false);
+  const onLayout = pill ? (e: LayoutChangeEvent) => setTall(e.nativeEvent.layout.height > 2 * PILL_ROW_RADIUS) : undefined;
+  const pillStyle = pill && [styles.pill, tall && styles.pillTall];
   const content = (
     <>
       {leading && 'icon' in leading ? (
@@ -68,15 +73,25 @@ export function ListRow({
         />
       ) : null}
       {leading && 'circle' in leading ? leading.circle : null}
-      <View style={styles.text}>
-        <Text variant="body">{title}</Text>
-        {subtitle ? (
-          <Text variant="callout" tone="inkMuted">
-            {subtitle}
-          </Text>
+      {/* Bug hunt 15 December, bugs 19 and 23: the text and the trailing
+          part share a row that wraps; the text claims at least 55% of it,
+          so at large text the trailing part moves under the text instead of
+          squeezing it into a thin column that breaks inside words. */}
+      <View testID="list-row-body" style={styles.body}>
+        <View testID="list-row-text" style={styles.text}>
+          <Text variant="body">{title}</Text>
+          {subtitle ? (
+            <Text variant="callout" tone="inkMuted">
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        {trailing ? (
+          <View testID="list-row-trailing" style={styles.trailing}>
+            {trailing}
+          </View>
         ) : null}
       </View>
-      {trailing}
       {chevron ? (
         <View testID="list-row-chevron" style={pill && styles.chevronCircle}>
           <IconSymbol name="chevron.right" size={ICON.small} color={pill ? colors.ink : colors.inkMuted} />
@@ -87,7 +102,7 @@ export function ListRow({
 
   if (!onPress) {
     return (
-      <View testID={testID} style={[styles.row, pill && styles.pill]}>
+      <View testID={testID} onLayout={onLayout} style={[styles.row, pillStyle]}>
         {content}
       </View>
     );
@@ -99,7 +114,8 @@ export function ListRow({
       accessibilityState={accessibilityState}
       accessibilityLabel={accessibilityLabel ?? title}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pill && styles.pill, pressed && styles.pressed]}>
+      onLayout={onLayout}
+      style={({ pressed }) => [styles.row, pillStyle, pressed && styles.pressed]}>
       {content}
     </Pressable>
   );
@@ -107,6 +123,14 @@ export function ListRow({
 
 /** The trailing chevron's circle on a pill row. */
 const CHEVRON = 36;
+
+/** A taller pill row's corners: the one-line pill's (a 44 circle and its
+ *  padding), so it reads as a card, never an oval (bug hunt 15 December,
+ *  bug 23). */
+const PILL_ROW_RADIUS = (controlSize.circle.md + 2 * space.sm) / 2;
+
+/** The least of the row the text keeps before the trailing part wraps under it. */
+const TEXT_SHARE = '55%';
 
 const useStyles = makeStyles(({ colors }) => ({
   row: {
@@ -124,6 +148,7 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingRight: space.md,
     paddingVertical: space.sm,
   },
+  pillTall: { borderRadius: PILL_ROW_RADIUS },
   iconCircle: {
     width: controlSize.circle.md,
     height: controlSize.circle.md,
@@ -140,6 +165,8 @@ const useStyles = makeStyles(({ colors }) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  text: { flex: 1, gap: 2 },
+  body: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: space.xs },
+  text: { flexGrow: 1, flexShrink: 1, flexBasis: TEXT_SHARE, gap: 2 },
+  trailing: { flexShrink: 0, maxWidth: '100%' },
   pressed: { backgroundColor: colors.canvas },
 }));
