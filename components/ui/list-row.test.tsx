@@ -7,6 +7,12 @@ jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
 
+let mockFontScale = 1;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale }),
+}));
+
 describe('ListRow', () => {
   it('renders title and subtitle as plain content', async () => {
     await render(<ListRow title="Payment methods" subtitle="Visa ending 4242" />);
@@ -33,6 +39,55 @@ describe('ListRow', () => {
   });
 });
 
+// Bug hunt 15 December, bugs 19 and 23: «106,30 € Πληρώθηκε» kept its full
+// width and squeezed the text into a thin column that broke inside words.
+// The text and the trailing part share a row that wraps: the text claims
+// at least 55% of it, so the trailing part moves under the text when the
+// two don't fit side by side.
+describe('ListRow at large text', () => {
+  const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  const { TestThemeProvider } = jest.requireActual<typeof import('@/lib/theme/theme-provider')>('@/lib/theme/theme-provider');
+  const row = (slider: number, phone: number) => (
+    <TestThemeProvider settings={{ textScale: slider }} system={{ fontScale: phone }}>
+      <ListRow variant="pill" title="Personal Premium" subtitle="€4.99 a month" trailing={<Text>Off</Text>} />
+    </TestThemeProvider>
+  );
+
+  // Review on #546: with the app's «Μέγεθος κειμένου» at 200% and the phone
+  // at 100%, «Ανενεργό» stayed beside «Προ / σωπ / ικό / Pre / miu / m».
+  it('the app setting at 200%, the phone at 100%: the trailing part goes under the text', async () => {
+    mockFontScale = 1;
+    await render(row(2, 1));
+    expect(flatStyle(screen.getByTestId('list-row-body'))).toMatchObject({ flexDirection: 'column', alignItems: 'flex-start' });
+    expect(flatStyle(screen.getByTestId('list-row-text'))).toMatchObject({ flexBasis: 'auto', alignSelf: 'stretch' });
+  });
+
+  it('the phone at 200%, the app at 100%: the same', async () => {
+    mockFontScale = 2;
+    await render(row(1, 2));
+    expect(flatStyle(screen.getByTestId('list-row-body')).flexDirection).toBe('column');
+  });
+
+  it('both at 100%: side by side, wrapping only if they don’t fit', async () => {
+    mockFontScale = 1;
+    await render(row(1, 1));
+    expect(flatStyle(screen.getByTestId('list-row-body'))).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+  });
+
+  it('the text and the trailing part wrap, the text keeping at least 55%', async () => {
+    await render(<ListRow variant="pill" title="You" subtitle="Made the booking · Paid in the app" trailing={<Text>€106.30</Text>} />);
+    const body = screen.getByTestId('list-row-body');
+    expect(flatStyle(body)).toMatchObject({ flex: 1, flexDirection: 'row', flexWrap: 'wrap' });
+    expect(flatStyle(screen.getByTestId('list-row-text'))).toMatchObject({ flexGrow: 1, flexShrink: 1, flexBasis: '55%' });
+    expect(flatStyle(screen.getByTestId('list-row-trailing'))).toMatchObject({ flexShrink: 0, maxWidth: '100%' });
+  });
+
+  it('no trailing part: no empty piece', async () => {
+    await render(<ListRow title="Settings" />);
+    expect(screen.queryByTestId('list-row-trailing')).toBeNull();
+  });
+});
+
 describe('ListRow avatar look (S18)', () => {
   it('passes an illustration through to the avatar', async () => {
     await render(<ListRow title="Andreas Georgiou" leading={{ avatar: { name: 'Andreas Georgiou', kit: { illustration: 'avatar-09' } } }} />);
@@ -55,6 +110,21 @@ describe('ListRow pill', () => {
       borderRadius: radius.pill,
       backgroundColor: lightPalette.surface,
     });
+  });
+
+  // Bug hunt 15 December, bug 23: at 200% the Premium row grew tall and
+  // radius.pill turned it into an oval. Taller than one line (a 44 circle
+  // and its padding, 60), it keeps that pill's corners: a card.
+  it.each([
+    ['pressable', () => {}],
+    ['not pressable', undefined],
+  ])('a pill row grown taller than one line is a card, not an oval (%s)', async (_, onPress) => {
+    await render(<ListRow variant="pill" title="Personal Premium" testID="row" onPress={onPress} />);
+    const row = screen.getByTestId('row');
+    await fireEvent(row, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 60 } } });
+    expect(flatStyle(screen.getByTestId('row')).borderRadius).toBe(radius.pill);
+    await fireEvent(row, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 280 } } });
+    expect(flatStyle(screen.getByTestId('row')).borderRadius).toBe(30);
   });
 
   it('puts an icon inside a 44 fill circle', async () => {
