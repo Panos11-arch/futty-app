@@ -4,7 +4,7 @@
 // when a file is imported. English is pinned by each file's own tests.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Image } from 'expo-image';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Modal, View } from 'react-native';
 
 import { CASES, show } from '@/tests/r4c/scale';
@@ -69,6 +69,7 @@ jest.mock('@/lib/player-card', () => ({
 /* eslint-disable import/first */
 import { RootNavigator } from '@/app/_layout';
 import { AppHeader } from '@/components/navigation/app-header';
+import { HeaderTitle } from '@/components/navigation/header-title';
 import { CardQrFullScreen } from '@/components/navigation/card-qr-full-screen';
 import { FuttyTabBar } from '@/components/navigation/futty-tab-bar';
 import { cardLoadFailed, MyCardSheet } from '@/components/navigation/my-card-sheet';
@@ -147,6 +148,23 @@ describe('lib lines in Greek', () => {
   it('an Edge Function error with nothing to read', async () => {
     expect(await readFunctionError({})).toEqual({ message: 'Κάτι πήγε στραβά.', body: null, reason: null });
   });
+});
+
+// Retest 14 December (Part 2): every branded header draws its title with
+// HeaderTitle (one line, shrinks to fit then "…", grows with the text size;
+// components/navigation/header-title.test.tsx), not as native text.
+it('every branded header draws its title with HeaderTitle', async () => {
+  await render(withTheme(<RootNavigator />));
+  const branded = [...mockScreens.values()].filter(
+    (o): o is { headerStyle: object; headerTitle?: (p: { children: string }) => ReactElement<{ children: string }> } =>
+      typeof o === 'object' && o !== null && 'headerStyle' in o,
+  );
+  expect(branded.length).toBeGreaterThan(10);
+  for (const options of branded) {
+    const title = options.headerTitle?.({ children: 'Διαχείριση γηπέδου' });
+    expect(title?.type).toBe(HeaderTitle);
+    expect(title?.props.children).toBe('Διαχείριση γηπέδου');
+  }
 });
 
 describe('the root layout’s titles follow the language at render', () => {
