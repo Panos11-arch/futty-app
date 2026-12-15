@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { DISABLED_OPACITY, ICON, slopTo44 } from '@/components/ui/foundation';
+import { ICON, slopTo44 } from '@/components/ui/foundation';
 import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
 import { Text, useToneColour, type TextTone } from '@/components/ui/text';
 import { controlSize, radius, space, type ColorName } from '@/constants/futty-theme';
@@ -11,6 +11,10 @@ import { makeStyles } from '@/lib/theme';
  * Every button is a pill (Futty Redesign 2). primary: green with dark text,
  * the one main action. dark: night fill. secondary: surface with a border.
  * destructive: a danger outline with red text. plain: text only.
+ * Disabled (bug hunt 15 December, venue 10): the theme's fill with muted
+ * text (plain: muted text only), readable in light and dark; dimming the
+ * whole pill left dark green on dark green in dark mode. Loading keeps its
+ * look: it is busy, not disabled.
  */
 export type ButtonVariant = 'primary' | 'dark' | 'secondary' | 'destructive' | 'plain';
 
@@ -71,7 +75,9 @@ export function Button({
   const styles = useStyles();
   const inactive = loading || disabled;
   const look = looks[variant];
-  const ink = useToneColour(look.tone);
+  const greyed = disabled && !loading;
+  const tone: TextTone = greyed ? 'inkMuted' : look.tone;
+  const ink = useToneColour(tone);
   const shape = SIZE[size];
 
   const handlePress = () => {
@@ -95,7 +101,7 @@ export function Button({
         styles[variant],
         styles[shape],
         fullWidth && styles.fullWidth,
-        disabled && !loading && styles.disabled,
+        greyed && (variant === 'plain' ? undefined : styles.disabled),
         pressed && styles.pressed,
       ]}>
       {loading ? (
@@ -105,7 +111,7 @@ export function Button({
       ) : (
         <View style={styles.content}>
           {icon ? <IconSymbol name={icon} size={ICON.small} color={ink} /> : null}
-          <Text variant={shape === 'sm' ? 'callout' : 'headline'} tone={look.tone} style={styles.label}>
+          <Text variant={shape === 'sm' ? 'callout' : 'headline'} tone={tone} style={styles.label}>
             {label}
           </Text>
         </View>
@@ -140,7 +146,7 @@ const useStyles = makeStyles(({ colors, hairline }) => {
     md: { minHeight: controlSize.pill.md },
     sm: { minHeight: controlSize.pill.sm, paddingHorizontal: space.md },
     fullWidth: { alignSelf: 'stretch' },
-    disabled: { opacity: DISABLED_OPACITY },
+    disabled: { backgroundColor: colors.fill, borderColor: colors.border },
     pressed: { opacity: 0.8 },
     spinnerRow: { flexDirection: 'row', alignItems: 'center' },
     content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
