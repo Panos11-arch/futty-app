@@ -53,6 +53,7 @@ import {
 import { formatPoints, rankMove } from '@/lib/match/power-ranking-api';
 import { useCompetitionAwards, useCompetitionPowerRanking } from '@/lib/match/use-competition';
 import { makeStyles } from '@/lib/theme';
+import { useTextScale } from '@/lib/use-text-scale';
 import { keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
 
 /** Player of the season needs this many matches (match-record.md 1n item 5,
@@ -184,6 +185,7 @@ export function PlayerOfTheSeason({
 
 export function PowerTop({ seasonId, onGo }: { seasonId: string; onGo: () => void }) {
   const styles = useStyles();
+  const { large } = useTextScale();
   const { t } = useTranslation();
   const power = useCompetitionPowerRanking(seasonId);
   if (power.status === 'loading') return <SkeletonBlock width="100%" height={200} />;
@@ -191,31 +193,41 @@ export function PowerTop({ seasonId, onGo }: { seasonId: string; onGo: () => voi
   return (
     <Card testID="competition-power-top">
       <Text variant="title">{t('leagues.overview.powerRankings')}</Text>
-      {power.rows.slice(0, 4).map((r) => {
-        const move = rankMove(r.position_change);
-        return (
-          <View key={r.team_id} style={styles.powerRow} testID={`competition-power-top-${r.team_id}`}>
-            <View style={styles.rank}>
-              <Text variant="callout" tabular>
-                {String(r.position)}
-              </Text>
-            </View>
-            <View style={styles.flex}>
-              <TeamLink teamId={r.team_id} name={r.team_name} />
-              <View style={styles.pills}>
-                <View accessible accessibilityLabel={move.spoken}>
-                  <StatusPill label={move.label} tone={MOVE_TONE[move.direction]} size="sm" testID={`competition-power-move-${r.team_id}`} />
-                </View>
-              </View>
-            </View>
-            <View style={styles.points}>
+      {/* Bug hunt 15 Dec, bug 8: laid out as the full tab's rows
+          (power-ranking-list): space between rows, the move pill in a line
+          under the team inside its row, and at large text the rating joins
+          that line. */}
+      <View style={styles.powerRows} testID="competition-power-rows">
+        {power.rows.slice(0, 4).map((r) => {
+          const move = rankMove(r.position_change);
+          const points = (
+            <View style={styles.points} testID={`competition-power-points-${r.team_id}`}>
               <Text variant="headline" tabular>
                 {formatPoints(r.points)}
               </Text>
             </View>
-          </View>
-        );
-      })}
+          );
+          return (
+            <View key={r.team_id} style={styles.powerRow} testID={`competition-power-top-${r.team_id}`}>
+              <View style={styles.rank}>
+                <Text variant="callout" tabular>
+                  {String(r.position)}
+                </Text>
+              </View>
+              <View style={styles.powerMain} testID={`competition-power-main-${r.team_id}`}>
+                <TeamLink teamId={r.team_id} name={r.team_name} />
+                <View style={styles.powerBelow} testID={`competition-power-below-${r.team_id}`}>
+                  <View accessible accessibilityLabel={move.spoken}>
+                    <StatusPill label={move.label} tone={MOVE_TONE[move.direction]} size="sm" testID={`competition-power-move-${r.team_id}`} />
+                  </View>
+                  {large ? <View style={styles.pushRight}>{points}</View> : null}
+                </View>
+              </View>
+              {large ? null : points}
+            </View>
+          );
+        })}
+      </View>
       <View style={styles.end}>
         <Button label={t('leagues.overview.goToPower')} variant="secondary" size="sm" onPress={onGo} testID="competition-power-go" />
       </View>
@@ -454,7 +466,11 @@ const useStyles = makeStyles(({ colors }) => ({
   dates: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: space.xs },
   playerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   playerMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
-  powerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  powerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH + space.lg },
+  powerRows: { gap: space.sm },
+  powerMain: { flex: 1, gap: space.xs },
+  powerBelow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
+  pushRight: { marginLeft: 'auto' },
   rank: { width: RANK, height: RANK, borderRadius: radius.pill, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
   points: {
     flexShrink: 0,

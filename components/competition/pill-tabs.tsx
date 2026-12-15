@@ -17,6 +17,10 @@
 // ever under it (my call). The slot depends only on whether the tabs fit
 // (text size), never on where the row is scrolled: at the end the arrow
 // hides and its slot stays, so nothing moves.
+// Bug hunt 15 Dec (bug 8): on a league (a small overflow) choosing the last
+// tab left the row a few points short of its end, so the arrow stayed and a
+// tap seemed to do nothing. A chosen tab near the end scrolls all the way,
+// and every scroll the app makes is kept as where the row is.
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
@@ -64,14 +68,26 @@ export function PillTabs<T extends string>({ tabs, value, onChange, accessibilit
   const places = useRef(new Map<T, { x: number; width: number }>());
   const more = overflow && view.width > 0 && view.content - (view.x + view.width) > END_SLACK;
 
-  // A chosen tab that is partly hidden scrolls fully into view.
+  /** Scrolls to x and keeps it as where the row is: Android may send no
+   *  scroll event for a scroll the app makes (bug hunt 15 Dec, bug 8). */
+  const scrollToX = (x: number) => {
+    scroll.current?.scrollTo({ x, animated: true });
+    setView((v) => (v.x === x ? v : { ...v, x }));
+  };
+
+  // A chosen tab that is partly hidden scrolls fully into view. Bug hunt 15
+  // Dec, bug 8: near the end it goes all the way, so the track's own padding
+  // and border aren't left hidden with the arrow still showing.
   useEffect(() => {
     const place = places.current.get(value);
     if (!place || view.width === 0) return;
+    const end = Math.max(0, view.content - view.width);
     const left = EDGE + place.x;
     const right = EDGE + place.x + place.width;
-    if (right > view.x + view.width) scroll.current?.scrollTo({ x: right + EDGE - view.width, animated: true });
-    else if (left < view.x) scroll.current?.scrollTo({ x: Math.max(0, left - EDGE), animated: true });
+    if (right > view.x + view.width) {
+      const target = right + EDGE - view.width;
+      scrollToX(end - target < EDGE ? end : Math.min(target, end));
+    } else if (left < view.x) scrollToX(Math.max(0, left - EDGE));
     // Only when the choice changes: scrolling by hand never pulls it back.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
@@ -80,11 +96,7 @@ export function PillTabs<T extends string>({ tabs, value, onChange, accessibilit
     const x = e.nativeEvent.contentOffset.x;
     setView((v) => (v.x === x ? v : { ...v, x }));
   };
-  const scrollOn = () => {
-    const next = Math.min(view.x + view.width * 0.8, Math.max(0, view.content - view.width));
-    scroll.current?.scrollTo({ x: next, animated: true });
-    setView((v) => ({ ...v, x: next }));
-  };
+  const scrollOn = () => scrollToX(Math.min(view.x + view.width * 0.8, Math.max(0, view.content - view.width)));
 
   return (
     <View
@@ -112,7 +124,8 @@ export function PillTabs<T extends string>({ tabs, value, onChange, accessibilit
         // animated scroll stops counts, so the arrow hides at the end.
         onMomentumScrollEnd={onScroll}
         onScrollEndDrag={onScroll}
-        scrollEventThrottle={64}
+        // Every frame, so a slow drag is followed too (bug hunt 15 Dec, bug 8).
+        scrollEventThrottle={16}
         contentContainerStyle={styles.content}>
         <View style={styles.track}>
           {tabs.map((tab) => {
