@@ -236,8 +236,11 @@ begin
   perform tests.act_as_postgres();
 
   -- Age on the booking day: 18 today, but 17 on yesterday's game, so gone
-  -- once it ended (the adult booker stays).
-  v_old := tests.pp_game(v_venue, v_adult, 0, 'pp-yesterday', now() - interval '1 day', 5);
+  -- once it ended (the adult booker stays). Yesterday at 12:00 Cyprus time,
+  -- not now() - 1 day: late in the evening that game ran past midnight into
+  -- today, when the player is already 18, and the test failed.
+  v_old := tests.pp_game(v_venue, v_adult, 0, 'pp-yesterday',
+                         ((tests.cyprus_today() - 1)::timestamp + time '12:00') at time zone 'Asia/Nicosia', 5);
   perform tests.act_as(v_turns);
   perform tests.join_booking(v_old.id, v_turns);
   perform tests.act_as(v_owner);
