@@ -831,11 +831,11 @@ describe('no-shows', () => {
   });
 
   it.each([
-    ['checked_in', 'qr', { label: 'Checked in', tone: 'success' }],
-    ['checked_in', 'captain', { label: 'Checked in', tone: 'success' }],
-    ['checked_in', 'venue', { label: 'Ticked by venue', tone: 'success' }],
-    ['not_yet', null, { label: 'Not checked in yet', tone: 'inkMuted' }],
-    ['missing', null, { label: "Didn't check in", tone: 'warning' }],
+    ['checked_in', 'qr', { label: 'Arrived', tone: 'success' }],
+    ['checked_in', 'captain', { label: 'Arrived', tone: 'success' }],
+    ['checked_in', 'venue', { label: 'Arrived', tone: 'success' }],
+    ['not_yet', null, { label: 'Not yet', tone: 'inkMuted' }],
+    ['missing', null, { label: "Didn't arrive", tone: 'warning' }],
     ['no_show', null, { label: 'No-show', tone: 'danger' }],
   ] as const)('names %s (%s)', (attendance, method, label) => {
     expect(attendanceLabel(attendance, method)).toEqual(label);
@@ -855,10 +855,10 @@ describe('no-shows', () => {
 
   it.each([
     ['check_in_used', "They've already voted or rated, so this can't be undone."],
-    ['check_in_closed', 'Check-in for this game is closed.'],
+    ['check_in_closed', 'Marking arrivals for this game is closed.'],
     ['not_in_match', "This player doesn't hold a spot in this game."],
-    ['not_checked_in', "This player isn't checked in."],
-    ['not_venue_check_in', 'Checked in by them or their captain. Can’t undo here.'],
+    ['not_checked_in', "This player isn't marked as arrived."],
+    ['not_venue_check_in', 'Marked by their captain. Can’t undo here.'],
     ['match_not_found', 'This game is no longer there.'],
     // Everything else reads as the dashboard's other refusals do.
     ['not_venue_staff', "You're not staff at this venue."],

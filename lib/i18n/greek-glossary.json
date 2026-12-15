@@ -770,13 +770,13 @@
     },
     {
       "en": [
-        "Check-in"
+        "Arrived"
       ],
-      "el": "δήλωση παρουσίας",
-      "appliesTo": "A player's check-in at a game.",
-      "decidedBy": "Dimitris",
-      "date": "9 December 2026",
-      "note": "Past forms «Δηλώθηκε παρουσία» / «Δεν δηλώθηκε παρουσία». No en.json string equals this yet: it guides sentences."
+      "el": "Ήρθε",
+      "appliesTo": "A player's attendance on the venue's booking sheet, once venue staff tapped «Σημείωσε άφιξη» or their captain ticked them while logging.",
+      "decidedBy": "Panos",
+      "date": "14 December 2026",
+      "note": "Was «δήλωση παρουσίας» (Dimitris, 9 December). QR check-in is removed (spec 05, 30 November), so nobody «δηλώνει παρουσία»: the label «Παρουσία» stays, its value is short. Before: «Όχι ακόμα» / Not yet; after the game, not marked: «Δεν ήρθε» / Didn't arrive; the action in sentences: «σήμανση άφιξης»."
     },
     {
       "en": [

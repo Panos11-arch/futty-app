@@ -104,7 +104,11 @@ describe('the day board in Greek', () => {
     expect(venuePlayerStateLabel('accepted').label).toBe('Έγινε δεκτή');
     expect(rosterStateLabel('covered').label).toBe('Πληρώθηκε από το άτομο που έκανε την κράτηση');
     expect(venuePlayerStateLabel('lapsed').label).toBe('Χωρίς απάντηση πριν από την έναρξη');
-    expect(attendanceLabel('checked_in', 'venue')?.label).toBe('Σημειώθηκε από το γήπεδο');
+    // Retest 14 December: short, the label already says «Παρουσία».
+    expect(attendanceLabel('checked_in', 'venue')?.label).toBe('Ήρθε');
+    expect(attendanceLabel('checked_in', 'captain')?.label).toBe('Ήρθε');
+    expect(attendanceLabel('not_yet', null)?.label).toBe('Όχι ακόμα');
+    expect(attendanceLabel('missing', null)?.label).toBe('Δεν ήρθε');
     expect(attendanceLabel('no_show', null)?.label).toBe('Απουσία');
   });
 
@@ -146,12 +150,13 @@ describe('the day board in Greek', () => {
     expect(describeVenueError('game_started')).toBe('Ο αγώνας έχει ξεκινήσει, οπότε δεν μπορεί να ακυρωθεί.');
     expect(describeVenueError('slot_blocked')).toBe('Το γήπεδο είναι αποκλεισμένο τότε. Πάτησε «Άρση αποκλεισμού» ή διάλεξε άλλη ώρα.');
     expect(describeVenueError('venue_closed')).toBe('Το γήπεδο είναι κλειστό εκείνη την ημέρα.');
-    expect(describeAttendanceError('not_venue_check_in')).toBe('Η παρουσία δηλώθηκε από το ίδιο το άτομο ή από αρχηγό. Δεν μπορεί να αναιρεθεί εδώ.');
+    expect(describeAttendanceError('not_venue_check_in')).toBe('Την άφιξη τη σημείωσε ο/η αρχηγός. Δεν μπορεί να αναιρεθεί εδώ.');
     expect(describeVenueError('something_new')).toBe('Κάτι πήγε στραβά. Δοκίμασε ξανά.');
     expect(describeVenueError('ui.errors.tryAgain')).toBe('Κάτι πήγε στραβά. Δοκίμασε ξανά.');
     expect(describeVenuePlayerError('counter_booking')).toBe('Μπορείς να προτείνεις άτομο μόνο σε κράτηση μέσω εφαρμογής.');
     expect(describeVenuePlayerError('slot_full')).toBe(describeVenueError('slot_full'));
-    expect(describeAttendanceError('check_in_closed')).toBe('Η δήλωση παρουσίας για αυτόν τον αγώνα έκλεισε.');
+    expect(describeAttendanceError('check_in_closed')).toBe('Η σήμανση άφιξης για αυτόν τον αγώνα έκλεισε.');
+    expect(describeAttendanceError('not_checked_in')).toBe('Δεν έχει σημειωθεί άφιξη για αυτό το άτομο.');
     const codes = [
       'slot_blocked', 'outside_opening_hours', 'venue_closed', 'slot_ended', 'price_required', 'name_required',
       'not_venue_staff', 'match_not_over', 'already_collected', 'already_cancelled', 'invalid_time_range',
