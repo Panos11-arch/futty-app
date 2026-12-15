@@ -1,6 +1,14 @@
 import { i18n } from '@/lib/i18n';
 
-import { describeSharePayment, formatEuros, formatEurosIn, formatEurosPlain, formatEurosShort, parseEurosInput } from './format';
+import {
+  describeSharePayment,
+  formatEuros,
+  formatEurosIn,
+  formatEurosInput,
+  formatEurosPlain,
+  formatEurosShort,
+  parseEurosInput,
+} from './format';
 
 // What staff type as a walk-in's price (docs/specs/13-payments-bookings.md
 // "Venue dashboard"): read as whole cents from the digits, never through a
@@ -29,6 +37,35 @@ describe('parseEurosInput', () => {
       expect(parseEurosInput(text)).toBeNull();
     },
   );
+});
+
+// Bug hunt 15 December (venue 2): the walk-in price field showed «60.00» in
+// the Greek app, under «Η τιμή σου είναι 60,00 €». A typed amount is written
+// with the language's decimal mark, no € and no thousands mark, and reads
+// back as the same cents with either mark.
+describe('formatEurosInput', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it.each([
+    ['en', 6000, '60.00'],
+    ['en', 4550, '45.50'],
+    ['en', 5, '0.05'],
+    ['en', 123456, '1234.56'],
+    ['el', 6000, '60,00'],
+    ['el', 4550, '45,50'],
+    ['el', 5, '0,05'],
+    ['el', 123456, '1234,56'],
+  ])('%s: %i cents is %s', async (language, cents, text) => {
+    await i18n.changeLanguage(language);
+    expect(formatEurosInput(cents)).toBe(text);
+    expect(parseEurosInput(text)).toBe(cents);
+  });
+
+  it('takes integer cents only', () => {
+    expect(() => formatEurosInput(1.5)).toThrow('formatEurosInput takes integer cents');
+  });
 });
 
 describe('formatEurosPlain', () => {

@@ -4290,6 +4290,8 @@
       "trainingNote": "{note}. Manage it under Recurring training slots.",
       "openCustomerLabel": "{name}, open customer",
       "cancelled": "Booking cancelled. Every player has been told.",
+      "counterCancelled": "Booking cancelled.",
+      "cancelledState": "Cancelled",
       "bookedBy": "Booked by {name}",
       "bookedByPlayer": "Booked by a player",
       "callLabel": "Call {name}",

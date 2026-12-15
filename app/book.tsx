@@ -196,7 +196,7 @@ export default function BookScreen() {
         options={{
           title: t('ui.icons.search'),
           headerRight: () => (
-            <View style={styles.header}>
+            <View testID="book-header-actions" style={styles.header}>
               <Pressable
                 testID="book-view-map"
                 accessibilityRole="button"
@@ -277,7 +277,8 @@ export default function BookScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  // Bug hunt 15 December (player 17): a gap from the title, at 200% too.
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginStart: space.md },
   headerButton: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: space.xs },
   greyed: { opacity: DISABLED_OPACITY },
 });

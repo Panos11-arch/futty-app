@@ -121,11 +121,14 @@ describe('booking block lines', () => {
     expect(blockFormat('7-a-side')).toBe('7x7');
   });
 
-  // On a 390-point phone: 116 points of text at 100%, 254 at 200%.
+  // On a 390-point phone: 116 points of text at 100%, 254 at 200%. Bug hunt
+  // 15 December (venue 1): on Android «11:30–12:30 · 5x5» wraps at 116
+  // points, so the guess keeps a margin and drops the format there; the
+  // phone's own measure (day-calendar.tsx) puts it back when it fits.
   it.each([
-    ['en', 1, '11:30–12:30 · 5x5'],
+    ['en', 1, '11:30–12:30'],
     ['en', 2, '11:30–12:30 · 5x5'],
-    ['el', 1, '11:30–12:30 · 5x5'],
+    ['el', 1, '11:30–12:30'],
     ['el', 2, '11:30–12:30 · 5x5'],
   ])('%s at %sx: the extras go from the end, the pitch count first, then the format', async (language, scale, text) => {
     await i18n.changeLanguage(language);
@@ -134,7 +137,8 @@ describe('booking block lines', () => {
 
   it('with room, line 2 keeps everything', () => {
     expect(fitDetail(['11:30–12:30', '5x5', '2 γήπεδα'], 400, 1)).toEqual({ text: '11:30–12:30 · 5x5 · 2 γήπεδα', lines: 1 });
-    expect(fitDetail(['11:30–12:30', '5x5', '2 γήπεδα'], 116, 1).text).toBe('11:30–12:30 · 5x5');
+    expect(fitDetail(['11:30–12:30', '5x5', '2 γήπεδα'], 130, 1).text).toBe('11:30–12:30 · 5x5');
+    expect(fitDetail(['11:30–12:30', '5x5', '2 γήπεδα'], 116, 1).text).toBe('11:30–12:30');
     expect(fitDetail(['11:30–12:30', '5x5', '2 γήπεδα'], 100, 1).text).toBe('11:30–12:30');
   });
 
@@ -157,6 +161,12 @@ describe('booking block lines', () => {
     expect(linesThatFit(lines, 8 + 20 + 17, 1)).toBe(1);
     // The name always stays, even with no room for it.
     expect(linesThatFit(lines, 10, 2)).toBe(1);
+  });
+
+  it('line 2 carries every way it can be written, longest last, for the phone to measure', () => {
+    expect(detailAt(1).options).toEqual(['11:30–12:30', '11:30–12:30 · 5x5', '11:30–12:30 · 5x5 · 2 pitches']);
+    const earlier = blockLines(appBooking(), { earlier: true }, room(1))[1];
+    expect(earlier.options).toEqual(['Earlier start · 18:00–19:00', 'Earlier start · 18:00–19:00 · 5x5']);
   });
 
   it('says when it started earlier, the time never cut: it wraps instead', () => {

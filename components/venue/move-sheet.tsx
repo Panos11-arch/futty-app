@@ -25,13 +25,17 @@
 // scrolls to the chosen time when it isn't in view (B6, B7). A format
 // change's amounts come after the pickers, so a tapped chip never moves
 // under the finger.
+// Bug hunt 15 December (venue 4): an answer belongs to the slot it was
+// asked for, so the moment a new one is picked «Νέα» shows it with
+// «Έλεγχος…» and the last pick's refusal goes, in the tap's own render. The
+// answer's slot holds one line, so no gap opens above «Ημέρα».
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { FactPill } from '@/components/booking/booking-pills';
 import { Button, Chip, Sheet, Text } from '@/components/ui';
 import { DayField } from '@/components/venue/closure-sheet';
-import { space } from '@/constants/futty-theme';
+import { space, typeSpec } from '@/constants/futty-theme';
 import type { FormatChange, MoveCheck, MoveResult, MoveSlot } from '@/lib/booking-move';
 import { useTranslation } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
@@ -106,9 +110,11 @@ export function MoveSheet({
   const [target, setTarget] = useState<MoveTarget>(initial ? { ...initial, format: initial.format ?? null } : own);
   // The format chip staff tapped; null after a drop until they tap one.
   const [picked, setPicked] = useState<string | null>(initial ? (initial.format ?? null) : booking.format);
-  const [answer, setAnswer] = useState<CheckAnswer | { status: 'checking' } | null>(null);
+  // The server's answer, with the slot it was asked for.
+  const [asked, setAsked] = useState<{ key: string; answer: CheckAnswer } | null>(null);
   const [saving, setSaving] = useState(false);
-  const [saveRefusal, setSaveRefusal] = useState<string | null>(null);
+  // A refusal on Save, with the slot it was for.
+  const [refusedSave, setRefusedSave] = useState<{ key: string; reason: string } | null>(null);
   const [phone, setPhone] = useState<{ name: string | null; phone: string } | null>(null);
   const [combinations, setCombinations] = useState<MoveCombination[]>([]);
   const checker = useMemo(() => createMoveChecker(booking.id, check), [booking.id, check]);
@@ -134,19 +140,22 @@ export function MoveSheet({
 
   const unchanged =
     target.day === own.day && target.start === own.start && sameIds(target.pitchIds, own.pitchIds) && !target.format;
+  const key = `${target.day}|${target.start}|${target.pitchIds.join(',')}|${target.format ?? ''}`;
+  // Nothing while unchanged; the answer for this very slot; else checking.
+  const answer: CheckAnswer | { status: 'checking' } | null = unchanged
+    ? null
+    : asked?.key === key
+      ? asked.answer
+      : { status: 'checking' };
+  const saveRefusal = refusedSave?.key === key ? refusedSave.reason : null;
   useEffect(() => {
-    setSaveRefusal(null);
-    if (unchanged) {
-      setAnswer(null);
-      return;
-    }
-    setAnswer({ status: 'checking' });
+    if (unchanged) return;
     void checker.ask(target).then((a) => {
-      if (a && alive.current) setAnswer(a);
+      if (a && alive.current) setAsked({ key, answer: a });
     });
-    // target's parts are what matter.
+    // target's parts (its key) are what matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checker, target.day, target.start, target.pitchIds.join(','), target.format, unchanged]);
+  }, [checker, key, unchanged]);
 
   const checked = answer && answer.status !== 'checking' ? answer.check : null;
   // The format shown: the one picked; after a drop, the one the server
@@ -203,12 +212,12 @@ export function MoveSheet({
   async function save() {
     if (!ok || saving) return;
     setSaving(true);
-    setSaveRefusal(null);
+    setRefusedSave(null);
     const result = await move(booking.id, target.day, target.start, target.pitchIds, target.format ?? null);
     if (!alive.current) return;
     setSaving(false);
     if ('data' in result) onMoved(result.data);
-    else setSaveRefusal(moveReasonWords(result.reason, result.detail ?? null));
+    else setRefusedSave({ key, reason: moveReasonWords(result.reason, result.detail ?? null) });
   }
 
   return (
@@ -397,5 +406,5 @@ const styles = StyleSheet.create({
   section: { gap: space.sm },
   row: { gap: space.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  reasonSlot: { minHeight: space.xxl },
+  reasonSlot: { minHeight: typeSpec.body.line },
 });

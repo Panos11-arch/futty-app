@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { loadWithFile } from '@/components/ui/test-utils';
 import { canRefund, OrdersView } from '@/components/venue/orders-view';
@@ -146,5 +147,18 @@ describe('OrdersView', () => {
     mockRpc.mockImplementation(() => Promise.resolve({ data: null, error: { message: 'boom' } }));
     await render(<OrdersView venueId="v1" now={NOW} />);
     expect(await screen.findByText("Couldn't load today's orders. Try again.")).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('orders-scroll').props.contentContainerStyle).padding).toBe(16);
+  });
+
+  // Bug hunt 15 December (venue 7): «Παραγγελίες · σήμερα» sat against the
+  // screen's edge. The screen keeps the page's side margin, and scrolls.
+  it.each(['loading', 'ready'])('%s: the heading and cards keep the page’s side margin, and the list scrolls', async (state) => {
+    if (state === 'loading') mockRpc.mockImplementation(() => new Promise(() => {}));
+    await render(<OrdersView venueId="v1" now={NOW} />);
+    if (state === 'ready') await screen.findByText('Orders · today');
+    const scroll = screen.getByTestId('orders-scroll');
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).padding).toBe(16);
+    if (state === 'ready') expect(within(scroll).getByText('Orders · today')).toBeTruthy();
+    else expect(within(scroll).getByTestId('orders-loading')).toBeTruthy();
   });
 });

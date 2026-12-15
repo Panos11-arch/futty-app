@@ -4290,6 +4290,8 @@
       "trainingNote": "{note}. Διαχειρίσου τη στις «Επαναλαμβανόμενες προπονήσεις».",
       "openCustomerLabel": "{name}, άνοιγμα καρτέλας πελάτη",
       "cancelled": "Η κράτηση ακυρώθηκε. Ενημερώθηκαν όλοι οι παίκτες.",
+      "counterCancelled": "Η κράτηση ακυρώθηκε.",
+      "cancelledState": "Ακυρώθηκε",
       "bookedBy": "Κράτηση από: {name}",
       "bookedByPlayer": "Κράτηση από ένα άτομο",
       "callLabel": "Κλήση: {name}",

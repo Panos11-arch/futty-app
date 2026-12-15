@@ -3,8 +3,16 @@
 // player" (the server's cheapest per-player price among the times shown),
 // the amenities (up to 4 icons, S5A) and the free start times. The card opens the venue page; a
 // time opens that slot (lib/booking-search openTimeSlot).
+// Bug hunt 15 December (player 17): at 200% the price took the whole line
+// and squeezed «Λευκωσία» into a one-letter column. Areas can be long at
+// 100% too («Λευκωσία (Λακατάμια)»), so the card measures: hidden one-line
+// copies of the place and the price, and the row's width. The price sits
+// beside the place only when both fit on one line; otherwise, and until
+// measured, it goes under the place, so nothing is ever squeezed or moves
+// into a squeeze.
 import { Image } from 'expo-image';
-import { Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 
 import { Card, Chip, Text } from '@/components/ui';
 import { DISABLED_OPACITY, ICON, MIN_TOUCH } from '@/components/ui/foundation';
@@ -39,6 +47,15 @@ export function VenueResultCard({ result, severalDays, timesDisabled, onOpen, on
   // The town in the language shown (re-check, r18); the server keeps its own name.
   const place = [distance, result.area && cityLabel(result.area), result.town && cityLabel(result.town)].filter(Boolean).join(' · ');
   const price = result.from_player_cents === null ? null : t('bookSearch.fromPerPlayer', { price: formatEuros(result.from_player_cents) });
+  // The row's width and each copy's one-line width, as the phone lays them out.
+  const [widths, setWidths] = useState<{ row?: number; place?: number; price?: number }>({});
+  const measure = (key: 'row' | 'place' | 'price') => (e: LayoutChangeEvent) => {
+    const width = e.nativeEvent.layout.width;
+    setWidths((was) => (was[key] === width ? was : { ...was, [key]: width }));
+  };
+  const { row, place: placeWidth, price: priceWidth } = widths;
+  const beside =
+    !!price && row !== undefined && placeWidth !== undefined && priceWidth !== undefined && placeWidth + space.md + priceWidth <= row;
 
   return (
     <View testID={`free-venue-${id}`}>
@@ -76,14 +93,29 @@ export function VenueResultCard({ result, severalDays, timesDisabled, onOpen, on
           </Pressable>
         </View>
         <View style={styles.body}>
-          <View style={styles.row}>
-            <Text variant="callout" tone="inkMuted" style={styles.place}>
+          <View testID={`free-venue-${id}-place-row`} onLayout={measure('row')} style={beside ? styles.row : styles.stacked}>
+            <Text variant="callout" tone="inkMuted" style={beside ? styles.place : undefined}>
               {place}
             </Text>
             {price ? (
               <Text variant="headline" tabular>
                 {price}
               </Text>
+            ) : null}
+            {price ? (
+              <View
+                testID={`free-venue-${id}-measure`}
+                pointerEvents="none"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={styles.measure}>
+                <Text testID={`free-venue-${id}-measure-place`} variant="callout" onLayout={measure('place')} style={styles.oneLine}>
+                  {place}
+                </Text>
+                <Text testID={`free-venue-${id}-measure-price`} variant="headline" tabular onLayout={measure('price')} style={styles.oneLine}>
+                  {price}
+                </Text>
+              </View>
             ) : null}
           </View>
           {/* S5A: up to 4 amenity icons, food and drink first, then parking. */}
@@ -138,7 +170,11 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   body: { padding: space.lg, gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
-  place: { flex: 1 },
+  stacked: { flexDirection: 'column', gap: space.xs },
+  place: { flexShrink: 1 },
+  // The hidden one-line copies: as wide as their text, never seen.
+  measure: { position: 'absolute', top: 0, left: 0, width: 10000, opacity: 0, alignItems: 'flex-start' },
+  oneLine: { alignSelf: 'flex-start' },
   times: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingTop: space.xs },
   disabled: { opacity: DISABLED_OPACITY },
 }));

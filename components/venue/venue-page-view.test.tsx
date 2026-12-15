@@ -688,6 +688,49 @@ describe('VenuePageView: Greek tabs never split a word (UI-WRAP)', () => {
   });
 });
 
+// Bug hunt 15 December (player 18): at 200% the round buttons' labels broke
+// mid-word («Οδηγίε / ς», «Ιστότο / πος»). A one-word label stays one word on
+// one line and shrinks to fit its column (this step allows it; listed in the
+// PR); a label of several words wraps between them.
+describe('VenuePageView: the round buttons’ labels never break a word', () => {
+  const { withTheme } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+  const { CircleAction } = jest.requireActual<typeof import('@/components/venue/venue-parts')>('@/components/venue/venue-parts');
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  const label = (id: string) => screen.getByTestId(`${id}-label`, { includeHiddenElements: true });
+
+  it.each([
+    ['light', 1],
+    ['dark', 1],
+    ['light', 2],
+    ['dark', 2],
+  ] as const)('in Greek, %s at %sx: Μενού, Οδηγίες, Ιστότοπος, Κλήση each whole on one line', async (appearance, textScale) => {
+    await i18n.changeLanguage('el');
+    await render(withTheme(<VenuePageView {...props(ready(full), { onMenu: jest.fn() })} />, { appearance, textScale }));
+    for (const [id, word] of [
+      ['venue-menu', 'Μενού'],
+      ['venue-directions', 'Οδηγίες'],
+      ['venue-website', 'Ιστότοπος'],
+      ['venue-call', 'Κλήση'],
+    ] as const) {
+      expect(label(id)).toHaveTextContent(word);
+      expect(label(id).props.numberOfLines).toBe(1);
+      expect(label(id).props.adjustsFontSizeToFit).toBe(true);
+      expect(label(id).props.minimumFontScale).toBeGreaterThanOrEqual(0.5);
+    }
+  });
+
+  it('a label of several words wraps between them, never shrunk', async () => {
+    await render(withTheme(<CircleAction testID="two" icon="phone.fill" label="Call us" onPress={jest.fn()} />));
+    expect(label('two').props.numberOfLines).toBeUndefined();
+    expect(label('two').props.adjustsFontSizeToFit).toBeFalsy();
+  });
+});
+
 describe("VenuePageView: N3, the venue's rating (spec 05 section 17)", () => {
   it("shows the server's average and count as two facts, one per pill", async () => {
     await render(<VenuePageView {...props(ready({ ...full, rating: { average: 4.6, count: 12 } }))} />);
