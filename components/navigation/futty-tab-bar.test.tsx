@@ -11,7 +11,10 @@ import { CAPSULE, FuttyTabBar } from '@/components/navigation/futty-tab-bar';
 import { CARD_BUTTON, MIN_TOUCH, TAB_BAR_HEIGHT } from '@/components/ui/foundation';
 import { flatStyle, loadWithFile, withTheme } from '@/components/ui/test-utils';
 import { darkPalette, floatShadow, lightPalette, radius, space } from '@/constants/futty-theme';
+import { buildTheme, combinedTextScale, DEFAULT_SETTINGS } from '@/lib/theme/build-theme';
 import { textWidth } from '@/tests/font-metrics';
+
+const { TestThemeProvider } = jest.requireActual<typeof import('@/lib/theme/theme-provider')>('@/lib/theme/theme-provider');
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 // The Card button's Premium read (lib/premium-player-store.ts): a Basic player.
@@ -67,14 +70,14 @@ const ROUTES: [name: string, title: string, testID: string | undefined][] = [
   ['play', 'Play', undefined],
 ];
 
-function props(focused = 0, focusedParams?: Record<string, string>) {
+function props(focused = 0, focusedParams?: Record<string, string>, titles: Record<string, string> = {}) {
   const routes = ROUTES.map(([name], i) => ({ key: `${name}-key`, name, params: i === focused ? focusedParams : undefined }));
   const descriptors = Object.fromEntries(
     ROUTES.map(([name, title, testID]) => [
       `${name}-key`,
       {
         options: {
-          title,
+          title: titles[name] ?? title,
           tabBarButtonTestID: testID,
           tabBarAccessibilityLabel: `${title}, tab`,
           // The icon reports the colour it was drawn in, so tests can read it.
@@ -301,6 +304,178 @@ describe('every name fits its slot', () => {
         expect(textWidth(title, String(style.fontFamily), Number(style.fontSize)) + 2 * Number(style.paddingHorizontal ?? 0)).toBeLessThanOrEqual(room);
       }
     }
+  });
+});
+
+// Bug hunt 15 December, player bug 16: at 200% on Android each name shrank on
+// its own (adjustsFontSizeToFit per label), so «Αρχική» and «Προφίλ» drew at
+// full size, «Κοινότητα» and «Κατάταξη» at about half, and «Προφίλ» ran to
+// the pill's edge. The bar now works out one size for all four names: the
+// largest at which the longest name fits its fifth, capped so the bar keeps
+// its height. Jest has no layout engine, so layOut() feeds the bar the row's
+// width and each hidden measurer's line, measured with the font's own widths
+// at the scale React Native applies natively (the phone's, capped).
+describe('one label size for the whole bar (bug 16)', () => {
+  const NAMES = ['index', 'community', 'rankings', 'profile'] as const;
+  const LANGUAGES = {
+    Greek: { index: 'Αρχική', community: 'Κοινότητα', rankings: 'Κατάταξη', profile: 'Προφίλ' },
+    English: { index: 'Home', community: 'Community', rankings: 'Rankings', profile: 'Profile' },
+  } as const;
+  type Language = keyof typeof LANGUAGES;
+  type Look = { appearance: 'light' | 'dark'; slider: number; phone: number; more?: { boldText?: boolean; dyslexiaFont?: boolean } };
+
+  const SCALES = [
+    ['100%', 1, 1],
+    ['200% from the slider', 2, 1],
+    ['200% from the phone', 1, 2],
+  ] as const;
+  const CASES = (['Greek', 'English'] as const).flatMap((language) =>
+    (['light', 'dark'] as const).flatMap((appearance) =>
+      SCALES.flatMap(([label, slider, phone]) => [360, 393, 440].map((width) => [language, appearance, label, width, slider, phone] as const)),
+    ),
+  );
+
+  function tree(p: ReturnType<typeof props>, look: Look) {
+    return (
+      <TestThemeProvider settings={{ appearance: look.appearance, textScale: look.slider, ...look.more }} system={{ fontScale: look.phone }}>
+        <FuttyTabBar {...p} />
+      </TestThemeProvider>
+    );
+  }
+
+  /** What React Native multiplies every fontSize by: the phone's scale, capped. */
+  const nativeScale = (look: Look) => Math.min(look.phone, combinedTextScale(look.phone, look.slider).maxFontSizeMultiplier);
+  /** The token size every plain tabLabel Text gets in this look. */
+  const token = (look: Look) =>
+    buildTheme({ ...DEFAULT_SETTINGS, textScale: look.slider, ...look.more }, { colorScheme: look.appearance, fontScale: look.phone, reduceMotion: false, boldText: false }).type.tabLabel;
+  const measurer = (name: string) => screen.getByTestId(`tab-label-measure-${name}`, { includeHiddenElements: true });
+
+  /** Lays the bar out on a phone this wide; each measurer reports its line. */
+  async function layOut(language: Language, phoneWidth: number, look: Look, lineHeight?: number) {
+    await fireEvent(screen.getByTestId('tab-bar-row'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: phoneWidth - 2 * space.lg, height: TAB_BAR_HEIGHT } },
+    });
+    const scale = nativeScale(look);
+    for (const name of NAMES) {
+      const style = flatStyle(measurer(name));
+      const width = textWidth(LANGUAGES[language][name], String(style.fontFamily), Number(style.fontSize)) * scale;
+      const height = lineHeight ?? Number(style.lineHeight) * scale;
+      await fireEvent(measurer(name), 'textLayout', { nativeEvent: { lines: [{ x: 0, y: 0, width, height, text: LANGUAGES[language][name] }] } });
+    }
+  }
+
+  function rooms(phoneWidth: number, language: Language) {
+    const label = flatStyle(screen.getByText(LANGUAGES[language].index));
+    const pad = 2 * Number(label.paddingHorizontal ?? 0);
+    const row = flatStyle(screen.getByTestId('tab-bar-row'));
+    const slot = (phoneWidth - 2 * space.lg - 2 * Number(row.paddingHorizontal) - 2 * Number(row.borderWidth)) / 5;
+    const gap = Number(flatStyle(screen.getByTestId('tab-home')).gap ?? 0);
+    return { width: slot - pad, pad, height: TAB_BAR_HEIGHT - 2 * Number(row.borderWidth) - CAPSULE.height - gap };
+  }
+
+  /** Each visible name's size, and how wide and tall it draws on the phone. */
+  function drawn(language: Language, look: Look) {
+    const scale = nativeScale(look);
+    return NAMES.map((name) => {
+      const title = LANGUAGES[language][name];
+      const style = flatStyle(screen.getByText(title));
+      const fontSize = Number(style.fontSize);
+      return {
+        title,
+        fontSize,
+        width: textWidth(title, String(style.fontFamily), fontSize) * scale,
+        selectedWidth: textWidth(title, String(flatStyle(measurer(name)).fontFamily), fontSize) * scale,
+        height: Number(style.lineHeight) * scale,
+      };
+    });
+  }
+
+  it.each(CASES)('%s, %s, %s, %ipt phone: one size for all four names, each fits its fifth and the bar keeps its height', async (language, appearance, _label, phoneWidth, slider, phone) => {
+    const look: Look = { appearance, slider, phone };
+    await render(tree(props(1, undefined, LANGUAGES[language]), look));
+    await layOut(language, phoneWidth, look);
+    const names = drawn(language, look);
+    const room = rooms(phoneWidth, language);
+    expect(new Set(names.map((n) => n.fontSize)).size).toBe(1);
+    // Fits without the native shrink having anything to do (not room / 0.8).
+    expect(names.filter((n) => n.width > room.width + 0.01).map((n) => n.title)).toEqual([]);
+    expect(names.filter((n) => n.height > room.height + 0.01).map((n) => n.title)).toEqual([]);
+    // The largest size that fits: the token size, or the longest name fills its room.
+    const longest = Math.max(...names.map((n) => n.selectedWidth));
+    if (names[0].fontSize < token(look).fontSize) expect(longest).toBeGreaterThan(room.width - 0.5);
+    else expect(names[0].fontSize).toBe(token(look).fontSize);
+    // Words never break.
+    for (const n of names) expect(screen.getByText(n.title).props.numberOfLines).toBe(1);
+  });
+
+  it('Greek at 200% from the phone: «Αρχική», «Κοινότητα», «Κατάταξη» and «Προφίλ» share one size, smaller than the token', async () => {
+    const look: Look = { appearance: 'light', slider: 1, phone: 2 };
+    await render(tree(props(0, undefined, LANGUAGES.Greek), look));
+    await layOut('Greek', 393, look);
+    const sizes = drawn('Greek', look).map((n) => n.fontSize);
+    expect(new Set(sizes).size).toBe(1);
+    expect(sizes[0]).toBeLessThan(token(look).fontSize);
+  });
+
+  it('the hidden measurers stay at the token size after layout (no feedback loop)', async () => {
+    const look: Look = { appearance: 'light', slider: 1, phone: 2 };
+    await render(tree(props(0, undefined, LANGUAGES.Greek), look));
+    await layOut('Greek', 360, look);
+    expect(drawn('Greek', look)[0].fontSize).toBeLessThan(token(look).fontSize);
+    for (const name of NAMES) {
+      expect(flatStyle(measurer(name)).fontSize).toBe(token(look).fontSize);
+      expect(flatStyle(measurer(name)).lineHeight).toBe(token(look).lineHeight);
+    }
+    // A second report of the same lines changes nothing.
+    const before = drawn('Greek', look).map((n) => n.fontSize);
+    await layOut('Greek', 360, look);
+    expect(drawn('Greek', look).map((n) => n.fontSize)).toEqual(before);
+  });
+
+  it('is worked out once for the bar: switching tabs never changes it; measured in the selected weight', async () => {
+    const look: Look = { appearance: 'light', slider: 1, phone: 2 };
+    await render(tree(props(0, undefined, LANGUAGES.Greek), look));
+    await layOut('Greek', 360, look);
+    const seen = new Set<number>();
+    for (const active of [0, 1, 2, 3]) {
+      await screen.rerender(tree(props(active, undefined, LANGUAGES.Greek), look));
+      for (const n of drawn('Greek', look)) seen.add(n.fontSize);
+      const selected = LANGUAGES.Greek[NAMES[active]];
+      for (const name of NAMES) expect(flatStyle(measurer(name)).fontFamily).toBe(flatStyle(screen.getByText(selected)).fontFamily);
+    }
+    expect(seen.size).toBe(1);
+  });
+
+  it('never grows past the token size on a wide phone', async () => {
+    const look: Look = { appearance: 'dark', slider: 1, phone: 1 };
+    await render(tree(props(0, undefined, LANGUAGES.English), look));
+    await layOut('English', 440, look);
+    for (const n of drawn('English', look)) expect(n.fontSize).toBe(token(look).fontSize);
+  });
+
+  it('before the first layout, every name keeps the token size', async () => {
+    const look: Look = { appearance: 'light', slider: 1, phone: 2 };
+    await render(tree(props(0, undefined, LANGUAGES.Greek), look));
+    for (const n of drawn('Greek', look)) expect(n.fontSize).toBe(token(look).fontSize);
+  });
+
+  it('a line too tall for the bar shrinks the size until it fits under the capsule', async () => {
+    const look: Look = { appearance: 'light', slider: 1, phone: 1 };
+    await render(tree(props(0, undefined, LANGUAGES.English), look));
+    await fireEvent(screen.getByTestId('tab-bar-row'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 408, height: TAB_BAR_HEIGHT } } });
+    const room = rooms(440, 'English');
+    await layOut('English', 440, look, 2 * room.height);
+    for (const n of drawn('English', look)) expect(n.fontSize).toBeCloseTo(token(look).fontSize / 2, 5);
+  });
+
+  it('the measurers are hidden from screen readers; each name is found once', async () => {
+    const look: Look = { appearance: 'light', slider: 1, phone: 1 };
+    await render(tree(props(0, undefined, LANGUAGES.Greek), look));
+    for (const title of Object.values(LANGUAGES.Greek)) expect(screen.getAllByText(title)).toHaveLength(1);
+    const layer = screen.getByTestId('tab-label-measure', { includeHiddenElements: true });
+    expect(layer.props.accessibilityElementsHidden).toBe(true);
+    expect(layer.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(layer.props.pointerEvents).toBe('none');
   });
 });
 
