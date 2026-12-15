@@ -6,7 +6,7 @@ import { CardButton } from '@/components/navigation/card-button';
 import { MyCardSheet } from '@/components/navigation/my-card-sheet';
 import { ICON, MIN_TOUCH, TAB_BAR_HEIGHT } from '@/components/ui/foundation';
 import { Text } from '@/components/ui/text';
-import { floatShadow, radius, space } from '@/constants/futty-theme';
+import { floatShadow, hairline, radius, space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
 import { VISIBLE_TABS } from '@/lib/navigation-a11y';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -50,8 +50,10 @@ export function barTabFor(route: { name: string; params?: object }): string {
  */
 export function FuttyTabBar({ state, descriptors, navigation, insets }: BottomTabBarProps) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, type } = useTheme();
   const [cardOpen, setCardOpen] = useState(false);
+  const [rowWidth, setRowWidth] = useState(0);
+  const [measured, setMeasured] = useState<Record<string, LineSize>>({});
   const focused = state.routes[state.index];
   const focusedKey = focused?.key;
   // The tab lit: the focused route's own, or the one a hidden route belongs to.
@@ -61,6 +63,23 @@ export function FuttyTabBar({ state, descriptors, navigation, insets }: BottomTa
     (r): r is (typeof state.routes)[number] => !!r,
   );
 
+  const titleOf = (route: (typeof state.routes)[number]) => descriptors[route.key].options.title ?? route.name;
+  // One size for all four names (bug 16): never per label, never per active tab.
+  const fit = labelScale(
+    rowWidth,
+    routes.map((route) => measured[titleOf(route)]),
+  );
+  const labelSize = { fontSize: type.tabLabel.fontSize * fit, lineHeight: type.tabLabel.lineHeight * fit };
+
+  function remember(title: string, line: LineSize | undefined) {
+    if (!line) return;
+    setMeasured((prev) =>
+      prev[title]?.width === line.width && prev[title]?.height === line.height
+        ? prev
+        : { ...prev, [title]: { width: line.width, height: line.height } },
+    );
+  }
+
   function go(route: (typeof state.routes)[number]) {
     const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
     if (route.key !== focusedKey && !event.defaultPrevented) navigation.navigate(route.name, route.params);
@@ -68,11 +87,11 @@ export function FuttyTabBar({ state, descriptors, navigation, insets }: BottomTa
 
   return (
     <View testID="tab-bar" style={[styles.bar, { paddingBottom: insets.bottom > 0 ? insets.bottom : space.md }]}>
-      <View testID="tab-bar-row" style={styles.row}>
+      <View testID="tab-bar-row" style={styles.row} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
         {routes.map((route) => {
           const { options } = descriptors[route.key];
           const selected = route.name === litName;
-          const title = options.title ?? route.name;
+          const title = titleOf(route);
           const testID = options.tabBarButtonTestID;
           return (
             <Fragment key={route.key}>
@@ -105,11 +124,35 @@ export function FuttyTabBar({ state, descriptors, navigation, insets }: BottomTa
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.8}
-                  style={selected ? styles.labelSelected : styles.label}>
+                  style={[selected ? styles.labelSelected : styles.label, labelSize]}>
                   {title}
                 </Text>
               </Pressable>
             </Fragment>
+          );
+        })}
+      </View>
+      {/* Each name once, unshrunk, in the selected (heavier) weight and always
+          at the token size, so the shared size never feeds back into what is
+          measured. Invisible, untouchable and skipped by screen readers. */}
+      <View
+        testID="tab-label-measure"
+        style={styles.measure}
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants">
+        {routes.map((route) => {
+          const title = titleOf(route);
+          return (
+            <Text
+              key={route.key}
+              testID={`tab-label-measure-${route.name}`}
+              variant="tabLabel"
+              numberOfLines={1}
+              onTextLayout={(e) => remember(title, e.nativeEvent.lines[0])}
+              style={styles.labelSelected}>
+              {title}
+            </Text>
           );
         })}
       </View>
@@ -127,6 +170,36 @@ export function FuttyTabBar({ state, descriptors, navigation, insets }: BottomTa
 
 /** The capsule behind a tab's icon. */
 export const CAPSULE = { width: 52, height: 30 } as const;
+
+/** The gap between a tab's capsule and its name, and the room on each side of the name. */
+const LABEL_GAP = 2;
+const LABEL_INSET = 2;
+/** The four tabs and the Card button. */
+const SLOTS = BAR_ROUTES.length + 1;
+
+type LineSize = { width: number; height: number };
+
+/**
+ * The one factor every tab name is drawn at (bug hunt 15 December, bug 16):
+ * the largest at which the longest name fits its slot and the line fits under
+ * the capsule, never above the token size. `lines` are the names measured
+ * unshrunk, as drawn on the phone. Until the row and every name are measured,
+ * 1.
+ */
+export function labelScale(rowWidth: number, lines: readonly (LineSize | undefined)[]): number {
+  if (!(rowWidth > 0) || lines.length === 0) return 1;
+  let widest = 0;
+  let tallest = 0;
+  for (const line of lines) {
+    if (!line || !(line.width > 0)) return 1;
+    widest = Math.max(widest, line.width);
+    tallest = Math.max(tallest, line.height);
+  }
+  const room = (rowWidth - 2 * space.xs - 2 * hairline) / SLOTS - 2 * LABEL_INSET;
+  const heightRoom = TAB_BAR_HEIGHT - 2 * hairline - CAPSULE.height - LABEL_GAP;
+  const fit = Math.min(1, room / widest, tallest > 0 ? heightRoom / tallest : 1);
+  return fit > 0 ? fit : 1;
+}
 
 const useStyles = makeStyles(({ colors, fonts, hairline }) => ({
   bar: {
@@ -155,7 +228,7 @@ const useStyles = makeStyles(({ colors, fonts, hairline }) => ({
     alignSelf: 'stretch',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: LABEL_GAP,
   },
   slot: {
     flexGrow: 1,
@@ -180,6 +253,8 @@ const useStyles = makeStyles(({ colors, fonts, hairline }) => ({
     justifyContent: 'center',
     backgroundColor: colors.tabSelectedBg,
   },
-  label: { color: colors.muted, textAlign: 'center', paddingHorizontal: 2 },
-  labelSelected: { color: colors.ink, fontFamily: fonts.body.semiBold, textAlign: 'center', paddingHorizontal: 2 },
+  label: { color: colors.muted, textAlign: 'center', paddingHorizontal: LABEL_INSET },
+  labelSelected: { color: colors.ink, fontFamily: fonts.body.semiBold, textAlign: 'center', paddingHorizontal: LABEL_INSET },
+  // Wide enough that no name wraps while it is measured.
+  measure: { position: 'absolute', top: 0, left: 0, width: '400%', alignItems: 'flex-start', opacity: 0 },
 }));
