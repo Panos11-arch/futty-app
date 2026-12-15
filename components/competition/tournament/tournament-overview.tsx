@@ -233,7 +233,7 @@ export function TournamentOverview({
         <RegistrationCard tournament={tournament} action={action} onAction={onAction} onChanged={onRefresh} />
       ) : null}
       {started ? <PlayerOfTheSeason awards={awards} onSeeMore={() => onGoTab('stats')} noun="tournament" /> : null}
-      {started ? <PowerTop seasonId={tournament.id} onGo={() => onGoTab('power')} /> : null}
+      {started ? <PowerTop seasonId={tournament.id} format={tournament.format} onGo={() => onGoTab('power')} /> : null}
       <AdBanner testID="tournament-overview-ad" />
       {started ? <TeamOfTheSeason awards={awards} matchday={matchday} onMatchday={setMatchday} noun="tournament" /> : null}
       {started && awards.status === 'error' ? (
