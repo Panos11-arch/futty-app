@@ -150,7 +150,7 @@ function Body({
         visible={pickingSeason}
         onClose={() => setPickingSeason(false)}
         title={t('leagues.page.season')}
-        options={seasons.map((s) => ({ key: s.id, label: seasonName(s) }))}
+        options={seasons.map((season) => ({ key: season.id, label: seasonName(season) }))}
         selectedKey={seasonId}
         onSelect={(key) => router.setParams({ season: key })}
         testID="competition-seasons"
