@@ -75,7 +75,8 @@ const NBSP = ' ';
 const base = {
   venue_id: 'v1',
   venue_name: 'Arena',
-  venue_city: 'Nicosia',
+  // City names in Greek (14 December): venues.city as stored, «Λευκωσία (Λακατάμια)» on screen.
+  venue_city: 'Nicosia (Lakatamia)',
   scheduled_at: '2099-11-20T18:00:00Z',
   format: '5-a-side',
   level: 'Intermediate',
@@ -111,7 +112,7 @@ const gipedoPost = {
 };
 /** The fixtures' names, plus the name links' VoiceOver words (components/match/name-links.tsx,
  *  N4b-5c's file, translated in open PR #441). */
-const NAMES = ['Arena', 'Nicosia', 'Ann', 'Staff Sam', 'Lions', 'Eagles', 'Futty', ', open profile', ', open team'];
+const NAMES = ['Arena', 'Ann', 'Staff Sam', 'Lions', 'Eagles', 'Futty', ', open profile', ', open team'];
 
 beforeEach(async () => {
   mockLanguage = 'el';
@@ -140,6 +141,8 @@ describe.each(CASES)('the posts list in Greek, %s, %s', (scheme, _label, slider,
     // Each fact pill reads its label and value together.
     expect(screen.getAllByLabelText(/^Πότε: /).length).toBeGreaterThan(0);
     expectNotCut(`6,80${NBSP}€ ανά άτομο`);
+    expect(screen.getAllByText('Λευκωσία (Λακατάμια)').length).toBeGreaterThan(0);
+    expectNotCut('Λευκωσία (Λακατάμια)');
     expect(englishLeft(NAMES)).toEqual([]);
   });
 
@@ -194,6 +197,8 @@ describe.each(CASES)('joining a post in Greek, %s, %s', (scheme, _label, slider,
     expect(screen.getByText('Η κάρτα δεσμεύεται και χρεώνεται μόνο όταν επιβεβαιωθεί ότι ο αγώνας γέμισε.')).toBeTruthy();
     expect(screen.getByText(`6,80${NBSP}€`)).toBeTruthy();
     expectNotCut('Η κάρτα δεσμεύεται και χρεώνεται μόνο όταν επιβεβαιωθεί ότι ο αγώνας γέμισε.');
+    expect(screen.getByText('Λευκωσία (Λακατάμια)')).toBeTruthy();
+    expectNotCut('Λευκωσία (Λακατάμια)');
     expect(englishLeft([...NAMES, 'x', 'y'])).toEqual([]);
   });
 

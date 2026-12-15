@@ -32,6 +32,7 @@ import {
   type CalendarBooking,
 } from '@/lib/calendar';
 import { durationWords } from '@/lib/cancel-moments';
+import { cityLabel } from '@/lib/city-label';
 import { t } from '@/lib/i18n';
 import { formatDate, tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
@@ -594,7 +595,7 @@ export function calendarMessage(result: AddToCalendarResult): string {
 /** Text-only share: the venue, day, time and address. No link. */
 export function shareText(detail: BookingDetail): string {
   const { booking, venue } = detail;
-  const where = [venue.address, venue.city].filter(Boolean).join(', ');
+  const where = [venue.address, venue.city && cityLabel(venue.city)].filter(Boolean).join(', ');
   const when = slotLabel(booking.booking_day, booking.start_time, booking.end_time);
   return where ? t('booking.calendar.shareWhere', { venue: venue.name, when, where }) : t('booking.calendar.share', { venue: venue.name, when });
 }

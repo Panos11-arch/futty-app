@@ -6,6 +6,7 @@
 import type { League } from '@/lib/leagues';
 import { tournamentStatusLabel, type TournamentHeader } from '@/lib/match/tournament-api';
 import { leagueFormatOpen } from '@/lib/leagues';
+import { cityLabel, hasPlaceName } from '@/lib/city-label';
 import { t } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
 import { getCachedRules, type AppRules } from '@/lib/rules';
@@ -101,7 +102,9 @@ export function scopeLabel(scope: string): string {
 export function areaLabel(scope: string): string {
   const key = normaliseScope(scope);
   if (key === ISLAND_WIDE) return t('leagues.area.islandWide');
-  return CITY_ORDER.includes(key) ? t(`leagues.cities.${key}`) : scopeLabel(key);
+  if (CITY_ORDER.includes(key)) return t(`leagues.cities.${key}`);
+  // Another town with words (city names in Greek, 14 December); otherwise its Latin letters.
+  return hasPlaceName(key) ? cityLabel(key) : scopeLabel(key);
 }
 
 /** N4b-5b: "5-a-side" in English, "5x5" in Greek (glossary); any other
@@ -119,7 +122,8 @@ export function competitionName(scope: string, format: string): string {
   const f = formatLabel(format);
   if (key === ISLAND_WIDE) return t('leagues.name.open', { format: f });
   if (CITY_ORDER.includes(key)) return t('leagues.name.city', { city: t(`leagues.citiesOf.${key}`), format: f });
-  return t('leagues.name.otherCity', { city: scopeLabel(key), format: f });
+  // Another town: by its words when it has them (city names in Greek, 14 December).
+  return t('leagues.name.otherCity', { city: hasPlaceName(key) ? cityLabel(key) : scopeLabel(key), format: f });
 }
 
 /** A Leagues tab group's badge, in Latin letters in every language: "CY"

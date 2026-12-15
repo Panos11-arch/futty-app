@@ -4,6 +4,7 @@ import { Text } from 'react-native';
 
 import { NextBookingCard, rosterPeople, type NextBookingCardProps } from '@/components/booking/next-game-card';
 import type { RosterEntry } from '@/lib/booking-search';
+import { i18n } from '@/lib/i18n';
 
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
@@ -259,5 +260,20 @@ describe('rosterPeople (community polish: my own avatar, not a "Y")', () => {
     const stack = await screen.findByTestId('next-game-roster');
     expect(within(stack).queryByText('Y')).toBeNull();
     expect(within(stack).getByText('D')).toBeTruthy();
+  });
+});
+
+// City names in Greek (Panos's retest, 14 December): the city pill through cityLabel.
+describe('NextBookingCard: the city pill in Greek', () => {
+  afterEach(() => i18n.changeLanguage('en'));
+
+  it('«Πάφος (Γεροσκήπου)» in Greek, as stored in English, never cut', async () => {
+    const paphos = { ...venue, city: 'Paphos (Geroskipou)' };
+    await render(<NextBookingCard booking={booking} venue={paphos} onPress={jest.fn()} />);
+    expect(screen.getByText('Paphos (Geroskipou)')).toBeTruthy();
+    await i18n.changeLanguage('el');
+    await render(<NextBookingCard booking={booking} venue={paphos} onPress={jest.fn()} />);
+    expect(screen.getByText('Πάφος (Γεροσκήπου)').props.numberOfLines ?? 0).toBe(0);
+    expect(screen.queryByText(/Paphos/)).toBeNull();
   });
 });

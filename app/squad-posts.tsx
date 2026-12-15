@@ -36,6 +36,7 @@ import { useLoad } from '@/lib/booking-search';
 import { createSharePayment } from '@/lib/booking-shares';
 import { describeFunctionError } from '@/lib/edge-functions';
 import { tCount } from '@/lib/i18n/format';
+import { cityLabel } from '@/lib/city-label';
 import { useTranslation } from '@/lib/i18n';
 import { formatMatchWhen } from '@/lib/match/format';
 import { describeSquadError } from '@/lib/squad-errors';
@@ -114,7 +115,7 @@ function PostHead({
           {facts
             .filter((f): f is string => Boolean(f))
             .map((f, i) => (
-              <FactPill key={`${i}-${f}`} label={f} />
+              <FactPill key={`${i}-${f}`} label={f} wrap />
             ))}
         </FactRow>
       </View>
@@ -197,7 +198,7 @@ function PlayersPostCard({
         post={post}
         icon="person.crop.circle.badge.plus"
         title={<Text variant="headline">{post.venue_name}</Text>}
-        facts={[post.venue_city ?? t('bookSearch.unknownCity'), gameFormatLabel(post.format), post.level ? skillLevelLabel(post.level) : null]}
+        facts={[post.venue_city ? cityLabel(post.venue_city) : t('bookSearch.unknownCity'), gameFormatLabel(post.format), post.level ? skillLevelLabel(post.level) : null]}
       />
 
       {need ? <Quote text={need} /> : null}
@@ -316,7 +317,7 @@ function V2OppositionPostCard({
             <Text variant="headline">{post.venue_name}</Text>
           )
         }
-        facts={[post.venue_name, post.venue_city ?? t('bookSearch.unknownCity'), gameFormatLabel(post.format)]}
+        facts={[post.venue_name, post.venue_city ? cityLabel(post.venue_city) : t('bookSearch.unknownCity'), gameFormatLabel(post.format)]}
       />
       <View style={styles.facts}>
         <Fact label={t('bookSearch.posts.when')} value={formatMatchWhen(post.scheduled_at)} />
@@ -480,7 +481,7 @@ function OppositionPostCard({ post, onChanged }: { post: SquadPostWithDetails; o
         }
         facts={[
           post.venue_name,
-          post.venue_city ?? t('bookSearch.unknownCity'),
+          post.venue_city ? cityLabel(post.venue_city) : t('bookSearch.unknownCity'),
           gameFormatLabel(post.format),
           post.level ? skillLevelLabel(post.level) : null,
         ]}

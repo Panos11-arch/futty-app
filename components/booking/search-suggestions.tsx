@@ -14,6 +14,7 @@ import type { TeamResult } from '@/lib/booking-opposition';
 import type { CommunityPlayer } from '@/lib/community';
 import type { SearchSuggestions as Result } from '@/lib/search-suggestions';
 import { makeStyles } from '@/lib/theme';
+import { cityLabel } from '@/lib/city-label';
 import { t as word, useTranslation } from '@/lib/i18n';
 
 /** Nothing found: one line. */
@@ -50,7 +51,7 @@ export function teamSuggestion(team: TeamResult, opts: Pick<Suggestion, 'onPress
   return {
     key: `t-${team.id}`,
     name: team.name,
-    subtitle: team.city ?? undefined,
+    subtitle: team.city ? cityLabel(team.city) : undefined,
     badge: <TeamBadge name={team.name} kitColour={team.kit_colour} size={controlSize.circle.md} />,
     ...opts,
   };

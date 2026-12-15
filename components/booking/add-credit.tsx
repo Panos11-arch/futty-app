@@ -45,6 +45,7 @@ import {
   type MyCreditPurchase,
 } from '@/lib/credit-purchase';
 import { haptic } from '@/lib/haptics';
+import { cityLabel } from '@/lib/city-label';
 import { useTranslation } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 import { spokenEuros } from '@/lib/payments-activity';
@@ -390,7 +391,7 @@ function VenuePicker({ onPick }: { onPick: (venue: Picked) => void }) {
               <Text variant="headline">{v.venue_name}</Text>
               {v.city ? (
                 <Text variant="callout" tone="inkMuted">
-                  {v.city}
+                  {cityLabel(v.city)}
                 </Text>
               ) : null}
             </View>

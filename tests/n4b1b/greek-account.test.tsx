@@ -241,26 +241,27 @@ describe('Teams', () => {
     mockTeams = {
       status: 'ready',
       teams: [
-        { team: team('t1', 'Ομόνοια Λεμεσού Βετεράνοι', 'Λεμεσός'), role: 'captain' },
+        // Cities as stored, in English (city names in Greek, 14 December).
+        { team: team('t1', 'Ομόνοια Λεμεσού Βετεράνοι', 'Limassol'), role: 'captain' },
         { team: team('t2', 'Πράσινοι', null), role: 'substitute' },
-        { team: team('t3', 'Λευκωσία United', 'Λευκωσία'), role: 'player' },
+        { team: team('t3', 'Λευκωσία United', 'Nicosia (Lakatamia)'), role: 'player' },
       ],
     };
     await show(<TeamsScreen />, scheme, slider, phoneScale);
     expect(screen.getByText('Αρχηγός · Λεμεσός')).toBeTruthy();
     expect(screen.getByText('Αναπληρωματικός/ή')).toBeTruthy();
-    expect(screen.getByText('Μέλος · Λευκωσία')).toBeTruthy();
+    expect(screen.getByText('Μέλος · Λευκωσία (Λακατάμια)')).toBeTruthy();
     expect(screen.getAllByText('12Α 7Ν 2Ι 3Η')).toHaveLength(3);
     // VoiceOver reads the record in full words.
     expect(
       screen.getByLabelText('Ομόνοια Λεμεσού Βετεράνοι, Αρχηγός, Λεμεσός, αγώνες 12, νίκες 7, ισοπαλίες 2, ήττες 3'),
     ).toBeTruthy();
     expect(screen.getByLabelText('Πράσινοι, Αναπληρωματικός/ή, αγώνες 12, νίκες 7, ισοπαλίες 2, ήττες 3')).toBeTruthy();
-    expect(screen.getByLabelText('Λευκωσία United, Μέλος, Λευκωσία, αγώνες 12, νίκες 7, ισοπαλίες 2, ήττες 3')).toBeTruthy();
+    expect(screen.getByLabelText('Λευκωσία United, Μέλος, Λευκωσία (Λακατάμια), αγώνες 12, νίκες 7, ισοπαλίες 2, ήττες 3')).toBeTruthy();
     // Neutral roles only: no «Παίκτης» on this screen (Greek review, 8 December).
     expect(screen.queryByText(/Παίκτης/)).toBeNull();
     expect(screen.queryByLabelText(/Παίκτης/)).toBeNull();
-    for (const text of ['Ομόνοια Λεμεσού Βετεράνοι', 'Αρχηγός · Λεμεσός', 'Αναπληρωματικός/ή', 'Μέλος · Λευκωσία']) expectNotCut(text);
+    for (const text of ['Ομόνοια Λεμεσού Βετεράνοι', 'Αρχηγός · Λεμεσός', 'Αναπληρωματικός/ή', 'Μέλος · Λευκωσία (Λακατάμια)']) expectNotCut(text);
     expect(englishLeft(['United'])).toEqual([]);
     await fireEvent.press(screen.getByText('Πράσινοι'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/(tabs)/team', params: { teamId: 't2' } });

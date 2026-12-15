@@ -37,7 +37,7 @@ export function VenueResultCard({ result, severalDays, timesDisabled, onOpen, on
   const { colors } = useTheme();
   const id = result.venue_id;
   // The town in the language shown (re-check, r18); the server keeps its own name.
-  const place = [distance, result.area, result.town && cityLabel(result.town)].filter(Boolean).join(' · ');
+  const place = [distance, result.area && cityLabel(result.area), result.town && cityLabel(result.town)].filter(Boolean).join(' · ');
   const price = result.from_player_cents === null ? null : t('bookSearch.fromPerPlayer', { price: formatEuros(result.from_player_cents) });
 
   return (

@@ -130,10 +130,72 @@ describe('cityLabel', () => {
     expect(cityLabel('Larnaca')).toBe('Λάρνακα');
     expect(cityLabel('Paphos')).toBe('Πάφος');
   });
-  it('keeps a city the app has no words for as the server sent it', async () => {
+  it('keeps a name the app has no words for as the server sent it', async () => {
     await i18n.changeLanguage('el');
-    expect(cityLabel('Paralimni')).toBe('Paralimni');
     expect(cityLabel('Ayia Napa')).toBe('Ayia Napa');
+    expect(cityLabel('Atlantis')).toBe('Atlantis');
+    expect(cityLabel('  Nicosia  ')).toBe('Λευκωσία');
+  });
+
+  // City names in Greek (Panos, 14 December): venues.city is "City" or
+  // "City (Area)"; both parts are translated, an unknown part stays as stored.
+  it('translates both parts of "City (Area)"', async () => {
+    expect(cityLabel('Nicosia (Lakatamia)')).toBe('Nicosia (Lakatamia)');
+    await i18n.changeLanguage('el');
+    expect(cityLabel('Nicosia (Lakatamia)')).toBe('Λευκωσία (Λακατάμια)');
+    expect(cityLabel('Paphos (Geroskipou)')).toBe('Πάφος (Γεροσκήπου)');
+    expect(cityLabel('Limassol (Agios Athanasios)')).toBe('Λεμεσός (Άγιος Αθανάσιος)');
+    expect(cityLabel('Nicosia (Atlantis)')).toBe('Λευκωσία (Atlantis)');
+    expect(cityLabel('Ayia Napa (Strovolos)')).toBe('Ayia Napa (Στρόβολος)');
+  });
+
+  it('translates each part of a bracket with a comma', async () => {
+    expect(cityLabel('Korakou (Solea, Nicosia district)')).toBe('Korakou (Solea, Nicosia district)');
+    await i18n.changeLanguage('el');
+    expect(cityLabel('Korakou (Solea, Nicosia district)')).toBe('Κοράκου (Σολέα, επαρχία Λευκωσίας)');
+  });
+
+  it('drops "(unconfirmed)", a note in the data and not a place', async () => {
+    expect(cityLabel('Nicosia (unconfirmed)')).toBe('Nicosia');
+    await i18n.changeLanguage('el');
+    expect(cityLabel('Nicosia (unconfirmed)')).toBe('Λευκωσία');
+    expect(cityLabel('Nicosia (Unconfirmed)')).toBe('Λευκωσία');
+  });
+
+  // Every town and area in staging's venues.city (Panos, 14 December).
+  it.each([
+    ['Korakou', 'Κοράκου'],
+    ['Solea', 'Σολέα'],
+    ['Nicosia district', 'επαρχία Λευκωσίας'],
+    ['Larnaca', 'Λάρνακα'],
+    ['Alethriko', 'Αλεθρικό'],
+    ['Aradippou', 'Αραδίππου'],
+    ['Dromolaxia', 'Δρομολαξιά'],
+    ['Livadia', 'Λιβάδια'],
+    ['Limassol', 'Λεμεσός'],
+    ['Agios Athanasios', 'Άγιος Αθανάσιος'],
+    ['Germasogeia', 'Γερμασόγεια'],
+    ['Kato Polemidia', 'Κάτω Πολεμίδια'],
+    ['Mesa Geitonia', 'Μέσα Γειτονιά'],
+    ['Mouttagiaka', 'Μουτταγιάκα'],
+    ['Palodia', 'Παλώδια'],
+    ['Paramytha', 'Παραμύθα'],
+    ['Ypsonas', 'Ύψωνας'],
+    ['Nicosia', 'Λευκωσία'],
+    ['Aglantzia', 'Αγλαντζιά'],
+    ['Anthoupoli', 'Ανθούπολη'],
+    ['Lakatamia', 'Λακατάμια'],
+    ['Strovolos', 'Στρόβολος'],
+    ['Paphos', 'Πάφος'],
+    ['Emba', 'Έμπα'],
+    ['Geroskipou', 'Γεροσκήπου'],
+    ['Tremithousa', 'Τρεμιθούσα'],
+    ['Paralimni', 'Παραλίμνι'],
+    ['Xylofagou', 'Ξυλοφάγου'],
+  ])('%s: as stored in English, %s in Greek', async (name, greek) => {
+    expect(cityLabel(name)).toBe(name);
+    await i18n.changeLanguage('el');
+    expect(cityLabel(name)).toBe(greek);
   });
 });
 

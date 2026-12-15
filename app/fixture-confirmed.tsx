@@ -10,6 +10,7 @@ import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { space } from '@/constants/futty-theme';
 import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { formatFixtureWhen, getFixture } from '@/lib/fixtures';
+import { cityLabel } from '@/lib/city-label';
 import { t as translate, useTranslation } from '@/lib/i18n';
 import { formatMatchWhen } from '@/lib/match/format';
 import { describePaymentMode } from '@/lib/squads';
@@ -75,7 +76,7 @@ export default function FixtureConfirmedScreen() {
           teamAName: data.home_team?.name ?? translate('match.found.homeTeam'),
           teamBName: data.away_team?.name ?? translate('match.found.awayTeam'),
           bookingFormat: null,
-          venueName: data.venue ? `${data.venue.name} · ${data.venue.city}` : null,
+          venueName: data.venue ? `${data.venue.name} · ${cityLabel(data.venue.city)}` : null,
           whenLabel: formatFixtureWhen(data),
           paymentModeLabel: null,
         });
@@ -109,7 +110,7 @@ export default function FixtureConfirmedScreen() {
           teamAName: null,
           teamBName: null,
           bookingFormat: booking.format,
-          venueName: venue ? `${venue.name} · ${venue.city}` : null,
+          venueName: venue ? `${venue.name} · ${cityLabel(venue.city)}` : null,
           whenLabel: bookingWhenLabel(booking.booking_day, booking.start_time),
           paymentModeLabel: null,
         });
@@ -146,7 +147,7 @@ export default function FixtureConfirmedScreen() {
         teamAName: teamName(post.team_id),
         teamBName: teamName(post.matched_team_id),
         bookingFormat: null,
-        venueName: venue ? `${venue.name} · ${venue.city}` : null,
+        venueName: venue ? `${venue.name} · ${cityLabel(venue.city)}` : null,
         // scheduled_at is a timestamptz instant; shown in Cyprus time.
         whenLabel: post.scheduled_at ? formatMatchWhen(post.scheduled_at) : null,
         paymentModeLabel: describePaymentMode(post),

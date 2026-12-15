@@ -16,6 +16,7 @@ import { space } from '@/constants/futty-theme';
 import { PITCH_FORMATS } from '@/lib/booking';
 import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { showPlayersPerSide, type BookSearchQuery, type PitchType } from '@/lib/booking-search';
+import { cityLabel } from '@/lib/city-label';
 import { useTranslation } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -124,7 +125,7 @@ export function FilterSheet({
                 <Chip
                   key={town}
                   testID={`book-filter-area-${town}`}
-                  label={town}
+                  label={cityLabel(town)}
                   selected={town === area}
                   onPress={() => change({ ...draft, place: town === area ? { kind: 'all' } : { kind: 'town', town } })}
                 />

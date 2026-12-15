@@ -9,6 +9,7 @@ import { Card, Text } from '@/components/ui';
 import { DISABLED_OPACITY } from '@/components/ui/foundation';
 import { radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
+import { cityLabel } from '@/lib/city-label';
 import { useTranslation } from '@/lib/i18n';
 import type { ComingSoonVenue } from '@/lib/use-venues';
 
@@ -34,7 +35,7 @@ export function ComingSoonCard({ venue }: { venue: ComingSoonVenue }) {
         <View style={styles.body}>
           {venue.city ? (
             <Text variant="callout" tone="inkMuted" style={styles.place}>
-              {venue.city}
+              {cityLabel(venue.city)}
             </Text>
           ) : (
             <View style={styles.place} />

@@ -821,7 +821,7 @@ describe('VenuePageView: re-check, weekdays and the city in Greek', () => {
     expect(venueFacts(full)[0]).toBe('Nicosia (Strovolos)');
     await i18n.changeLanguage('el');
     expect(venueFacts(nicosia)[0]).toBe('Λευκωσία');
-    expect(venueFacts(full)[0]).toBe('Nicosia (Strovolos)');
+    expect(venueFacts(full)[0]).toBe('Λευκωσία (Στρόβολος)');
     await render(<VenuePageView {...props(ready(nicosia))} />);
     expect(within(screen.getByTestId('venue-hero-facts')).getByText('Λευκωσία')).toBeTruthy();
     expect(screen.queryByText('Nicosia')).toBeNull();

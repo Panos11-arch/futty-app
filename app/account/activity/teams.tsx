@@ -9,6 +9,7 @@ import { ListRow } from '@/components/ui/list-row';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { FactPill, IconCircle } from '@/components/venue/venue-parts';
 import { space } from '@/constants/futty-theme';
+import { cityLabel } from '@/lib/city-label';
 import { t, useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { type MyTeam, useMyTeams } from '@/lib/use-my-teams';
@@ -46,7 +47,7 @@ export default function TeamsScreen() {
                 variant="pill"
                 title={team.name}
                 accessibilityLabel={teamLabel(team, role)}
-                subtitle={team.city ? t('account.activity.teamSubtitle', { role: roleName(role), city: team.city }) : roleName(role)}
+                subtitle={team.city ? t('account.activity.teamSubtitle', { role: roleName(role), city: cityLabel(team.city) }) : roleName(role)}
                 leading={{ circle: <IconCircle icon="shield.fill" tone="night" testID={`team-${team.id}-circle`} /> }}
                 trailing={
                   <FactPill
@@ -83,7 +84,7 @@ function teamLabel(team: MyTeam['team'], role: MyTeam['role']): string {
   const values = {
     name: team.name,
     role: roleName(role),
-    city: team.city,
+    city: team.city ? cityLabel(team.city) : team.city,
     played: team.played,
     won: team.won,
     drawn: team.drawn,

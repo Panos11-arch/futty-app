@@ -159,7 +159,9 @@ describe('the player card in Greek', () => {
     expect(CITIES.map(cityLabel)).toEqual(['Λευκωσία', 'Λεμεσός', 'Λάρνακα', 'Πάφος']);
     // A value the app doesn't know (an old one, a town) shows as it is.
     expect(positionLabel('Striker')).toBe('Striker');
-    expect(cityLabel('Paralimni')).toBe('Paralimni');
+    expect(cityLabel('Ayia Napa')).toBe('Ayia Napa');
+    // A town from the venues data has Greek (city names, 14 December).
+    expect(cityLabel('Paralimni')).toBe('Παραλίμνι');
   });
 
   it('member since: the month in the form that follows «Μέλος από», never the plain name', () => {

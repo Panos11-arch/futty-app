@@ -2,7 +2,7 @@
 // (lib/community.ts). Times in Cyprus time. No amounts here.
 
 import type { IconSymbolName } from '@/components/ui/icon-mapping';
-import { cyprusDayTime, dayTitle, levelText } from '@/lib/find-match';
+import { cityLabel, cyprusDayTime, dayTitle, levelText } from '@/lib/find-match';
 import type { FeedCursor, FeedItem, MatchResultItem, SquadPostItem } from '@/lib/community';
 import { t } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
@@ -70,7 +70,7 @@ export function postChips(
   const level = levelText(item.level_min, item.level_max);
   if (level) chips.push({ key: 'level', label: level, icon: 'star' });
   if (item.venue_name) chips.push({ key: 'place', label: item.venue_name, icon: 'mappin.and.ellipse' });
-  if (item.venue_city) chips.push({ key: 'city', label: item.venue_city, icon: 'building.2.fill' });
+  if (item.venue_city) chips.push({ key: 'city', label: cityLabel(item.venue_city), icon: 'building.2.fill' });
   chips.push({ key: 'when', label: whenText(item.scheduled_at, now), icon: 'calendar' });
   if (item.format) chips.push({ key: 'format', label: gameFormatLabel(item.format), icon: 'sportscourt.fill' });
   return chips;

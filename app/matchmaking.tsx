@@ -16,6 +16,7 @@ import { Text } from '@/components/ui/text';
 import { WizardModal } from '@/components/wizard-modal';
 import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { cityLabel } from '@/lib/city-label';
 import { t, useTranslation } from '@/lib/i18n';
 import { greekDayLabel, tCount } from '@/lib/i18n/format';
 import { dayLabel, toDateKey, useDays } from '@/lib/days';
@@ -206,7 +207,7 @@ function ScheduleWizard({
                 <VenueOption
                   key={venue.id}
                   name={venue.name}
-                  city={venue.city}
+                  city={venue.city ? cityLabel(venue.city) : venue.city}
                   selected={venueId === venue.id}
                   onPress={() => setVenueId(venue.id)}
                 />

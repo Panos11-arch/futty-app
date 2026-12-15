@@ -29,6 +29,7 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
+import { cityLabel } from '@/lib/city-label';
 import { useTranslation } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
 import { gameFormatLabel } from '@/lib/i18n/game-format';
@@ -481,7 +482,7 @@ function JoinLeagueControl({
                         <Text variant="headline">{team.name}</Text>
                         {team.city ? (
                           <View style={styles.wrapRow}>
-                            <FactPill label={team.city} />
+                            <FactPill label={cityLabel(team.city)} />
                           </View>
                         ) : null}
                       </View>

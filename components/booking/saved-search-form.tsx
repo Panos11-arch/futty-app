@@ -10,6 +10,7 @@ import { makeStyles } from '@/lib/theme';
 import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { PITCH_FORMATS } from '@/lib/booking';
 import { dateStrip, dayChipLabel, GAME_LENGTHS, type LoadState } from '@/lib/booking-search';
+import { cityLabel } from '@/lib/city-label';
 import { useTranslation } from '@/lib/i18n';
 import {
   gameFits,
@@ -167,12 +168,12 @@ export function SavedSearchForm({ initial, today, windowDays, places, saving, er
             {places.data.flatMap((p) => [
               <Chip
                 key={p.city}
-                label={t('bookSearch.savedSearch.allOf', { city: p.city })}
+                label={t('bookSearch.savedSearch.allOf', { city: cityLabel(p.city) })}
                 selected={place.city === p.city}
                 onPress={() => setPlace({ city: p.city, area: null })}
               />,
               ...p.areas.map((a) => (
-                <Chip key={a} label={a} selected={place.area === a} onPress={() => setPlace({ city: null, area: a })} />
+                <Chip key={a} label={cityLabel(a)} selected={place.area === a} onPress={() => setPlace({ city: null, area: a })} />
               )),
             ])}
           </View>
