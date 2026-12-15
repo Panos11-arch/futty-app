@@ -278,6 +278,10 @@ export function seasonName(season: { name: string; number: number | null }): str
   return season.number != null ? t('leagues.page.seasonNumber', { n: season.number }) : season.name;
 }
 
+/** A division's name in the app's language (review on PR 543); it lives in
+ *  area-name, which has no server reads, so Team of the Week can use it too. */
+export { divisionName } from '@/lib/match/area-name';
+
 export function seasonProgress(startDate: string | null, endDate: string | null, today: string): number | null {
   if (!startDate || !endDate) return null;
   const start = keyToUtc(startDate);

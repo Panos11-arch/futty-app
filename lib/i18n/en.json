@@ -4783,6 +4783,7 @@
     "page": {
       "season": "Season",
       "seasonNumber": "Season {n}",
+      "divisionNumber": "Division {n}",
       "league": "League",
       "notFound": "League not found",
       "loadFailed": "Couldn’t load this league.",

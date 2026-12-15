@@ -18,6 +18,7 @@ import {
   matchStatusLabel,
   progressDateLabel,
   roundLabel,
+  divisionName,
   seasonName,
   seasonProgress,
   sortPlayerStats,
@@ -355,6 +356,31 @@ describe('power rankings', () => {
     expect(toPowerRankingRows([row])).toEqual([
       { rank: 2, team_id: 't', team_name: 'Tigers', points: 1031.4, matches: 5, last_results: ['W', 'L'], rank_change: -1 },
     ]);
+  });
+});
+
+// Review on PR 543: a division the server makes ('Division ' || n) reads
+// «Κατηγορία n»; any other name stays as stored.
+describe('divisionName', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('English: Division 3 as it is', () => {
+    expect(divisionName('Division 3')).toBe('Division 3');
+  });
+
+  it('Greek: «Κατηγορία 1», «Κατηγορία 12»', async () => {
+    await i18n.changeLanguage('el');
+    expect(divisionName('Division 1')).toBe('Κατηγορία 1');
+    expect(divisionName('Division 12')).toBe('Κατηγορία 12');
+  });
+
+  it('a name that is not exactly "Division N" stays as stored', async () => {
+    await i18n.changeLanguage('el');
+    for (const name of ['Division one', 'division 1', 'Division 1 North', ' Division 1', 'Premier Division', 'Season 1']) {
+      expect(divisionName(name)).toBe(name);
+    }
   });
 });
 

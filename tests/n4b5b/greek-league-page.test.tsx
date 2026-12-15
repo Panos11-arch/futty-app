@@ -243,6 +243,27 @@ describe.each(CASES)('a league’s page in Greek, %s, %s', (scheme, _label, slid
     expectNotCut('Tigers');
   });
 
+  // Review on PR 543: the server names divisions 'Division ' || n; they read
+  // «Κατηγορία n». A name someone typed stays as stored.
+  it('Standings with divisions: «Κατηγορία 1», «Κατηγορία 3», never "Division"', async () => {
+    mockState.standings = {
+      status: 'ready',
+      standings: {
+        ...standings,
+        tables: [
+          { ...standings.tables[0], id: 'D1', name: 'Division 1' },
+          { ...standings.tables[0], id: 'D3', name: 'Division 3' },
+          { ...standings.tables[0], id: 'DX', name: 'Kamares Premier' },
+        ],
+      },
+    };
+    await show(<CompetitionPage />, scheme, slider, phoneScale);
+    await openTab('standings');
+    expect(words()).toEqual(expect.arrayContaining(['Κατηγορία 1', 'Κατηγορία 3', 'Kamares Premier']));
+    expect(words().filter((w) => /Division/.test(w))).toEqual([]);
+    expectNotCut('Κατηγορία 1');
+  });
+
   it('Matches: modes, rounds and Not scheduled', async () => {
     await show(<CompetitionPage />, scheme, slider, phoneScale);
     await openTab('matches');
