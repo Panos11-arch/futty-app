@@ -22,7 +22,7 @@ $$;
 do $$
 declare
   v_nations text[] := array['Spain', 'Kingdom of the Netherlands', 'Portugal', 'Atlantis'];
-  v_ids text[] := array['Q29', 'Q29999', 'Q45', 'Q0'];
+  v_ids text[] := array['Q29', 'Q29999', 'Q45', 'Q999991'];
   v_codes text[] := array['ES', 'NL', 'PT', null];
 begin
   delete from public.game_plays;
