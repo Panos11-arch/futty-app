@@ -155,6 +155,21 @@ describe('Career path', () => {
     expect(screen.queryByTestId('career-result')).toBeNull();
   });
 
+  // Bug hunt 15 Dec, bug 11: Málaga 2019–2019 read «2019–2019».
+  it('a spell inside one year shows that year once, read out too', async () => {
+    mockState = {
+      status: 'ready',
+      play: play({ clues: [{ kind: 'club', value: { name: 'Málaga', from: 2019, to: 2019 } }], cluesShown: 1 }),
+      busy: false,
+      actionError: null,
+    };
+    await render(<CareerPathScreen />);
+    const club = within(screen.getByTestId('career-club-1'));
+    expect(club.getByText('2019')).toBeTruthy();
+    expect(screen.queryByText('2019–2019')).toBeNull();
+    expect(screen.getByLabelText('Club 1: Málaga, 2019')).toBeTruthy();
+  });
+
   it('Next club asks the server; off at the last club', async () => {
     await render(<CareerPathScreen />);
     expect(screen.getByText('Next club')).toBeTruthy();

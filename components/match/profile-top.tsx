@@ -30,6 +30,7 @@ import type { Loadable } from '@/lib/match/use-match-result';
 import { STARTING_LEVEL_ROUTE } from '@/lib/match/use-levels';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { Profile } from '@/lib/use-profile';
+import { useTextScale } from '@/lib/use-text-scale';
 
 /** The ringed avatar at the top of the panel. */
 export const TOP_AVATAR = space.xxl * 3;
@@ -118,6 +119,7 @@ export function ProfileTop({ profile, summary, level, canShare, onShare, onMyCar
   const styles = useStyles();
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const { large } = useTextScale();
   const name = profile.full_name || profile.username || t('profile.player');
   const facts = profileFacts(profile);
   const follows = summary.status === 'ready' ? followFacts(summary.summary) : [];
@@ -149,7 +151,8 @@ export function ProfileTop({ profile, summary, level, canShare, onShare, onMyCar
               onPress={() => router.push('/edit-profile')}
               hitSlop={space.sm}
               style={({ pressed }) => pressed && styles.pressed}>
-              <FactPill label={t('stats.profile.top.addArea')} onNight />
+              {/* Bug hunt 15 Dec, bug 21: wraps at 200%, never cut («Πρόσθεσε την περιοχή .»). */}
+              <FactPill label={t('stats.profile.top.addArea')} onNight wrap />
             </Pressable>
           ) : null}
         </View>
@@ -168,8 +171,10 @@ export function ProfileTop({ profile, summary, level, canShare, onShare, onMyCar
 
       <LevelRow level={level} change={change} />
 
-      <View style={styles.actions}>
-        <View style={styles.action}>
+      {/* Bug hunt 15 Dec, bug 21: at large text the two stack, each the full
+          width, so «Επεξεργασία προφίλ» never breaks mid-word. */}
+      <View style={[styles.actions, large && styles.actionsStacked]} testID="profile-actions">
+        <View style={large ? undefined : styles.action}>
           <Button label={t('nav.tabs.myCard')} onPress={onMyCard} fullWidth testID="profile-my-card" />
         </View>
         <Pressable
@@ -177,7 +182,7 @@ export function ProfileTop({ profile, summary, level, canShare, onShare, onMyCar
           accessibilityRole="button"
           accessibilityLabel={t('nav.titles.editProfile')}
           onPress={() => router.push('/edit-profile')}
-          style={({ pressed }) => [styles.action, styles.outline, pressed && styles.pressed]}>
+          style={({ pressed }) => [!large && styles.action, styles.outline, pressed && styles.pressed]}>
           <Text variant="headline" tone="onNight" style={styles.name}>
             {t('nav.titles.editProfile')}
           </Text>
@@ -237,6 +242,7 @@ const useStyles = makeStyles(({ colors, hairline }) => ({
   trackBg: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.onNightMuted, opacity: 0.3 },
   fill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.green },
   actions: { alignSelf: 'stretch', flexDirection: 'row', gap: space.sm },
+  actionsStacked: { flexDirection: 'column' },
   action: { flex: 1 },
   outline: {
     minHeight: controlSize.pill.md,

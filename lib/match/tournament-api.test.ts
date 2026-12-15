@@ -30,6 +30,8 @@ import {
   signUpLabel,
   shootoutText,
   slotSide,
+  slotText,
+  sourceText,
   squadChangeMeta,
   squadChangeTitle,
   squadCountLabel,
@@ -41,6 +43,7 @@ import {
   type SquadChange,
   type TournamentFixture,
 } from '@/lib/match/tournament-api';
+import { i18n } from '@/lib/i18n';
 
 let mockCalls: [string, unknown][] = [];
 let mockAnswer: { data: unknown; error: unknown } = { data: null, error: null };
@@ -334,6 +337,47 @@ describe('knockout', () => {
   it('a missing slot is left out', () => {
     expect(bracketHalves([]).final).toBeNull();
     expect(bracketHalves([]).left.quarters).toEqual([]);
+  });
+
+  // Bug hunt 15 Dec, bug 9: the bracket's codes and sources in the app's
+  // language; English reads as before, apart from a group place.
+  describe('slot and source words', () => {
+    afterEach(async () => {
+      await i18n.changeLanguage('en');
+    });
+
+    it('English: QF1, SF2, Final; Winner QF1; Group A #1', () => {
+      expect(['QF1', 'QF4', 'SF1', 'SF2', 'F'].map(slotText)).toEqual(['QF1', 'QF4', 'SF1', 'SF2', 'Final']);
+      expect(['Winner QF1', 'Winner QF4', 'Winner SF2', 'A1', 'D2'].map(sourceText)).toEqual([
+        'Winner QF1',
+        'Winner QF4',
+        'Winner SF2',
+        'Group A #1',
+        'Group D #2',
+      ]);
+    });
+
+    it('Greek: «Προημ. 1», «Ημιτ. 2», «Τελικός»; «Νικήτρια Προημ. 1»; «Όμιλος A #1»', async () => {
+      await i18n.changeLanguage('el');
+      expect(['QF1', 'QF4', 'SF1', 'SF2', 'F'].map(slotText)).toEqual(['Προημ. 1', 'Προημ. 4', 'Ημιτ. 1', 'Ημιτ. 2', 'Τελικός']);
+      expect(['Winner QF1', 'Winner QF3', 'Winner SF1', 'Winner SF2', 'A1', 'C2'].map(sourceText)).toEqual([
+        'Νικήτρια Προημ. 1',
+        'Νικήτρια Προημ. 3',
+        'Νικήτρια Ημιτ. 1',
+        'Νικήτρια Ημιτ. 2',
+        'Όμιλος A #1',
+        'Όμιλος C #2',
+      ]);
+      expect(slotSide(slots[6], 'away').name).toBe('Νικήτρια Ημιτ. 2');
+      expect(slotSide(slots[0], 'home').name).toBe('Όμιλος A #1');
+    });
+
+    it('anything else shows as the server sends it', () => {
+      expect(slotText('R16-1')).toBe('R16-1');
+      expect(sourceText('Loser SF1')).toBe('Loser SF1');
+      expect(sourceText('Winner R16')).toBe('Winner R16');
+      expect(sourceText('')).toBe('');
+    });
   });
 
   it('a side shows its source until the team is known', () => {

@@ -146,9 +146,59 @@ describe('PillTabs: showing that the row scrolls', () => {
     await overflow();
     scrollTo.mockClear();
     await view.rerender(withTheme(<PillTabs tabs={TABS} value="d" onChange={jest.fn()} accessibilityLabel="Tabs" testID="tabs" />));
-    // Tab d is at 450–590 in a 300-wide row: it ends at the right edge.
-    // The row's own padding (space.lg) on both sides of the track.
-    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ x: space.lg + 590 + space.lg - 300, animated: true }));
+    // Tab d is the last: the row scrolls to its very end (600 − 300).
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ x: 300, animated: true }));
+  });
+
+  // Bug hunt 15 Dec, bug 8: on a league (a small overflow), "Go to Power
+  // Ranking" chose the last tab and the row scrolled to the tab's edge, a few
+  // points short of the end (the track's own padding and border). The arrow
+  // stayed, and a tap moved those few points: it seemed to do nothing.
+  describe('a small overflow (a league)', () => {
+    /** The track's end past the last tab: its padding and border. */
+    const TRACK_END = space.xs + 1;
+    /** Tabs at 0–590 in a 300-wide row, the row's padding either side. */
+    const CONTENT = space.lg + 590 + TRACK_END + space.lg;
+    const END = CONTENT - 300;
+
+    async function smallOverflow() {
+      await fireEvent(screen.getByTestId('tabs-row'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300 + SLOT, height: 44 } } });
+      const row = screen.getByTestId('tabs');
+      await fireEvent(row, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 44 } } });
+      await fireEvent(row, 'contentSizeChange', CONTENT, 44);
+      for (const [i, t] of TABS.entries()) {
+        await fireEvent(screen.getByTestId(`tab-${t.value}`), 'layout', { nativeEvent: { layout: { x: i * 150, y: 0, width: 140, height: 36 } } });
+      }
+      return row;
+    }
+
+    it('choosing the last tab scrolls to the very end, and the arrow hides there', async () => {
+      const { view } = await show('a');
+      await smallOverflow();
+      expect(screen.getByTestId('tabs-more')).toBeTruthy();
+      scrollTo.mockClear();
+      await view.rerender(withTheme(<PillTabs tabs={TABS} value="d" onChange={jest.fn()} accessibilityLabel="Tabs" testID="tabs" />));
+      expect(scrollTo).toHaveBeenLastCalledWith({ x: END, animated: true });
+      // Hidden at once: Android may report no scroll event for a scroll the app makes.
+      expect(screen.queryByTestId('tabs-more')).toBeNull();
+    });
+
+    it('after a tab scrolls into view, the arrow scrolls on from there', async () => {
+      const { view } = await show('a');
+      await smallOverflow();
+      await view.rerender(withTheme(<PillTabs tabs={TABS} value="c" onChange={jest.fn()} accessibilityLabel="Tabs" testID="tabs" />));
+      // Tab c (300–440) ends at the right edge.
+      expect(scrollTo).toHaveBeenLastCalledWith({ x: space.lg + 440 + space.lg - 300, animated: true });
+      await fireEvent.press(screen.getByTestId('tabs-more'));
+      expect(scrollTo).toHaveBeenLastCalledWith({ x: END, animated: true });
+      expect(screen.queryByTestId('tabs-more')).toBeNull();
+    });
+
+    it('the row reports where it is every frame, so the arrow follows a slow drag', async () => {
+      await show('a');
+      const row = await smallOverflow();
+      expect(row.props.scrollEventThrottle).toBeLessThanOrEqual(16);
+    });
   });
 
   it('the hint reads in Greek', async () => {

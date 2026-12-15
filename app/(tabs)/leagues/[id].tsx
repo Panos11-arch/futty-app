@@ -26,7 +26,7 @@ import { Banner } from '@/components/ui/banner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
-import type { Competition } from '@/lib/match/competition-api';
+import { seasonName, type Competition } from '@/lib/match/competition-api';
 import { t, useTranslation } from '@/lib/i18n';
 import { areaLabel, competitionBadge, formatLabel, ISLAND_WIDE, normaliseScope } from '@/lib/match/league-directory';
 import { useCompetitionPins } from '@/lib/match/use-competition-pins';
@@ -113,7 +113,7 @@ function Body({
         badge={competitionBadge(competition.area, competition.format)}
         onBack={backToLeagues}
         pin={{ pinned, onToggle: () => void pins.toggle(competition.area, competition.format) }}
-        season={seasons.length > 1 ? { label: competition.season.name, onPress: () => setPickingSeason(true) } : null}
+        season={seasons.length > 1 ? { label: seasonName(competition.season), onPress: () => setPickingSeason(true) } : null}
         tab={tab}
         onTab={go}
       />
@@ -150,7 +150,7 @@ function Body({
         visible={pickingSeason}
         onClose={() => setPickingSeason(false)}
         title={t('leagues.page.season')}
-        options={seasons.map((s) => ({ key: s.id, label: s.name }))}
+        options={seasons.map((season) => ({ key: season.id, label: seasonName(season) }))}
         selectedKey={seasonId}
         onSelect={(key) => router.setParams({ season: key })}
         testID="competition-seasons"

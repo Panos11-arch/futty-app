@@ -1,8 +1,9 @@
 // S10A Knockout (SofaScore 17), top to bottom: the quarter-finals in bracket
 // order (QF1 and QF3 feed SF1, QF2 and QF4 feed SF2, so a group's two teams
 // can only meet in the final; decided 24 November), the semi-finals, then
-// the final and the champion. Before a team is known its source shows ("A1",
-// "Winner QF1"). A drawn game won on penalties shows AP with the shootout.
+// the final and the champion. Before a team is known its source shows
+// («Όμιλος A #1», «Νικήτρια Προημ. 1»; in the app's language since bug hunt
+// 15 Dec, bug 9). A drawn game won on penalties shows AP with the shootout.
 // Two cards per row so it reads at iPhone SE width and with large text.
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -22,6 +23,7 @@ import {
   fixtureStatusLabel,
   shootoutText,
   slotSide,
+  slotText,
   stageTitle,
   type KnockoutSlot,
 } from '@/lib/match/tournament-api';
@@ -29,10 +31,6 @@ import type { useTournamentKnockout } from '@/lib/match/use-tournament';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { t, useTranslation } from '@/lib/i18n';
 import { useEfekTimes } from '@/lib/calendar/event-time-context';
-
-/** QF1 to SF2 are codes and stay as they are in every language, like the
- *  position codes (my call, N4b-5b); the final is a word. */
-const slotName = (slot: string) => (slot === 'F' ? t('leagues.tournament.final') : slot);
 
 function SlotCard({ slot }: { slot: KnockoutSlot }) {
   const styles = useStyles();
@@ -56,7 +54,7 @@ function SlotCard({ slot }: { slot: KnockoutSlot }) {
   const score = (n: number | null | undefined) => (n == null ? '' : String(n));
   const open = slot.matchId ? () => router.push({ pathname: '/match/[id]', params: { id: slot.matchId! } }) : undefined;
   const spoken = [
-    slotName(slot.slot),
+    slotText(slot.slot),
     `${home.name} ${score(slot.homeScore)}`,
     `${away.name} ${score(slot.awayScore)}`,
     shootout ?? status,
@@ -73,7 +71,7 @@ function SlotCard({ slot }: { slot: KnockoutSlot }) {
           onPress={open}
           style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
           <View style={styles.cardHead}>
-            <StatusPill label={slotName(slot.slot)} size="sm" testID={`tournament-knockout-${slot.slot}-slot`} />
+            <StatusPill label={slotText(slot.slot)} size="sm" testID={`tournament-knockout-${slot.slot}-slot`} />
             {shootout ?? status ? (
               <StatusPill label={shootout ?? status} size="sm" testID={`tournament-knockout-${slot.slot}-status`} />
             ) : null}

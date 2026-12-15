@@ -201,6 +201,7 @@ export default function FindOpponentScreen() {
         onOpenOffer={(offerId) => router.push({ pathname: '/opponent-offer', params: { offerId } })}
         onOpenBooking={(id) => router.push({ pathname: '/booking/[id]', params: { id } })}
         onBook={() => router.push('/book')}
+        onFindMatch={() => router.push('/squads')}
         playAs={playAs}
         playAsTeamId={playAsTeamId}
         onSelectPlayAs={setPlayAsTeamId}

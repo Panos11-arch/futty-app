@@ -35,7 +35,9 @@ describe('totwAreaText', () => {
     await i18n.changeLanguage('el');
     expect(totwAreaText(row('league', 'Kamares Winter League', 'l3'))).toBe('Kamares Winter League');
     expect(totwAreaText(row('league', 'Season one', 'l3'))).toBe('Season one');
-    expect(totwAreaText(row('league', 'Division 3', 'l3'))).toBe('Division 3');
+    // Review on PR 543: every division the server makes, not only 1 and 2.
+    expect(totwAreaText(row('league', 'Division 3', 'l3'))).toBe('Κατηγορία 3');
+    expect(totwAreaText(row('league', 'Division one', 'l3'))).toBe('Division one');
     expect(totwAreaText(row('venue', 'Kamares Sports Centre', 'v1'))).toBe('Kamares Sports Centre');
     expect(totwAreaText(row('city', 'Ayia Napa', 'ayia napa'))).toBe('Ayia Napa');
   });

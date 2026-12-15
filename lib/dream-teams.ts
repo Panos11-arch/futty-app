@@ -248,7 +248,9 @@ export function surname(name: string): string {
 }
 
 export function yearsActive(from: number | null, to: number | null): string | null {
-  if (from !== null) return to !== null ? `${from}–${to}` : t('games.clues.sinceNow', { from });
+  // Bug hunt 15 Dec, bug 11: a spell inside one year is that year («2019»).
+  if (from !== null && to !== null) return from === to ? String(from) : `${from}–${to}`;
+  if (from !== null) return t('games.clues.sinceNow', { from });
   if (to !== null) return t('games.clues.until', { to });
   return null;
 }

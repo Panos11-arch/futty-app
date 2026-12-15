@@ -76,7 +76,7 @@ describe('Quiz words', () => {
     [{ kind: 'born' }, 'Sample Player was born in?'],
     [{ kind: 'club' }, 'Sample Player played for?'],
     [{ kind: 'first_club' }, 'Sample Player’s first club?'],
-    [{ kind: 'nation_player', subject: { name: 'Spain' } }, 'Who is from Spain?'],
+    [{ kind: 'nation_player', subject: { name: 'Spain' } }, 'Spain: which of these players is from there?'],
     [{ kind: 'club_player', subject: { name: 'Sample FC' } }, 'Who played for Sample FC?'],
   ];
   it.each(cases)('%j', (over, text) => {
@@ -88,6 +88,19 @@ describe('Quiz words', () => {
     expect(positions.options.map((_, i) => quizOptionText(positions, i))).toEqual(['Goalkeeper', 'Defender', 'Midfielder', 'Forward']);
     expect(quizOptionText(question({}), 1)).toBe('France');
     expect(quizOptionText(question({ kind: 'born', options: ['1984', '1985', '1986', '1987'] }), 2)).toBe('1986');
+  });
+
+  // Bug hunt 15 Dec, bug 12: with the server's codes a country is named in
+  // the app's language («Kingdom of the Netherlands» is "Netherlands").
+  it('names countries from their codes; without a code, as the server sends them', () => {
+    const q = question({ options: ['Spain', 'Kingdom of the Netherlands', 'Portugal', 'Atlantis'], optionCodes: ['ES', 'NL', 'PT', null] });
+    expect(q.options.map((_, i) => quizOptionText(q, i))).toEqual(['Spain', 'Netherlands', 'Portugal', 'Atlantis']);
+    expect(quizOptionText(question({ options: ['Kingdom of the Netherlands'] }), 0)).toBe('Kingdom of the Netherlands');
+    expect(quizQuestionText(question({ kind: 'nation_player', subject: { name: 'Kingdom of the Netherlands', code: 'NL' } }))).toBe(
+      'Netherlands: which of these players is from there?',
+    );
+    // A code on another kind of question names nothing.
+    expect(quizOptionText(question({ kind: 'club', options: ['Spain FC'], optionCodes: ['ES'] }), 0)).toBe('Spain FC');
   });
 
   it('counts questions and the score', () => {

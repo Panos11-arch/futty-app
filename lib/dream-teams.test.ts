@@ -191,6 +191,8 @@ describe('words', () => {
     expect(yearsActive(2016, null)).toBe('2016–now');
     expect(yearsActive(null, 2001)).toBe('Until 2001');
     expect(yearsActive(null, null)).toBeNull();
+    // Bug hunt 15 Dec, bug 11: a spell inside one year is that year, not «2019–2019».
+    expect(yearsActive(2019, 2019)).toBe('2019');
   });
 
   it('describes a footballer in one line', () => {

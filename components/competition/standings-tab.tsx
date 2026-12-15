@@ -24,7 +24,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { radius, space, type ColorName } from '@/constants/futty-theme';
-import { standingsColumns, type StandingRow, type StandingsView, type StandingZone } from '@/lib/match/competition-api';
+import { divisionName, standingsColumns, type StandingRow, type StandingsView, type StandingZone } from '@/lib/match/competition-api';
 import { spokenResult } from '@/lib/match/power-ranking-api';
 import { t, useTranslation } from '@/lib/i18n';
 import type { useCompetitionStandings } from '@/lib/match/use-competition';
@@ -253,7 +253,7 @@ export function StandingsTab({
         ? standings.standings.tables.map((table) => (
             <Table
               key={table.id}
-              name={table.name}
+              name={divisionName(table.name)}
               rows={table.rows}
               view={view}
               myTeamIds={myTeamIds}

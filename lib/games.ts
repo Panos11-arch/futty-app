@@ -80,9 +80,13 @@ export type QuizKind = 'nationality' | 'position' | 'born' | 'club' | 'first_clu
 
 export type QuizQuestion = {
   kind: QuizKind;
-  /** A footballer, a nation or a club, by name. */
-  subject: { name: string };
+  /** A footballer, a nation or a club, by name; a nation (nation_player)
+   *  with its flag code when the server knows it (bug hunt 15 Dec, bug 12). */
+  subject: { name: string; code?: string | null };
   options: string[];
+  /** A nationality question's codes, one per option (null where none is
+   *  known); absent on quizzes stored before 15 December. */
+  optionCodes?: (string | null)[] | null;
   /** Your option, once answered. */
   chosen: number | null;
   /** The right option, once answered (all of them once finished). */
@@ -269,15 +273,21 @@ const QUIZ_QUESTION_KEYS: Record<QuizKind, string> = {
   club_player: 'games.quiz.questions.club_player',
 };
 
-/** The question, whole, with the footballer, nation or club's name as sent. */
+/** The question, whole, with the footballer or club's name as sent and a
+ *  country in the app's language (bug hunt 15 Dec, bug 12). */
 export function quizQuestionText(question: QuizQuestion): string {
-  return t(QUIZ_QUESTION_KEYS[question.kind], { name: question.subject.name });
+  const { name, code } = question.subject;
+  const shown = question.kind === 'nation_player' ? (countryText(name, code) ?? name) : name;
+  return t(QUIZ_QUESTION_KEYS[question.kind], { name: shown });
 }
 
-/** An option's words: positions in full, the rest as the server sends them. */
+/** An option's words: positions in full, countries in the app's language
+ *  (from the server's codes, bug hunt 15 Dec, bug 12), the rest as sent. */
 export function quizOptionText(question: QuizQuestion, option: number): string {
   const value = question.options[option] ?? '';
-  return question.kind === 'position' && POSITION_IDS.has(value) ? positionName(value as Position) : value;
+  if (question.kind === 'position' && POSITION_IDS.has(value)) return positionName(value as Position);
+  if (question.kind === 'nationality') return countryText(value, question.optionCodes?.[option]) ?? value;
+  return value;
 }
 
 /** "Question 3 of 10": question is the 0-based index of the current one. */

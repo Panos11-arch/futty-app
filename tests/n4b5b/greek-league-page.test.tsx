@@ -224,7 +224,10 @@ describe.each(CASES)('a league’s page in Greek, %s, %s', (scheme, _label, slid
   it('header and Overview', async () => {
     await show(<CompetitionPage />, scheme, slider, phoneScale);
     expectGreek(['Πρωταθλήματα', 'Λεμεσός', '5x5', 'Επισκόπηση', 'Βαθμολογία', 'Στατιστικά παικτών', 'Αστέρι της σεζόν', 'Τίτλοι', 'Κάτοχος τίτλου', 'Επιλογή'], OTHER_STEPS);
-    expect(words()).toContain('Season 1. Άλλαξε σεζόν');
+    // Bug hunt 15 Dec, bug 20: the server's 'Season 1' reads «Σεζόν 1».
+    expect(words()).toContain('Σεζόν 1. Άλλαξε σεζόν');
+    expect(screen.getByTestId('competition-season-card')).toHaveTextContent(/Σεζόν 1/);
+    expect(words().filter((w) => /Season/.test(w))).toEqual([]);
     expect(words()).toContain('Καρφίτσωσε: Limassol 5s');
     expectNotCut('Limassol 5s');
     expectNotCut('Ana');
@@ -238,6 +241,27 @@ describe.each(CASES)('a league’s page in Greek, %s, %s', (scheme, _label, slid
     await fireEvent.press(screen.getByTestId('standings-view-full'));
     expectGreek(['ΓΥ', 'ΓΚ', 'Ν', 'Ι', 'Η'], [...OTHER_STEPS, standings.rules]);
     expectNotCut('Tigers');
+  });
+
+  // Review on PR 543: the server names divisions 'Division ' || n; they read
+  // «Κατηγορία n». A name someone typed stays as stored.
+  it('Standings with divisions: «Κατηγορία 1», «Κατηγορία 3», never "Division"', async () => {
+    mockState.standings = {
+      status: 'ready',
+      standings: {
+        ...standings,
+        tables: [
+          { ...standings.tables[0], id: 'D1', name: 'Division 1' },
+          { ...standings.tables[0], id: 'D3', name: 'Division 3' },
+          { ...standings.tables[0], id: 'DX', name: 'Kamares Premier' },
+        ],
+      },
+    };
+    await show(<CompetitionPage />, scheme, slider, phoneScale);
+    await openTab('standings');
+    expect(words()).toEqual(expect.arrayContaining(['Κατηγορία 1', 'Κατηγορία 3', 'Kamares Premier']));
+    expect(words().filter((w) => /Division/.test(w))).toEqual([]);
+    expectNotCut('Κατηγορία 1');
   });
 
   it('Matches: modes, rounds and Not scheduled', async () => {

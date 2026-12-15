@@ -520,13 +520,33 @@ export function bracketHalves(slots: KnockoutSlot[]) {
   };
 }
 
-/** "Winner QF1" or "A1" until the team is known. */
+/** Bug hunt 15 Dec, bug 9: a knockout slot's code in the app's language
+ *  ("QF1" / «Προημ. 1», "SF2" / «Ημιτ. 2», "F" / «Τελικός»). The codes come
+ *  from tournament_bracket(); anything else shows as the server sends it. */
+export function slotText(slot: string): string {
+  if (slot === 'F') return t('leagues.tournament.final');
+  const m = /^(QF|SF)(\d)$/.exec(slot);
+  if (!m) return slot;
+  return t(m[1] === 'QF' ? 'leagues.tournament.slot.qf' : 'leagues.tournament.slot.sf', { n: m[2] });
+}
+
+/** Bug hunt 15 Dec, bug 9: where a side's team comes from, until it is
+ *  known: "Winner QF1" / «Νικήτρια Προημ. 1», "A1" / «Όμιλος A #1». */
+export function sourceText(source: string): string {
+  const winner = /^Winner ((QF|SF)\d)$/.exec(source);
+  if (winner) return t('leagues.tournament.source.winner', { slot: slotText(winner[1]) });
+  const group = /^([A-D])([12])$/.exec(source);
+  if (group) return t('leagues.tournament.source.group', { group: group[1], position: group[2] });
+  return source;
+}
+
+/** The team, or where it comes from ("Winner QF1", "A1") until it is known. */
 export function slotSide(s: KnockoutSlot, side: 'home' | 'away'): { teamId: string | null; name: string; kitColour: string | null } {
   const id = side === 'home' ? s.homeTeamId : s.awayTeamId;
   const name = side === 'home' ? s.homeTeamName : s.awayTeamName;
   const kit = side === 'home' ? s.homeKitColour : s.awayKitColour;
   if (id && name) return { teamId: id, name, kitColour: kit ?? null };
-  return { teamId: null, name: side === 'home' ? s.homeSource : s.awaySource, kitColour: null };
+  return { teamId: null, name: sourceText(side === 'home' ? s.homeSource : s.awaySource), kitColour: null };
 }
 
 /** The registration card's main action: Register while sign-up is open and

@@ -1,8 +1,9 @@
 // N4b-5b: a tournament's page on a Greek phone, light and dark, at 100% and
 // 200% (the app's slider and the phone's text size): the header, the stage
 // and sign-up cards, my squad and the entry fee, the groups, matches and the
-// knockout, the registration sheet, and the empty and error states. Names and
-// the knockout's "Winner QF1" placeholders are the server's data. English is
+// knockout, the registration sheet, and the empty and error states. Names are
+// the server's data; since bug hunt 15 Dec (bug 9) the knockout's codes and
+// placeholders ("QF1", "Winner QF1", "A1") are the app's words. English is
 // pinned word for word by tests/leagues/tournament-page.test.tsx.
 import '../leagues/mocks';
 
@@ -255,7 +256,8 @@ describe.each(CASES)('a tournament’s page in Greek, %s, %s', (scheme, _label, 
     await tab('matches');
     expectGreek(['Ανά ημερομηνία', 'Ανά όμιλο', 'Ανά φάση', 'Ανά ομάδα', 'Χωρίς ημερομηνία', 'Θα οριστεί', 'ΤΕΛ'], SERVER);
     await tab('knockout');
-    expectGreek(['Προημιτελικά', 'Ημιτελικά', 'Τελικός', 'QF1'], SERVER);
+    expectGreek(['Προημιτελικά', 'Ημιτελικά', 'Τελικός', 'Προημ. 1', 'Ημιτ. 2', 'Νικήτρια Προημ. 1', 'Νικήτρια Ημιτ. 2', 'Όμιλος A #1'], [RULES]);
+    expect(words().filter((w) => /Winner|[QS]Fd|^[A-D][12]$/.test(w))).toEqual([]);
   });
 });
 

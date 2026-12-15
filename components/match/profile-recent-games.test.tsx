@@ -79,7 +79,7 @@ describe('ProfileRecentGames', () => {
     expect(screen.queryByText(/ G/)).toBeNull();
   });
 
-  it('a row opens the match; a named team opens its page; All games opens Previous games', async () => {
+  it('a row opens the match; a named team opens its page; All games opens the whole match history (bug hunt 15 Dec, bug 10)', async () => {
     await render(
       <ProfileRecentGames
         state={{ status: 'ready', games: [game({ team_id: 't1', label: 'Kato United', opponent_label: 'Paphos 5' })] }}
@@ -92,7 +92,7 @@ describe('ProfileRecentGames', () => {
     await fireEvent.press(screen.getByTestId('profile-recent-team'));
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/team-profile', params: { teamId: 't1' } });
     await fireEvent.press(screen.getByTestId('profile-all-games'));
-    expect(router.push).toHaveBeenLastCalledWith('/previous-games');
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/previous-games', params: { view: 'all' } });
   });
 
   it('is hidden with no games', async () => {

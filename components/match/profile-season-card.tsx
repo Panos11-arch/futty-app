@@ -20,6 +20,7 @@ import { formatLabel } from '@/lib/match/league-directory';
 import { seasonTiles, type ProfileSeason } from '@/lib/match/profile-summary-api';
 import type { Loadable } from '@/lib/match/use-match-result';
 import { makeStyles } from '@/lib/theme';
+import { useTextScale } from '@/lib/use-text-scale';
 
 export type ProfileSeasonCardProps = {
   state: Loadable<{ season: ProfileSeason }>;
@@ -51,6 +52,9 @@ export function ProfileSeasonCard({ state, format, formats, onFormat, onRetry }:
   const [picking, setPicking] = useState(false);
   const chevron = useToneColour('inkMuted');
   const { t } = useTranslation();
+  // Bug hunt 15 Dec, bug 21: at large text two rings a row, so each label fits
+  // between words, and the format picker goes under the title, on screen.
+  const { large } = useTextScale();
   const allFormats = t('stats.profile.season.allFormats');
   const shown = format ? formatLabel(format) : allFormats;
 
@@ -61,7 +65,7 @@ export function ProfileSeasonCard({ state, format, formats, onFormat, onRetry }:
 
   return (
     <View style={styles.card} testID="profile-season">
-      <View style={styles.header}>
+      <View style={[styles.header, large && styles.headerStacked]} testID="profile-season-header">
         <Text variant="headline" accessibilityRole="header">
           {t('friends.sheet.thisSeason')}
         </Text>
@@ -73,7 +77,7 @@ export function ProfileSeasonCard({ state, format, formats, onFormat, onRetry }:
             hitSlop={slopTo44(controlSize.chip)}
             onPress={() => setPicking(true)}
             style={({ pressed }) => [styles.picker, pressed && styles.pressed]}>
-            <Text variant="callout">
+            <Text variant="callout" style={styles.pickerLabel}>
               {shown}
             </Text>
             <IconSymbol name="chevron.down" size={ICON.small} color={chevron} />
@@ -84,7 +88,7 @@ export function ProfileSeasonCard({ state, format, formats, onFormat, onRetry }:
       {state.status === 'loading' ? (
         <View style={styles.grid} testID="profile-season-skeleton">
           {Array.from({ length: 8 }, (_, i) => (
-            <View key={i} style={styles.cell}>
+            <View key={i} style={[styles.cell, large && styles.cellLarge]}>
               <SkeletonBlock width={RING} height={RING} rounded="pill" />
               <SkeletonText lines={1} variant="caption" />
             </View>
@@ -95,7 +99,7 @@ export function ProfileSeasonCard({ state, format, formats, onFormat, onRetry }:
       ) : (
         <View style={styles.grid}>
           {seasonTiles(state.season).map((t) => (
-            <View key={t.key} testID="profile-season-cell" style={styles.cell}>
+            <View key={t.key} testID="profile-season-cell" style={[styles.cell, large && styles.cellLarge]}>
               <StatRing
                 label={t.label}
                 value={t.value}
@@ -130,7 +134,9 @@ const RING = 64;
 const useStyles = makeStyles(({ colors, hairline }) => ({
   card: { gap: space.md },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
+  headerStacked: { flexDirection: 'column', alignItems: 'flex-start' },
   picker: {
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs,
@@ -144,5 +150,7 @@ const useStyles = makeStyles(({ colors, hairline }) => ({
   // Four equal columns, straight on the canvas (06 Profile).
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.lg },
   cell: { width: '25%', alignItems: 'center', gap: space.xs },
+  pickerLabel: { flexShrink: 1 },
+  cellLarge: { width: '50%' },
   pressed: { opacity: 0.8 },
 }));

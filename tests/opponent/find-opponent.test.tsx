@@ -105,12 +105,18 @@ describe('picking a booking', () => {
     expect(screen.getByTestId('find-opponent-skeleton')).toBeTruthy();
   });
 
-  it('no booking: one line and Book a pitch', async () => {
+  // Bug hunt 15 Dec, bug 6: the screen is about your own half pitches only,
+  // so the empty state says so and points to Find a match for other games.
+  it('no booking: says it is your own half pitches, Book a pitch, and Find a match for other games', async () => {
     mockBookings.mockResolvedValue([]);
     await render(<FindOpponentScreen />);
-    expect(await screen.findByText('No half pitch needs an opponent.')).toBeTruthy();
+    expect(await screen.findByText("You don't have a half pitch that needs an opponent.")).toBeTruthy();
+    expect(screen.queryByText('No half pitch needs an opponent.')).toBeNull();
+    expect(screen.getByText("Looking for someone else's game? See the match list.")).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Book a pitch' }));
-    expect(router.push).toHaveBeenCalledWith('/book');
+    expect(router.push).toHaveBeenLastCalledWith('/book');
+    await fireEvent.press(screen.getByRole('button', { name: 'Find a match' }));
+    expect(router.push).toHaveBeenLastCalledWith('/squads');
   });
 
   it('an error shows its line; Try again reloads', async () => {

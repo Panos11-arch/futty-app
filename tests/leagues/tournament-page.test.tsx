@@ -896,14 +896,15 @@ describe('Knockout', () => {
       'tournament-knockout-SF2',
       'tournament-knockout-F',
     ]);
-    expect(screen.getByTestId('tournament-knockout-QF1-home')).toHaveTextContent('A1');
-    expect(screen.getByTestId('tournament-knockout-QF1-away')).toHaveTextContent('D2');
-    expect(screen.getByTestId('tournament-knockout-QF2-home')).toHaveTextContent('A2');
-    expect(screen.getByTestId('tournament-knockout-QF2-away')).toHaveTextContent('B1');
-    expect(screen.getByTestId('tournament-knockout-QF3-home')).toHaveTextContent('B2');
-    expect(screen.getByTestId('tournament-knockout-QF3-away')).toHaveTextContent('C1');
-    expect(screen.getByTestId('tournament-knockout-QF4-home')).toHaveTextContent('C2');
-    expect(screen.getByTestId('tournament-knockout-QF4-away')).toHaveTextContent('D1');
+    // Bug hunt 15 Dec, bug 9: a group place reads "Group A #1" (was "A1").
+    expect(screen.getByTestId('tournament-knockout-QF1-home')).toHaveTextContent('Group A #1');
+    expect(screen.getByTestId('tournament-knockout-QF1-away')).toHaveTextContent('Group D #2');
+    expect(screen.getByTestId('tournament-knockout-QF2-home')).toHaveTextContent('Group A #2');
+    expect(screen.getByTestId('tournament-knockout-QF2-away')).toHaveTextContent('Group B #1');
+    expect(screen.getByTestId('tournament-knockout-QF3-home')).toHaveTextContent('Group B #2');
+    expect(screen.getByTestId('tournament-knockout-QF3-away')).toHaveTextContent('Group C #1');
+    expect(screen.getByTestId('tournament-knockout-QF4-home')).toHaveTextContent('Group C #2');
+    expect(screen.getByTestId('tournament-knockout-QF4-away')).toHaveTextContent('Group D #1');
     expect(screen.getByTestId('tournament-knockout-SF1-home')).toHaveTextContent('Winner QF1');
     expect(screen.getByTestId('tournament-knockout-SF1-away')).toHaveTextContent('Winner QF3');
     expect(screen.getByTestId('tournament-knockout-SF2-home')).toHaveTextContent('Winner QF2');

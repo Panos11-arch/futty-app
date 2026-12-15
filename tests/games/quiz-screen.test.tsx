@@ -251,6 +251,20 @@ describe('Quiz: after an answer', () => {
     expect(screen.getByTestId('quiz-question')).toHaveTextContent('Next Player’s nationality?');
   });
 
+  // Bug hunt 15 Dec, bug 12: the pill moved to «Ερώτηση 2 από 10» while
+  // question 1 and Next were still on screen.
+  it('the count stays on the answered question until Next shows the next one', async () => {
+    const view = await render(<QuizScreen />);
+    expect(screen.getByTestId('quiz-count')).toHaveTextContent('Question 1 of 10');
+    await fireEvent.press(screen.getByTestId('quiz-option-1'));
+    mockState = { status: 'ready', play: answered(1), busy: false, actionError: null };
+    await view.rerender(<QuizScreen />);
+    expect(screen.getByTestId('quiz-revealed')).toBeTruthy();
+    expect(screen.getByTestId('quiz-count')).toHaveTextContent('Question 1 of 10');
+    await fireEvent.press(screen.getByTestId('quiz-next'));
+    expect(screen.getByTestId('quiz-count')).toHaveTextContent('Question 2 of 10');
+  });
+
   it('right: your option green', async () => {
     const view = await render(<QuizScreen />);
     await fireEvent.press(screen.getByTestId('quiz-option-2'));

@@ -146,7 +146,22 @@ describe('Futty Games words in Greek (lib/games)', () => {
       'Real Madrid, Τέρμα, κενό',
     );
     expect(quizOptionText(question('position'), 3)).toBe('Επίθεση');
+    // With no code (a quiz stored before bug hunt 15 Dec), the server's name.
     expect(quizOptionText(question('nationality', { options: ['Argentina'] }), 0)).toBe('Argentina');
+  });
+
+  // Bug hunt 15 Dec, bug 12: countries in Greek, from the codes the server sends.
+  it('names the countries in Greek: the answers, and the country asked about', () => {
+    const q = question('nationality', {
+      options: ['Spain', 'Kingdom of the Netherlands', 'Portugal', 'Atlantis'],
+      optionCodes: ['ES', 'NL', 'PT', null],
+    });
+    expect([0, 1, 2, 3].map((i) => quizOptionText(q, i))).toEqual(['Ισπανία', 'Ολλανδία', 'Πορτογαλία', 'Atlantis']);
+    expect(quizQuestionText(question('nation_player', { subject: { name: 'Portugal', code: 'PT' } }))).toBe(
+      'Πορτογαλία: ποιο από αυτά τα ονόματα είναι από εκεί;',
+    );
+    // Footballers' names stay as they are.
+    expect(quizOptionText(question('nation_player', { options: ['Cristiano Ronaldo'] }), 0)).toBe('Cristiano Ronaldo');
   });
 
   it('asks every quiz question in Greek with the name as it is', () => {
@@ -159,7 +174,7 @@ describe('Futty Games words in Greek (lib/games)', () => {
       'Lionel Messi: πότε γεννήθηκε;',
       'Lionel Messi: σε ποια ομάδα έπαιξε;',
       'Lionel Messi: ποια ήταν η πρώτη ομάδα;',
-      'Ποιο από αυτά τα ονόματα είναι από Lionel Messi;',
+      'Lionel Messi: ποιο από αυτά τα ονόματα είναι από εκεί;',
       'Ποιο από αυτά τα ονόματα έπαιξε στην ομάδα Lionel Messi;',
     ]);
   });
@@ -300,6 +315,7 @@ describe('Dream Team in Greek (lib/dream-teams, lib/dream-team-share)', () => {
     expect(yearsActive(null, 2019)).toBe('Έως 2019');
     expect(yearsActive(2001, 2019)).toBe('2001–2019');
     expect(yearsActive(null, null)).toBeNull();
+    expect(yearsActive(2019, 2019)).toBe('2019');
     expect(footballerLine(messi)).toBe('Argentina · Επίθεση · 2004–σήμερα');
     expect(['GK', 'DEF', 'MID', 'FWD'].map((p) => positionCode(p as Footballer['position']))).toEqual(['ΤΕΡ', 'ΑΜΥ', 'ΚΕΝ', 'ΕΠΙ']);
     expect(['GK', 'DEF', 'MID', 'FWD'].map((p) => positionName(p as Footballer['position']))).toEqual([

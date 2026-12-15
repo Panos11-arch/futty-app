@@ -1989,7 +1989,7 @@
         "born": "{name} was born in?",
         "club": "{name} played for?",
         "first_club": "{name}’s first club?",
-        "nation_player": "Who is from {name}?",
+        "nation_player": "{name}: which of these players is from there?",
         "club_player": "Who played for {name}?"
       }
     },
@@ -4790,6 +4790,7 @@
     "page": {
       "season": "Season",
       "seasonNumber": "Season {n}",
+      "divisionNumber": "Division {n}",
       "league": "League",
       "notFound": "League not found",
       "loadFailed": "Couldn’t load this league.",
@@ -5067,6 +5068,14 @@
       "ap": "AP",
       "shootout": "AP {score}",
       "final": "Final",
+      "slot": {
+        "qf": "QF{n}",
+        "sf": "SF{n}"
+      },
+      "source": {
+        "winner": "Winner {slot}",
+        "group": "Group {group} #{position}"
+      },
       "champion": "Champion",
       "knockoutFailed": "Couldn’t load the knockout.",
       "facts": "{format} tournament",
@@ -6268,7 +6277,8 @@
       "answerWithin_one": "Answer within {count} min",
       "answerWithin_other": "Answer within {count} min",
       "playAs": "Play as",
-      "noBooking": "No half pitch needs an opponent.",
+      "noBooking": "You don't have a half pitch that needs an opponent.",
+      "othersGames": "Looking for someone else's game? See the match list.",
       "offer": {
         "kicker": "YOU'VE BEEN MATCHED",
         "level": "Level",
