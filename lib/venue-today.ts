@@ -638,7 +638,8 @@ export function weekdayDates(index: number, weeks: number, today: string): strin
   return Array.from({ length: weeks }, (_, i) => addDays(first, i * 7));
 }
 
-function dayInWords(day: string): string {
+/** '2026-12-04' -> 'Fri 4 Dec' / «Παρ 4 Δεκ»: the short day, no year. */
+export function dayInWords(day: string): string {
   const greek = greekDayLabel(day, { weekday: 'short', day: 'numeric', month: 'short' });
   if (greek) return greek;
   const date = dayToUtc(day);

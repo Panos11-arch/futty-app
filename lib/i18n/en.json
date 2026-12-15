@@ -5518,6 +5518,7 @@
         "reversed": "Reversed",
         "waiting": "Waiting for card payments to clear"
       },
+      "beforeLine": "{venue} · {day} · {time}",
       "beforeSubtitle": "Before Futty payouts: not sent through Futty",
       "earlier_one": "and {count} earlier booking",
       "earlier_other": "and {count} earlier bookings",

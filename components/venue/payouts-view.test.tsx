@@ -127,6 +127,20 @@ describe('PayoutsView: payouts and what each booking paid', () => {
     expect(screen.getByText(/Booked before Futty payouts started/)).toBeTruthy();
   });
 
+  it("before Futty payouts: each row written from its venue, day and time, in the server's order", async () => {
+    const data = overview({
+      before_payouts: [
+        { booking_id: 'b2', label: 'x', venue_cents: 6000, booking_day: '2026-12-17', start_time: '20:00:00', venue_name: 'Nuevo Campo' },
+        { booking_id: 'b1', label: 'y', venue_cents: 4000, booking_day: '2026-12-04', start_time: '21:30:00', venue_name: 'Nuevo Campo' },
+      ],
+    });
+    await render(<PayoutsView {...props({ state: { status: 'ready', data } })} />);
+    expect(screen.getByText('Nuevo Campo · Thu 17 Dec · 20:00')).toBeTruthy();
+    expect(screen.getByText('Nuevo Campo · Fri 4 Dec · 21:30')).toBeTruthy();
+    const ids = screen.getAllByTestId(/^before-payouts-/).map((node) => node.props.testID);
+    expect(ids).toEqual(['before-payouts-b2', 'before-payouts-b1']);
+  });
+
   it("payouts not started at the venue: its bookings are all before Futty payouts", async () => {
     const data = overview({
       payouts_from: null, payouts: [],

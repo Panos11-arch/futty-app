@@ -177,6 +177,12 @@ describe('lib/payouts in Greek', () => {
       subtitle: 'Πριν από τις εκκαθαρίσεις Futty: δεν στάλθηκε μέσω Futty',
       amount: eur('40,00'),
     });
+    expect(
+      beforePayoutsWords({
+        booking_id: 'b9', label: 'Nuevo Campo on Friday 4 Dec at 20:00', venue_cents: 4000,
+        booking_day: '2026-12-04', start_time: '20:00:00', venue_name: 'Nuevo Campo',
+      }).title,
+    ).toBe('Nuevo Campo · Παρ 4 Δεκ · 20:00');
   });
 
   it('what one booking paid, line by line, as the server sent it', () => {

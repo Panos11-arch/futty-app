@@ -111,12 +111,28 @@ describe('payouts and bookings', () => {
     expect(payoutStatus('reversed')).toEqual({ pill: 'refunded', words: 'Reversed' });
   });
 
-  it('a booking from before Futty payouts', () => {
+  it('a booking from before Futty payouts: written from its venue, day and start time', () => {
+    const row = {
+      booking_id: 'b0', label: 'Nuevo Campo on Friday 4 Dec at 20:00', venue_cents: 6000,
+      booking_day: '2026-12-04', start_time: '20:00:00', venue_name: 'Nuevo Campo',
+    };
+    expect(beforePayoutsWords(row)).toEqual({
+      title: 'Nuevo Campo · Fri 4 Dec · 20:00',
+      subtitle: 'Before Futty payouts: not sent through Futty',
+      amount: '€60.00',
+    });
+  });
+
+  it("a booking from before Futty payouts, from an older server: its label as it is", () => {
     expect(beforePayoutsWords({ booking_id: 'b0', label: 'Nuevo Campo on Friday 6 Nov at 19:00', venue_cents: 6000 })).toEqual({
       title: 'Nuevo Campo on Friday 6 Nov at 19:00',
       subtitle: 'Before Futty payouts: not sent through Futty',
       amount: '€60.00',
     });
+    const label = 'Nuevo Campo on Friday 6 Nov at 19:00';
+    expect(beforePayoutsWords({ booking_id: 'b0', label, venue_cents: 6000, booking_day: '2026-11-06', start_time: '19:00:00' }).title).toBe(label);
+    expect(beforePayoutsWords({ booking_id: 'b0', label, venue_cents: 6000, booking_day: '2026-11-06', venue_name: 'Nuevo Campo' }).title).toBe(label);
+    expect(beforePayoutsWords({ booking_id: 'b0', label, venue_cents: 6000, start_time: '19:00:00', venue_name: 'Nuevo Campo' }).title).toBe(label);
   });
 
   it('Cyprus time', () => {

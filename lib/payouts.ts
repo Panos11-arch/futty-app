@@ -12,6 +12,7 @@ import { t } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import { formatDate, tCount } from '@/lib/i18n/format';
+import { dayInWords, hhmm } from '@/lib/venue-today';
 
 export type AccountStatus = 'not_started' | 'in_progress' | 'needs_information' | 'ready' | 'disconnected';
 export type PayoutStatus = 'pending' | 'sent' | 'reversed';
@@ -50,8 +51,17 @@ export type OwedRow = {
   label: string;
 };
 
-/** A booking from before Futty payouts started at the venue: never sent. */
-export type BeforePayoutsRow = { booking_id: string; label: string; venue_cents: number };
+/** A booking from before Futty payouts started at the venue: never sent.
+ *  booking_day ('2026-12-04'), start_time ('20:00:00', Cyprus, as stored)
+ *  and venue_name come from #547 on; label (English) is for older apps. */
+export type BeforePayoutsRow = {
+  booking_id: string;
+  label: string;
+  venue_cents: number;
+  booking_day?: string;
+  start_time?: string;
+  venue_name?: string;
+};
 
 export type PayoutsOverview = {
   account: { status: AccountStatus; venue_live: boolean; requirements_due: number };
@@ -263,9 +273,15 @@ export function payoutStatus(status: PayoutStatus, waiting = false): { pill: Sta
 }
 
 /** A booking from before Futty payouts started: its money was never sent
- *  through Futty. */
+ *  through Futty. "Nuevo Campo · Fri 4 Dec · 20:00" in the app's language;
+ *  the server's English label only when an older server sends no parts. */
 export function beforePayoutsWords(row: BeforePayoutsRow): { title: string; subtitle: string; amount: string } {
-  return { title: row.label, subtitle: t('venueMoney.payouts.beforeSubtitle'), amount: formatEuros(row.venue_cents) };
+  const { booking_day, start_time, venue_name } = row;
+  const title =
+    booking_day && start_time && venue_name
+      ? t('venueMoney.payouts.beforeLine', { venue: venue_name, day: dayInWords(booking_day), time: hhmm(start_time) })
+      : row.label;
+  return { title, subtitle: t('venueMoney.payouts.beforeSubtitle'), amount: formatEuros(row.venue_cents) };
 }
 
 /** "Mon 16 Nov, 12:00", in Cyprus. */
