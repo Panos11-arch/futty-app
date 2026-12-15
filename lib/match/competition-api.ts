@@ -270,6 +270,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const keyToUtc = (key: string) => Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)));
 
 /** How far through the season `today` (a Cyprus date key) is, 0 to 1; null without both dates. */
+/** Bug hunt 15 Dec, bug 20: a season's name in the app's language. The
+ *  server names a numbered season 'Season ' || number (20261126230000 and
+ *  20261127130000), so one with a number reads «Σεζόν 1» / "Season 1";
+ *  any other keeps its own name. */
+export function seasonName(season: { name: string; number: number | null }): string {
+  return season.number != null ? t('leagues.page.seasonNumber', { n: season.number }) : season.name;
+}
+
 export function seasonProgress(startDate: string | null, endDate: string | null, today: string): number | null {
   if (!startDate || !endDate) return null;
   const start = keyToUtc(startDate);

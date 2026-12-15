@@ -45,6 +45,7 @@ import {
   matchStatusLabel,
   progressDateLabel,
   roundLabel,
+  seasonName,
   seasonProgress,
   toTotwPlayers,
   type Competition,
@@ -96,7 +97,7 @@ function SeasonCard({
       <Card testID="competition-season-card">
         <View style={styles.cardHead}>
           <Text variant="title" style={styles.flex}>
-            {season.name}
+            {seasonName(season)}
           </Text>
           <StatusPill label={seasonStatus(season, today)} size="sm" testID="competition-season-status" />
         </View>
@@ -340,7 +341,7 @@ function Titles({ titles }: { titles: Competition['titles'] }) {
             <TeamLink teamId={title.teamId} name={title.teamName} />
             <View style={styles.pills}>
               <StatusPill
-                label={title.year != null ? String(title.year) : title.name}
+                label={title.year != null ? String(title.year) : seasonName(title)}
                 size="sm"
                 testID={`competition-title-year-${title.seasonId}`}
               />

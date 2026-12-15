@@ -224,7 +224,10 @@ describe.each(CASES)('a league’s page in Greek, %s, %s', (scheme, _label, slid
   it('header and Overview', async () => {
     await show(<CompetitionPage />, scheme, slider, phoneScale);
     expectGreek(['Πρωταθλήματα', 'Λεμεσός', '5x5', 'Επισκόπηση', 'Βαθμολογία', 'Στατιστικά παικτών', 'Αστέρι της σεζόν', 'Τίτλοι', 'Κάτοχος τίτλου', 'Επιλογή'], OTHER_STEPS);
-    expect(words()).toContain('Season 1. Άλλαξε σεζόν');
+    // Bug hunt 15 Dec, bug 20: the server's 'Season 1' reads «Σεζόν 1».
+    expect(words()).toContain('Σεζόν 1. Άλλαξε σεζόν');
+    expect(screen.getByTestId('competition-season-card')).toHaveTextContent(/Σεζόν 1/);
+    expect(words().filter((w) => /Season/.test(w))).toEqual([]);
     expect(words()).toContain('Καρφίτσωσε: Limassol 5s');
     expectNotCut('Limassol 5s');
     expectNotCut('Ana');

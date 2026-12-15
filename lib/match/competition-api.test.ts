@@ -18,6 +18,7 @@ import {
   matchStatusLabel,
   progressDateLabel,
   roundLabel,
+  seasonName,
   seasonProgress,
   sortPlayerStats,
   STANDINGS_COLUMNS,
@@ -29,6 +30,7 @@ import {
   type CompetitionPowerRow,
   type PlayerStatRow,
 } from '@/lib/match/competition-api';
+import { i18n } from '@/lib/i18n';
 
 let mockRpc: { name: string; args: unknown }[] = [];
 let mockAnswer: { data: unknown; error: unknown } = { data: null, error: null };
@@ -353,5 +355,28 @@ describe('power rankings', () => {
     expect(toPowerRankingRows([row])).toEqual([
       { rank: 2, team_id: 't', team_name: 'Tigers', points: 1031.4, matches: 5, last_results: ['W', 'L'], rank_change: -1 },
     ]);
+  });
+});
+
+// Bug hunt 15 Dec, bug 20: the server names seasons 'Season ' || number; the
+// app shows the name in its own language from the number it sends.
+describe('seasonName', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('English: Season 3 from the number', () => {
+    expect(seasonName({ name: 'Season 3', number: 3 })).toBe('Season 3');
+  });
+
+  it('Greek: «Σεζόν 1», never the stored English', async () => {
+    await i18n.changeLanguage('el');
+    expect(seasonName({ name: 'Season 1', number: 1 })).toBe('Σεζόν 1');
+    expect(seasonName({ name: 'Season 12', number: 12 })).toBe('Σεζόν 12');
+  });
+
+  it('a season with no number keeps its own name', async () => {
+    await i18n.changeLanguage('el');
+    expect(seasonName({ name: 'Winter Cup', number: null })).toBe('Winter Cup');
   });
 });
