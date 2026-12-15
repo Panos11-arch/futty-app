@@ -2,7 +2,8 @@
 // my_profile_recent. Each row: the result, "Side 4 : 1 Side", venue and
 // day, the player's goals and assists, and the rating when it may be shown.
 // A row opens the match page; a named team opens its team page; "All
-// games" opens Previous games (spec 15 section 0.9). Hidden with no games.
+// games" opens the whole history (/previous-games?view=all, bug hunt 15
+// Dec, bug 10; it used to open the log-your-score list). Hidden with no games.
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
@@ -26,6 +27,7 @@ export type ProfileRecentGamesProps = {
   onRetry: () => void;
 };
 
+const openAllGames = () => router.push({ pathname: '/previous-games', params: { view: 'all' } });
 const openTeam = (teamId: string) => router.push({ pathname: '/team-profile', params: { teamId } });
 
 function TeamName({ name, teamId }: { name: string; teamId: string | null }) {
@@ -68,7 +70,8 @@ function RatingPill({ rating }: { rating: number }) {
 
 const STAR = 16;
 
-function GameRow({ game }: { game: ProfileRecentGame }) {
+/** One past game; also the rows of the whole history (profile-history-list). */
+export function GameRow({ game }: { game: ProfileRecentGame }) {
   const styles = useStyles();
   const { t } = useTranslation();
   const ga = goalsAssistsLabel(game.goals, game.assists);
@@ -124,7 +127,7 @@ export function ProfileRecentGames({ state, onRetry }: ProfileRecentGamesProps) 
         title={t('stats.profile.recent.title')}
         action={
           state.status === 'ready'
-            ? { label: t('stats.profile.recent.allGames'), onPress: () => router.push('/previous-games'), testID: 'profile-all-games' }
+            ? { label: t('stats.profile.recent.allGames'), onPress: openAllGames, testID: 'profile-all-games' }
             : undefined
         }
       />

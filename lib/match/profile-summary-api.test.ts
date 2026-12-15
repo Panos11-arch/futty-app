@@ -1,7 +1,9 @@
 import {
   followFacts,
+  getMyProfileHistory,
   getMyProfileRecent,
   getMyVenues,
+  PROFILE_HISTORY_PAGE,
   venueGamesLabel,
   getMyProfileSeason,
   getMyProfileSummary,
@@ -122,6 +124,26 @@ describe('reads', () => {
     expect(await getMyProfileRecent()).toEqual({ value: [] });
     mockResponse = { data: null, error: { message: 'x' } };
     expect(await getMyProfileRecent()).toEqual({ error: 'x' });
+  });
+
+  // Bug hunt 15 Dec, bug 10: "All games" pages through my_profile_history.
+  it('reads the first history page, then the page after the last row', async () => {
+    mockResponse = { data: [{ match_id: 'm1', kickoff_at: '2026-12-01T18:00:00Z', rating: '7.50' }], error: null };
+    expect(await getMyProfileHistory(null)).toEqual({
+      value: [{ match_id: 'm1', kickoff_at: '2026-12-01T18:00:00Z', rating: 7.5 }],
+    });
+    await getMyProfileHistory({ kickoff_at: '2026-12-01T18:00:00Z', match_id: 'm1' });
+    expect(mockCalls).toEqual([
+      ['my_profile_history', { p_before_kickoff: null, p_before_match: null, p_limit: PROFILE_HISTORY_PAGE }],
+      ['my_profile_history', { p_before_kickoff: '2026-12-01T18:00:00Z', p_before_match: 'm1', p_limit: PROFILE_HISTORY_PAGE }],
+    ]);
+    expect(PROFILE_HISTORY_PAGE).toBe(20);
+  });
+
+  it('gives no history for a null answer, and passes errors on', async () => {
+    expect(await getMyProfileHistory(null)).toEqual({ value: [] });
+    mockResponse = { data: null, error: { message: 'x' } };
+    expect(await getMyProfileHistory(null)).toEqual({ error: 'x' });
   });
 });
 

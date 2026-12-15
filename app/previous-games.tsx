@@ -1,10 +1,11 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BookingResultForm } from '@/components/booking-result-form';
 import { factsOf } from '@/components/match/competition-row';
+import { ProfileHistoryList } from '@/components/match/profile-history-list';
 import { Banner } from '@/components/ui/banner';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -145,7 +146,15 @@ export function PreviousGamesList() {
 
 /** The overflow behind the home screen's "View all" link, not just the
  *  couple shown inline there. */
+/** Previous games (Home's "View all": the games still to log), or with
+ *  view=all the player's whole history (Profile's "All games", bug hunt 15
+ *  Dec, bug 10). One route, so both keep the branded header. */
 export default function PreviousGamesScreen() {
+  const { view } = useLocalSearchParams<{ view?: string }>();
+  return view === 'all' ? <ProfileHistoryList /> : <ToLogScreen />;
+}
+
+function ToLogScreen() {
   const styles = useStyles();
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>

@@ -150,6 +150,26 @@ export async function getMyProfileRecent(limit = 3): Promise<Read<ProfileRecentG
   };
 }
 
+/** Bug hunt 15 Dec, bug 10: Profile "All games", one page at a time. */
+export const PROFILE_HISTORY_PAGE = 20;
+
+/** Where the next page starts: after this row (null for the first page). */
+export type ProfileHistoryCursor = Pick<ProfileRecentGame, 'kickoff_at' | 'match_id'> | null;
+
+/** The caller's past games (my_profile_history): the same rows as
+ *  my_profile_recent, newest first, the page after `after`. */
+export async function getMyProfileHistory(after: ProfileHistoryCursor): Promise<Read<ProfileRecentGame[]>> {
+  const { data, error } = await supabase.rpc('my_profile_history', {
+    p_before_kickoff: after?.kickoff_at ?? null,
+    p_before_match: after?.match_id ?? null,
+    p_limit: PROFILE_HISTORY_PAGE,
+  });
+  if (error) return { error: error.message };
+  return {
+    value: ((data as ProfileRecentGame[] | null) ?? []).map((g) => ({ ...g, rating: toNumber(g.rating) })),
+  };
+}
+
 /** The level scale's top (match-record 1f, levels 1–10). */
 export const LEVEL_MAX = 10;
 
