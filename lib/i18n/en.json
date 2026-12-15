@@ -6261,7 +6261,8 @@
       "answerWithin_one": "Answer within {count} min",
       "answerWithin_other": "Answer within {count} min",
       "playAs": "Play as",
-      "noBooking": "No half pitch needs an opponent.",
+      "noBooking": "You don't have a half pitch that needs an opponent.",
+      "othersGames": "Looking for someone else's game? See the match list.",
       "offer": {
         "kicker": "YOU'VE BEEN MATCHED",
         "level": "Level",

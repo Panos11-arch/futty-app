@@ -108,7 +108,7 @@ beforeEach(() => {
 
 /** The words this step moved out of the opponent and matchmaking files. */
 const ENGLISH =
-  /\b(Try again|Close|Decline|Accept|Pay now|Pay for|Your share|Losers pay|Level|Power ranking|form|When|Where|You accepted|Both captains|YOU'VE BEEN MATCHED|Answer within|per player|hold|provisional|Pick a booking|No half pitch|Searching|Captain a team|Make a team|Play as|Find opponent|Change|Stop looking|Offer out|Still looking|Posted publicly|Post it publicly|Widen|Opponent found|Open booking|Book a pitch|Search teams|Any team|No team is looking|Clear filters|Refresh|Challenged|Challenge|View team|Your booking|Filter|See results|Reset|Format|Area|Day|Level from|Level to|Looking for games|Edit|Save|Formats|Cities|Venues|Days|Time|Mon|Tue|Wed|Thu|Fri|Sat|Sun|Any day|Pick a date|Within the next|Kickoff time|Which pitch|Propose|They proposed|Agree|Could not load|Not scheduled|Schedule|Nothing to schedule|vs|Unknown team|Open)\b/;
+  /\b(Try again|Close|Decline|Accept|Pay now|Pay for|Your share|Losers pay|Level|Power ranking|form|When|Where|You accepted|Both captains|YOU'VE BEEN MATCHED|Answer within|per player|hold|provisional|Pick a booking|No half pitch|You don't have|Looking for someone|Find a match|Searching|Captain a team|Make a team|Play as|Find opponent|Change|Stop looking|Offer out|Still looking|Posted publicly|Post it publicly|Widen|Opponent found|Open booking|Book a pitch|Search teams|Any team|No team is looking|Clear filters|Refresh|Challenged|Challenge|View team|Your booking|Filter|See results|Reset|Format|Area|Day|Level from|Level to|Looking for games|Edit|Save|Formats|Cities|Venues|Days|Time|Mon|Tue|Wed|Thu|Fri|Sat|Sun|Any day|Pick a date|Within the next|Kickoff time|Which pitch|Propose|They proposed|Agree|Could not load|Not scheduled|Schedule|Nothing to schedule|vs|Unknown team|Open)\b/;
 
 const lookingTeam = (extra: Partial<LookingTeam> = {}): LookingTeam => ({
   team_id: 'tb',
@@ -162,6 +162,7 @@ function findProps(extra: Partial<FindOpponentViewProps> = {}): FindOpponentView
     onOpenOffer: noop,
     onOpenBooking: noop,
     onBook: noop,
+    onFindMatch: noop,
     playAs: null,
     playAsTeamId: null,
     onSelectPlayAs: noop,
@@ -249,7 +250,7 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phone) => {
     );
     expectGreek(ENGLISH, ['Παίζεις ως', 'Βρες αντίπαλο']);
     await show(<FindOpponentView {...findProps({ selectedId: null, selected: null, bookings: { status: 'ready', data: [] } })} />, scheme, slider, phone);
-    expectGreek(ENGLISH, ['Κανένα μισό γήπεδο δεν χρειάζεται αντίπαλο.', 'Κλείσε γήπεδο']);
+    expectGreek(ENGLISH, ['Δεν έχεις μισό γήπεδο που ψάχνει αντίπαλο.', 'Ψάχνεις αγώνα άλλων; Δες τη λίστα αγώνων.', 'Κλείσε γήπεδο', 'Βρες αγώνα']);
   });
 
   it('Browse teams: the list, the filter chip (selected) and the team line in pills', async () => {

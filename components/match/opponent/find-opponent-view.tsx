@@ -1,10 +1,11 @@
 // S20C: Find me an opponent. Side A's captain picks one of his half-pitch
 // bookings that still needs opposition, starts the search, and follows it:
 // Searching, Offer out (opens the card), or none left ("Widen to ±2", "Post
-// it publicly"). With no such booking: one line and Book a pitch. Every state
-// and rule comes from the server (opponent_request_status). R1 (Futty
-// Redesign 2, 02 Find opponent): a night hero while searching, the booking
-// as a card, pills for the actions.
+// it publicly"). With no such booking: one line and Book a pitch, then a
+// line pointing to Find a match for other people's games (bug hunt 15
+// Dec, bug 6). Every state and rule comes from the server
+// (opponent_request_status). R1 (Futty Redesign 2, 02 Find opponent): a
+// night hero while searching, the booking as a card, pills for the actions.
 import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 
 import { FactPill, FactRow } from '@/components/booking/booking-pills';
@@ -58,6 +59,8 @@ export type FindOpponentViewProps = {
   onOpenOffer: (offerId: string) => void;
   onOpenBooking: (bookingId: string) => void;
   onBook: () => void;
+  /** Bug hunt 15 Dec, bug 6: other people's games (Find a match). */
+  onFindMatch: () => void;
   /** PR 287 Play as: shown only once the server says side A has no team
    *  (request_opponent: no_side_a_team); the teams from my_play_as_teams. */
   playAs: LoadState<PlayAsTeam[]> | null;
@@ -104,6 +107,16 @@ export function FindOpponentView(props: FindOpponentViewProps) {
     return (
       <View style={styles.screen} testID="find-opponent-empty">
         <EmptyState icon="calendar" message={t('stats.opponent.noBooking')} action={{ label: t('nav.titles.book'), onPress: props.onBook }} />
+        {/* Bug hunt 15 Dec, bug 6: this screen is only your own half pitches;
+            other people's games that need a team are on Find a match. */}
+        <View style={styles.others} testID="find-opponent-others">
+          <Text variant="body" tone="inkMuted" style={styles.centerText}>
+            {t('stats.opponent.othersGames')}
+          </Text>
+          <View style={styles.othersAction}>
+            <Button label={t('home.actions.findMatch')} variant="secondary" onPress={props.onFindMatch} />
+          </View>
+        </View>
       </View>
     );
   }
@@ -374,6 +387,9 @@ const useStyles = makeStyles(({ colors }) => ({
   group: { gap: space.md },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   center: { alignItems: 'center' },
+  others: { alignItems: 'center', gap: space.md, paddingHorizontal: space.lg },
+  centerText: { textAlign: 'center' },
+  othersAction: { flexDirection: 'row', justifyContent: 'center', alignSelf: 'stretch' },
   grow: { flex: 1 },
   // The one night hero (radius 28).
   hero: {

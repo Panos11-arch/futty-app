@@ -56,6 +56,7 @@ const props: FindOpponentViewProps = {
   onOpenOffer: noop,
   onOpenBooking: noop,
   onBook: noop,
+  onFindMatch: noop,
   playAs: null,
   playAsTeamId: null,
   onSelectPlayAs: noop,
