@@ -94,7 +94,7 @@ describe('cancelTimeline', () => {
   it('cash: the card fee is kept, nothing back, never "the rest handed back"', () => {
     const rows = cancelTimeline({ ...MOMENTS, fee_cents: 45, card_back_cents: 0 }, KICKOFF, at('2026-12-08T20:00:00Z'), { back: 'cash' });
     expect(rows[0].title).toBe('€0.45 fee until tomorrow, 06:00');
-    expect(rows[0].details).toEqual(["Cash: the €0.45 you paid by card is kept. You haven't paid the cash yet, so nothing else is charged."]);
+    expect(rows[0].details).toEqual(["Cash: the €0.45 paid by card is kept, nothing more."]);
   });
 
   it('cash with nothing paid by card (Premium): nothing is charged', () => {
@@ -107,7 +107,7 @@ describe('cancelTimeline', () => {
     const rows = cancelTimeline({ ...MOMENTS, fee_cents: 45, card_back_cents: 0 }, KICKOFF, at('2026-12-08T20:00:00Z'), { back: 'cash' });
     expect(rows[0].title).toBe('Χρέωση ακύρωσης 0,45\u00a0€ έως αύριο, 06:00');
     expect(rows[0].details).toEqual([
-      'Μετρητά: κρατούνται τα 0,45\u00a0€ που πλήρωσες με κάρτα. Τα μετρητά δεν τα έχεις δώσει ακόμα, οπότε δεν χρεώνεσαι τίποτα άλλο.',
+      'Μετρητά: κρατούνται τα 0,45\u00a0€ της κάρτας, τίποτα άλλο.',
     ]);
     expect(rows[0].details.join(' ')).not.toMatch(/επιστρέφ/);
   });

@@ -1170,7 +1170,7 @@
     "feePerPlayerUntil": "{fee} per player until {time}",
     "cardBack": "{amount} back to your card",
     "creditBack": "{amount} back to your credit",
-    "cashBack": "Cash: the {fee} you paid by card is kept. You haven't paid the cash yet, so nothing else is charged.",
+    "cashBack": "Cash: the {fee} paid by card is kept, nothing more.",
     "cashPaidBack": "Cash: at most {fee} kept, the rest handed back.",
     "cashNothing": "Cash: you haven't paid anything yet, so nothing is charged.",
     "noRefundAfter": "No refund after {time}",

@@ -286,7 +286,7 @@ describe('PayShareView: "If you pay now" (7 December policy)', () => {
     await render(<PayShareView {...props({ detail, moments })} />);
     await fireEvent.press(screen.getByRole('button', { name: CASH_CHIP }));
     expect(screen.getByText(/^€0\.45 fee until /)).toBeTruthy();
-    expect(screen.getByText("Cash: the €0.45 you paid by card is kept. You haven't paid the cash yet, so nothing else is charged.")).toBeTruthy();
+    expect(screen.getByText("Cash: the €0.45 paid by card is kept, nothing more.")).toBeTruthy();
     expect(screen.queryByText(/handed back/)).toBeNull();
   });
 

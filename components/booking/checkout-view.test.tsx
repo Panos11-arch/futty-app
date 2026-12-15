@@ -407,7 +407,7 @@ describe('CheckoutView (Booking v2)', () => {
     await fireEvent(screen.getByTestId('checkout-cash'), 'valueChange', true);
     const box = screen.getByTestId('checkout-cancellation');
     expect(within(box).getByText(/^€0\.45 fee until /)).toBeTruthy();
-    expect(within(box).getByText("Cash: the €0.45 you paid by card is kept. You haven't paid the cash yet, so nothing else is charged.")).toBeTruthy();
+    expect(within(box).getByText("Cash: the €0.45 paid by card is kept, nothing more.")).toBeTruthy();
     expect(within(box).queryByText(/back to your card|handed back|€0\.50/)).toBeNull();
   });
 
