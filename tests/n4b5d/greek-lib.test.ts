@@ -146,7 +146,22 @@ describe('Futty Games words in Greek (lib/games)', () => {
       'Real Madrid, Τέρμα, κενό',
     );
     expect(quizOptionText(question('position'), 3)).toBe('Επίθεση');
+    // With no code (a quiz stored before bug hunt 15 Dec), the server's name.
     expect(quizOptionText(question('nationality', { options: ['Argentina'] }), 0)).toBe('Argentina');
+  });
+
+  // Bug hunt 15 Dec, bug 12: countries in Greek, from the codes the server sends.
+  it('names the countries in Greek: the answers, and the country asked about', () => {
+    const q = question('nationality', {
+      options: ['Spain', 'Kingdom of the Netherlands', 'Portugal', 'Atlantis'],
+      optionCodes: ['ES', 'NL', 'PT', null],
+    });
+    expect([0, 1, 2, 3].map((i) => quizOptionText(q, i))).toEqual(['Ισπανία', 'Ολλανδία', 'Πορτογαλία', 'Atlantis']);
+    expect(quizQuestionText(question('nation_player', { subject: { name: 'Portugal', code: 'PT' } }))).toBe(
+      'Ποιο από αυτά τα ονόματα είναι από Πορτογαλία;',
+    );
+    // Footballers' names stay as they are.
+    expect(quizOptionText(question('nation_player', { options: ['Cristiano Ronaldo'] }), 0)).toBe('Cristiano Ronaldo');
   });
 
   it('asks every quiz question in Greek with the name as it is', () => {

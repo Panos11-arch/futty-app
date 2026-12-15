@@ -48,6 +48,9 @@ export default function QuizScreen() {
         const quiz = current.quiz;
         if (!quiz) return null;
         const playing = current.status === 'playing';
+        // Bug hunt 15 Dec, bug 12: the count stays on the question just
+        // answered while it is on screen, and moves when Next shows the next.
+        const shown = revealAt !== null && quiz.answered > revealAt ? revealAt : quiz.answered;
         return (
           <GameHero
             testID={playing ? 'game-hero' : 'quiz-result'}
@@ -57,7 +60,7 @@ export default function QuizScreen() {
                 {playing ? (
                   <>
                     <LivesPill livesLeft={current.livesLeft} livesPerDay={current.livesPerDay} testID="quiz-lives" />
-                    <StatusPill tone="onNight" label={quizCountText(quiz.answered, quiz.total)} testID="quiz-count" />
+                    <StatusPill tone="onNight" label={quizCountText(shown, quiz.total)} testID="quiz-count" />
                   </>
                 ) : (
                   <StatusPill tone="onNight" label={current.status === 'won' ? t('games.quiz.done') : t('games.outOfLives')} testID="game-outcome" />

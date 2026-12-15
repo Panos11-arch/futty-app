@@ -90,6 +90,19 @@ describe('Quiz words', () => {
     expect(quizOptionText(question({ kind: 'born', options: ['1984', '1985', '1986', '1987'] }), 2)).toBe('1986');
   });
 
+  // Bug hunt 15 Dec, bug 12: with the server's codes a country is named in
+  // the app's language («Kingdom of the Netherlands» is "Netherlands").
+  it('names countries from their codes; without a code, as the server sends them', () => {
+    const q = question({ options: ['Spain', 'Kingdom of the Netherlands', 'Portugal', 'Atlantis'], optionCodes: ['ES', 'NL', 'PT', null] });
+    expect(q.options.map((_, i) => quizOptionText(q, i))).toEqual(['Spain', 'Netherlands', 'Portugal', 'Atlantis']);
+    expect(quizOptionText(question({ options: ['Kingdom of the Netherlands'] }), 0)).toBe('Kingdom of the Netherlands');
+    expect(quizQuestionText(question({ kind: 'nation_player', subject: { name: 'Kingdom of the Netherlands', code: 'NL' } }))).toBe(
+      'Who is from Netherlands?',
+    );
+    // A code on another kind of question names nothing.
+    expect(quizOptionText(question({ kind: 'club', options: ['Spain FC'], optionCodes: ['ES'] }), 0)).toBe('Spain FC');
+  });
+
   it('counts questions and the score', () => {
     expect(quizCountText(0, 10)).toBe('Question 1 of 10');
     expect(quizCountText(9, 10)).toBe('Question 10 of 10');
