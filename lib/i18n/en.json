@@ -7160,6 +7160,7 @@
       "kindHalf": "Opponents pay half.",
       "wayMyself": "You pay your share. You cover unpaid spots.",
       "eachAndYou": "{each} each · you {you}",
+      "andYou": "· you {you}",
       "wayLosersAll": "The whole pitch is held until the result.",
       "wayWhole": "You pay the whole pitch now.",
       "wayHalf": "You pay your team's half now.",

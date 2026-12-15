@@ -13,6 +13,8 @@ import { ICON } from '@/components/ui/foundation';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 
+import { WholeWords } from '@/components/booking/whole-words';
+
 /** The screen's one night panel (radius 28). */
 export function NightHero({ children, testID, style }: { children: ReactNode; testID?: string; style?: StyleProp<ViewStyle> }) {
   const styles = useStyles();
@@ -96,21 +98,12 @@ export function CircleAction({
   testID?: string;
 }) {
   const styles = useStyles();
-  const oneWord = !/\s/.test(label.trim());
   return (
     <View style={styles.action}>
       <IconButton icon={icon} accessibilityLabel={label} onPress={onPress} variant={variant} circle="quick" testID={testID} />
-      <Text
-        testID={testID ? `${testID}-label` : undefined}
-        variant="caption"
-        style={styles.center}
-        numberOfLines={oneWord ? 1 : undefined}
-        adjustsFontSizeToFit={oneWord}
-        minimumFontScale={oneWord ? 0.5 : undefined}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants">
-        {label}
-      </Text>
+      {/* Re-check 15 December, New 2: one Text at one size (the row's, in a
+          LabelRow), wrapping between words only; never shrunk on its own. */}
+      <WholeWords testID={testID ? `${testID}-label` : undefined} label={label} />
     </View>
   );
 }
@@ -196,7 +189,6 @@ const useStyles = makeStyles(({ colors }) => ({
     justifyContent: 'center',
   },
   action: { flex: 1, alignItems: 'center', gap: space.xs },
-  center: { textAlign: 'center' },
   card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: space.lg, gap: space.md },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   grow: { flex: 1 },

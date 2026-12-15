@@ -23,7 +23,7 @@ import {
 } from '@/components/ui';
 import { ICON } from '@/components/ui/foundation';
 import { FactPill, FactRow, formatFact, NightStatusPill, QuickAction } from '@/components/booking/booking-pills';
-import { WholeWords } from '@/components/booking/whole-words';
+import { LabelRow, WholeWords } from '@/components/booking/whole-words';
 import { AskTinaButton } from '@/components/futty-ai/tina-avatar';
 import { GipedoPanel } from '@/components/booking/gipedo-panel';
 import { InviteMany, type InviteManyProps } from '@/components/booking/invite-many';
@@ -554,7 +554,8 @@ function BookingDetailReady({
 
         {/* Quick actions: only the ones this screen has (no Find opponent
             circle: it's the green pill in Fill the game). */}
-        <View style={styles.quick}>
+        {/* Re-check 15 December, New 2: one label size for the whole row. */}
+        <LabelRow style={styles.quick}>
           {/* Bug 33: nothing to share once cancelled. */}
           {!cancelled ? (
             <QuickAction testID="booking-detail-share" icon="square.and.arrow.up" label={t('ui.icons.share')} onPress={onShare} />
@@ -580,10 +581,10 @@ function BookingDetailReady({
             <View style={styles.tinaAction}>
               <AskTinaButton testID="booking-detail-ask-tina" accessibilityLabel={t('ai.ask')} onPress={onAskTina} />
               {/* Bug hunt 15 December, bug 19: between words only. */}
-              <WholeWords label={t('ai.ask')} />
+              <WholeWords testID="booking-detail-ask-tina-label" label={t('ai.ask')} />
             </View>
           ) : null}
-        </View>
+        </LabelRow>
 
         {/* R6: what the viewer paid for this booking, when they have a line on it. */}
         <YourPaymentsRow bookingId={booking.id} />

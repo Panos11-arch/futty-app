@@ -12,6 +12,7 @@ import {
   pitchDetails,
   wayLine,
   wayPriceLabel,
+  wayPriceParts,
 } from './booking-v2';
 import { checkoutDataFixture, premiumQuoteV2Fixture, quoteV2Fixture } from './booking-v2.fixtures';
 import { describeBookingErrorMessage } from './booking-errors';
@@ -398,5 +399,64 @@ describe('bug hunt 15 December, bug 3: a cash share’s cancel', () => {
 
   it('a Premium booker paying cash has paid nothing by card: nothing kept', () => {
     expect(checkoutMoments(m, base, premiumQuoteV2Fixture().whole.cash).moments.fee_cents).toBe(0);
+  });
+});
+
+// Re-check 15 December, New 1: «7,59 € ανά άτομο · εσύ 7,63 €» is long, so
+// the row shows it in parts that wrap between them («· εσύ …» may go to a
+// line of its own). Together the parts say exactly what the label says.
+describe('re-check 15 December, New 1: the way-to-pay price in parts', () => {
+  const sevens = quoteV2Fixture({
+    whole: {
+      pay_all: { pitch_cents: 10000, fee_cents: 630, card_cents: 10630 },
+      pay_for_myself: { card_cents: 763, pitch_cents: 718, fee_cents: 45, player_cents: 759, guarantee_cents: 10000 },
+      cash: { card_cents: 45, cash_cents: 718, guarantee_cents: 10000 },
+    },
+    half: {
+      ...quoteV2Fixture().half,
+      side_pitch_cents: 5000,
+      pay_all: { pitch_cents: 5000, fee_cents: 315, card_cents: 5315 },
+      pay_for_myself: { card_cents: 761, pitch_cents: 716, fee_cents: 45, player_cents: 759, guarantee_cents: 5000 },
+    },
+  });
+
+  it('whole pitch: «€7.59 each» then «· you €7.63»', () => {
+    expect(wayPriceParts(sevens, 'whole', 'pay_for_myself')).toEqual(['€7.59 each', '· you €7.63']);
+  });
+
+  it('half pitch: «€7.59 each» then «· you €7.61»', () => {
+    expect(wayPriceParts(sevens, 'half', 'pay_for_myself')).toEqual(['€7.59 each', '· you €7.61']);
+  });
+
+  it('in Greek: «7,59 € ανά άτομο» then «· εσύ 7,63 €»', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      expect(wayPriceParts(sevens, 'whole', 'pay_for_myself')).toEqual(['7,59\u00a0€ ανά άτομο', '· εσύ 7,63\u00a0€']);
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+
+  it('one price: one part', () => {
+    expect(wayPriceParts(quoteV2Fixture(), 'whole', 'pay_for_myself')).toEqual(['€4.45 each']);
+    expect(wayPriceParts(sevens, 'whole', 'pay_all')).toEqual(['€106.30']);
+    expect(wayPriceParts(quoteV2Fixture(), 'half', 'pay_for_myself', true)).toEqual(['€8.90 each']);
+  });
+
+  it.each(['en', 'el'])('%s: the parts read exactly as the label', async (lang) => {
+    await i18n.changeLanguage(lang);
+    try {
+      for (const quote of [sevens, quoteV2Fixture(), premiumQuoteV2Fixture()]) {
+        for (const kind of ['whole', 'half'] as const) {
+          for (const way of ['pay_all', 'pay_for_myself'] as const) {
+            for (const losersPay of [false, true]) {
+              expect(wayPriceParts(quote, kind, way, losersPay).join(' ')).toBe(wayPriceLabel(quote, kind, way, losersPay));
+            }
+          }
+        }
+      }
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 });

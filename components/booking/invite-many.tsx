@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { QuickAction } from '@/components/booking/booking-pills';
+import { LabelRow } from '@/components/booking/whole-words';
 import { Button, Chip, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
@@ -68,7 +69,8 @@ export function InviteMany({ testIDPrefix, teams, onInviteAllFriends, onInviteTe
   return (
     <View style={styles.wrap}>
       {circles ? (
-        <View style={styles.circles}>
+        // Re-check 15 December, New 2: the circles' labels share one size.
+        <LabelRow style={styles.circles}>
           <QuickAction
             {...TEST_IDS[testIDPrefix].all}
             icon="person.crop.circle.badge.plus"
@@ -85,7 +87,7 @@ export function InviteMany({ testIDPrefix, teams, onInviteAllFriends, onInviteTe
             />
           ) : null}
           {extra}
-        </View>
+        </LabelRow>
       ) : (
         <View style={styles.row}>
           <Button

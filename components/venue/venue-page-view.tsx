@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Banner, Button, EmptyState, IconButton, SegmentedControl, SkeletonBlock, SkeletonText, Text } from '@/components/ui';
 import { AskTinaButton } from '@/components/futty-ai/tina-avatar';
+import { LabelRow } from '@/components/booking/whole-words';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { VenueBookTab, chosenPitch, type VenueBookProps } from '@/components/venue/venue-book-tab';
 import { VenueFacilitiesTab } from '@/components/venue/venue-facilities-tab';
@@ -150,12 +151,13 @@ export function VenuePageView(props: VenuePageViewProps) {
           ) : null}
         </NightHero>
 
-        <View style={styles.actions}>
+        {/* Re-check 15 December, New 2: one label size for the whole row. */}
+        <LabelRow style={styles.actions}>
           {props.onMenu ? <CircleAction testID="venue-menu" icon="cup.and.saucer.fill" label={t('venuePage.menu')} onPress={props.onMenu} /> : null}
           <CircleAction testID="venue-directions" icon="arrow.triangle.turn.up.right.diamond.fill" label={t('venuePage.directions')} onPress={props.onDirections} />
           {website ? <CircleAction testID="venue-website" icon="paperplane.fill" label={t('venuePage.website')} onPress={() => onOpenUrl(website)} /> : null}
           {call ? <CircleAction testID="venue-call" icon="phone.fill" label={t('venuePage.call')} onPress={() => onOpenUrl(call)} /> : null}
-        </View>
+        </LabelRow>
 
         {/* S5A: the amenities, on every tab; R5b: as pills that wrap. */}
         <AmenityIcons testID="venue-amenities" amenities={data.amenities} labels />

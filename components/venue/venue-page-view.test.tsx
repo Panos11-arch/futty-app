@@ -689,26 +689,30 @@ describe('VenuePageView: Greek tabs never split a word (UI-WRAP)', () => {
 });
 
 // Bug hunt 15 December (player 18): at 200% the round buttons' labels broke
-// mid-word («Οδηγίε / ς», «Ιστότο / πος»). A one-word label stays one word on
-// one line and shrinks to fit its column (this step allows it; listed in the
-// PR); a label of several words wraps between them.
-describe('VenuePageView: the round buttons’ labels never break a word', () => {
+// mid-word («Οδηγίε / ς», «Ιστότο / πος»). Re-check New 2: then each label
+// shrank on its own, so «Οδηγίες» and «Ιστότοπος» were smaller than «Μενού»
+// and «Κλήση». Now each label is one Text, wrapping between words only, and
+// the row shares one size: the largest at which every word fits.
+describe('VenuePageView: the round buttons’ labels: whole words, one size', () => {
   const { withTheme } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
   const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
   const { CircleAction } = jest.requireActual<typeof import('@/components/venue/venue-parts')>('@/components/venue/venue-parts');
+  const { fitScale } = jest.requireActual<typeof import('@/components/booking/whole-words')>('@/components/booking/whole-words');
 
   afterEach(async () => {
     await i18n.changeLanguage('en');
   });
 
-  const label = (id: string) => screen.getByTestId(`${id}-label`, { includeHiddenElements: true });
+  const hidden = { includeHiddenElements: true } as const;
+  const text = (id: string) => screen.getByTestId(`${id}-label-text`, hidden);
+  const ids = ['venue-menu', 'venue-directions', 'venue-website', 'venue-call'] as const;
 
   it.each([
     ['light', 1],
     ['dark', 1],
     ['light', 2],
     ['dark', 2],
-  ] as const)('in Greek, %s at %sx: Μενού, Οδηγίες, Ιστότοπος, Κλήση each whole on one line', async (appearance, textScale) => {
+  ] as const)('in Greek, %s at %sx: Μενού, Οδηγίες, Ιστότοπος, Κλήση each one Text, never cut', async (appearance, textScale) => {
     await i18n.changeLanguage('el');
     await render(withTheme(<VenuePageView {...props(ready(full), { onMenu: jest.fn() })} />, { appearance, textScale }));
     for (const [id, word] of [
@@ -717,17 +721,30 @@ describe('VenuePageView: the round buttons’ labels never break a word', () => 
       ['venue-website', 'Ιστότοπος'],
       ['venue-call', 'Κλήση'],
     ] as const) {
-      expect(label(id)).toHaveTextContent(word);
-      expect(label(id).props.numberOfLines).toBe(1);
-      expect(label(id).props.adjustsFontSizeToFit).toBe(true);
-      expect(label(id).props.minimumFontScale).toBeGreaterThanOrEqual(0.5);
+      expect(text(id)).toHaveTextContent(word);
+      expect(text(id).props.numberOfLines).toBeUndefined();
+      expect(text(id).props.adjustsFontSizeToFit).toBeFalsy();
     }
   });
 
-  it('a label of several words wraps between them, never shrunk', async () => {
+  it.each([1, 2])('at %sx, «Ιστότοπος» too wide for its column: all four labels take its size', async (textScale) => {
+    await i18n.changeLanguage('el');
+    await render(withTheme(<VenuePageView {...props(ready(full), { onMenu: jest.fn() })} />, { textScale }));
+    for (const id of ids) {
+      await fireEvent(screen.getByTestId(`${id}-label`, hidden), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 75, height: 40 } } });
+    }
+    const website = screen.getByTestId('venue-website-label-measure', hidden);
+    await fireEvent(website, 'textLayout', { nativeEvent: { lines: [{ width: 100 }] } });
+    const fullSize = StyleSheet.flatten(website.props.style).fontSize as number;
+    for (const id of ids) {
+      expect(StyleSheet.flatten(text(id).props.style).fontSize).toBeCloseTo(fullSize * fitScale(75, 100), 5);
+    }
+  });
+
+  it('a label of several words is one Text that wraps between them', async () => {
     await render(withTheme(<CircleAction testID="two" icon="phone.fill" label="Call us" onPress={jest.fn()} />));
-    expect(label('two').props.numberOfLines).toBeUndefined();
-    expect(label('two').props.adjustsFontSizeToFit).toBeFalsy();
+    expect(text('two')).toHaveTextContent('Call us');
+    expect(text('two').props.numberOfLines).toBeUndefined();
   });
 });
 
