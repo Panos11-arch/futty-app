@@ -45,7 +45,9 @@ export type TimelineRow = {
 
 /** What the fee window says comes back: the server's card and credit amounts,
  *  the cash rule (paying the pitch in cash), or nothing (the venue example). */
-export type BackLines = 'money' | 'cash' | 'none';
+/** 'cashPaid': a cash share whose card fee is already paid (the cash may
+ *  have been handed in since): at most the fee kept, the rest handed back. */
+export type BackLines = 'money' | 'cash' | 'cashPaid' | 'none';
 
 const MINUTE = 60_000;
 
@@ -83,22 +85,33 @@ export function leftLabel(ms: number): string {
   return tCount('cancel.left', shown.length === 1 ? shown[0][1] : 2, { time });
 }
 
-/** "18:42" today in Cyprus; "Tomorrow, 06:00"; "Sat 12 Dec, 06:00" later. */
-export function momentLabel(iso: string, now: Date): string {
+/** "18:42" today in Cyprus; "Tomorrow, 06:00"; "Sat 12 Dec, 06:00" later.
+ *  inSentence: inside a sentence, "until tomorrow, 06:00" (bug hunt 15
+ *  December, bug 3: «έως Αύριο» had a capital mid-sentence). */
+export function momentLabel(iso: string, now: Date, { inSentence = false }: { inSentence?: boolean } = {}): string {
   const at = new Date(iso);
   const time = formatDate(at, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Nicosia' });
   const day = cyprusDateKey(at);
   const today = cyprusDateKey(now);
   if (day === today) return time;
   const dayWords =
-    relativeDayLabel(day, today) ??
+    relativeDayLabel(day, today, { inSentence }) ??
     formatDate(at, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Nicosia' }).replace(',', '');
   return t('cancel.dayTime', { day: dayWords, time });
 }
 
+/** Every timeline title has its moment mid-sentence. */
+const IN_SENTENCE = { inSentence: true };
+
 function backDetails(m: MomentsData, back: BackLines): string[] {
   if (back === 'none') return [];
-  if (back === 'cash') return [t('cancel.cashBack', { fee: formatEuros(m.fee_cents) })];
+  // Bug hunt 15 December, bug 3 (spec 13 example 14): the cash isn't paid
+  // yet, so the fee here is what was paid by card (checkoutMoments), all of
+  // it kept; nothing comes back.
+  if (back === 'cashPaid') return [t('cancel.cashPaidBack', { fee: formatEuros(m.fee_cents) })];
+  if (back === 'cash') {
+    return [m.fee_cents > 0 ? t('cancel.cashBack', { fee: formatEuros(m.fee_cents) }) : t('cancel.cashNothing')];
+  }
   const lines: string[] = [];
   if (m.card_back_cents > 0) lines.push(t('cancel.cardBack', { amount: formatEuros(m.card_back_cents) }));
   if (m.credit_back_cents > 0) lines.push(t('cancel.creditBack', { amount: formatEuros(m.credit_back_cents) }));
@@ -142,7 +155,7 @@ export function cancelTimeline(
       key: 'free',
       title: fromPayment
         ? t('cancel.freeFor', { time: minutesWords(freeMinutes) })
-        : t('cancel.freeUntil', { time: momentLabel(m.free_until, now) }),
+        : t('cancel.freeUntil', { time: momentLabel(m.free_until, now, IN_SENTENCE) }),
       details: [],
       current: true,
       left: fromPayment ? null : leftLabel(freeEnds! - nowMs),
@@ -155,7 +168,7 @@ export function cancelTimeline(
         ? t('cancel.untilKickoff.fee', { fee: formatEuros(m.fee_cents) })
         : t(feePerPlayer ? 'cancel.feePerPlayerUntil' : 'cancel.feeUntil', {
             fee: formatEuros(m.fee_cents),
-            time: momentLabel(m.fee_until, now),
+            time: momentLabel(m.fee_until, now, IN_SENTENCE),
           }),
       details: backDetails(m, back),
       current: inFee,
@@ -167,13 +180,13 @@ export function cancelTimeline(
   if (!untilKickoff || nowMs > feeEnds) {
     rows.push({
       key: 'none',
-      title: t('cancel.noRefundAfter', { time: momentLabel(m.fee_until, now) }),
+      title: t('cancel.noRefundAfter', { time: momentLabel(m.fee_until, now, IN_SENTENCE) }),
       details: [],
       current: !inFree && !inFee,
       left: null,
     });
   }
-  rows.push({ key: 'kickoff', title: t('cancel.kickoff', { time: momentLabel(kickoffAt, now) }), details: [], current: false, left: null });
+  rows.push({ key: 'kickoff', title: t('cancel.kickoff', { time: momentLabel(kickoffAt, now, IN_SENTENCE) }), details: [], current: false, left: null });
   return rows;
 }
 

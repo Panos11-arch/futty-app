@@ -507,6 +507,24 @@ describe('Squads: Booking v2 posts', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/opposition-invite', params: { postId: 'op2' } });
   });
 
+  // Bug hunt 15 December, bug 7: the card named the venue twice (title and
+  // first pill) and not the organiser, while Find a match names him.
+  it('an opposition post with no team: the organiser as its title, the venue once', async () => {
+    params.mockSearchParams = { view: 'opposition' };
+    mockQuotes.mockResolvedValue(
+      new Map([
+        ['op2', v2Quote({ post_id: 'op2', kind: 'opposition', side: 'b', join_cents: null, pay_all_cents: 2275, each_pays_cents: 480, guarantee_cents: 2000 })],
+      ]),
+    );
+    mockPosts = { status: 'ready', posts: [{ ...v2Opposition, organiser_name: 'Panos' }] };
+    await render(<SquadsScreen />);
+    const card = within(await screen.findByTestId('opposition-post'));
+    expect(card.getByTestId('squad-post-organiser-op2')).toHaveTextContent('Panos');
+    expect(card.getAllByText('Arena')).toHaveLength(1);
+    await fireEvent.press(card.getByTestId('squad-post-organiser-op2'));
+    expect(openedProfiles.at(-1)).toEqual({ profileId: 'x' });
+  });
+
   it('Your games: publish my open spots, then the list reloads', async () => {
     mockPublishable.mockResolvedValue([game]);
     mockPublish.mockResolvedValue(null);

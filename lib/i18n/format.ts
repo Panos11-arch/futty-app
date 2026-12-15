@@ -110,11 +110,13 @@ const dayNumber = (key: string) => {
 
 /** 'Today', 'Tomorrow' or 'Yesterday' for a day ("YYYY-MM-DD") against
  *  today (a Cyprus day, same form); null on any other day. */
-export function relativeDayLabel(day: string, today: string): string | null {
+export function relativeDayLabel(day: string, today: string, { inSentence = false }: { inSentence?: boolean } = {}): string | null {
   const diff = dayNumber(day) - dayNumber(today);
-  if (diff === 0) return t('dates.today');
-  if (diff === 1) return t('dates.tomorrow');
-  if (diff === -1) return t('dates.yesterday');
+  // Bug hunt 15 December, bug 3: inside a sentence the word is lower case
+  // («έως αύριο, 03:00», "until tomorrow, 03:00").
+  if (diff === 0) return t(inSentence ? 'dates.inSentence.today' : 'dates.today');
+  if (diff === 1) return t(inSentence ? 'dates.inSentence.tomorrow' : 'dates.tomorrow');
+  if (diff === -1) return t(inSentence ? 'dates.inSentence.yesterday' : 'dates.yesterday');
   return null;
 }
 

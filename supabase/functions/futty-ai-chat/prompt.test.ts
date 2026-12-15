@@ -200,3 +200,32 @@ Deno.test('La Rouleta: where to book it, where to join one, and Premium only', (
     'a Basic player is offered Go Premium',
   ]);
 });
+
+// Bug hunt 15 December, bug 14: asked from Help to cancel a booking, Tina
+// said the fee was a flat €0.50. Spec 13 ("Venue cancellation policy"): it is
+// per player, so a booker who paid for everyone on a 7-a-side pays it 14
+// times (€7.00, as the booking screen shows). And a cash share has only its
+// card fee at stake until the venue ticks the cash (example 14).
+Deno.test('bug 14: the cancellation fee is per player, never a flat fee for a booking paid for everyone', () => {
+  const prompt = buildSystemPrompt(SPEC_RULES);
+  includesAll(prompt, [
+    'the cancellation fee is €0.50 per player',
+    'Paying for your own spot: €0.50 is kept and the rest goes back the way it was paid: to the card',
+    'A booker who paid for everyone pays €0.50 for each player covered: €5.00 on a 5-a-side pitch (10 players), €7.00 on a 7-a-side (14 players)',
+    'Never quote €0.50 alone as the fee for a booking paid for everyone.',
+  ]);
+  includesNone(prompt, ['(exactly at the cutoff still counts as before): €0.50 is kept']);
+});
+
+Deno.test('bug 14: the per-player examples follow app_rules', () => {
+  const prompt = buildSystemPrompt({ ...SPEC_RULES, cancel_fee_cents: 100 });
+  includesAll(prompt, ['the cancellation fee is €1.00 per player', '€10.00 on a 5-a-side pitch (10 players), €14.00 on a 7-a-side (14 players)']);
+});
+
+Deno.test('bug 14: a cash share before the venue ticks the cash: only the card fee is at stake', () => {
+  const prompt = buildSystemPrompt(SPEC_RULES);
+  includesAll(prompt, [
+    'Pitch part to be paid in cash, not yet marked as paid by the venue: only the €0.45 service fee paid by card is at stake: it goes back to the card in the free time, and after that it is kept and nothing comes back.',
+    'Cash already marked as paid by the venue: the €0.50 is kept from the service fee paid by card first, then from the cash, and the venue hands the rest of the cash back.',
+  ]);
+});

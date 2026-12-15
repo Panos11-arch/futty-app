@@ -25,9 +25,9 @@ describe('cancelTimeline', () => {
     const rows = cancelTimeline(MOMENTS, KICKOFF, at('2026-12-08T15:42:00Z'));
     expect(rows.map((r) => r.title)).toEqual([
       'Free cancel until 18:42',
-      '€0.50 fee until Tomorrow, 06:00',
-      'No refund after Tomorrow, 06:00',
-      'Kickoff Tomorrow, 18:00',
+      '€0.50 fee until tomorrow, 06:00',
+      'No refund after tomorrow, 06:00',
+      'Kickoff tomorrow, 18:00',
     ]);
     expect(rows[0]).toMatchObject({ key: 'free', current: true, left: '1 hour left' });
     expect(rows[1]).toMatchObject({ key: 'fee', current: false, left: null, details: ['€5.95 back to your card'] });
@@ -59,7 +59,7 @@ describe('cancelTimeline', () => {
   it('before paying (checkout): "Free cancel for 1 hour after paying", no clock time and no countdown', () => {
     const rows = cancelTimeline(MOMENTS, KICKOFF, at('2026-12-08T15:47:00Z'), { freeMinutes: 60 });
     expect(rows[0]).toMatchObject({ key: 'free', title: 'Free cancel for 1 hour after paying', current: true, left: null });
-    expect(rows[1].title).toBe('€0.50 fee until Tomorrow, 06:00');
+    expect(rows[1].title).toBe('€0.50 fee until tomorrow, 06:00');
   });
 
   it('before paying, in Greek: «Δωρεάν ακύρωση για 1 ώρα μετά την πληρωμή»', async () => {
@@ -89,9 +89,27 @@ describe('cancelTimeline', () => {
     expect(rows[0].details).toEqual(['€0.95 back to your card', '€5.00 back to your credit']);
   });
 
-  it('cash: at most the fee is kept, no card amount', () => {
-    const rows = cancelTimeline(MOMENTS, KICKOFF, at('2026-12-08T20:00:00Z'), { back: 'cash' });
-    expect(rows[0].details).toEqual(['Cash: at most €0.50 kept, the rest handed back.']);
+  // Bug hunt 15 December, bug 3 (spec 13 example 14): cash not paid yet,
+  // so only the card fee is at stake: it's kept, nothing comes back.
+  it('cash: the card fee is kept, nothing back, never "the rest handed back"', () => {
+    const rows = cancelTimeline({ ...MOMENTS, fee_cents: 45, card_back_cents: 0 }, KICKOFF, at('2026-12-08T20:00:00Z'), { back: 'cash' });
+    expect(rows[0].title).toBe('€0.45 fee until tomorrow, 06:00');
+    expect(rows[0].details).toEqual(["Cash: the €0.45 you paid by card is kept. You haven't paid the cash yet, so nothing else is charged."]);
+  });
+
+  it('cash with nothing paid by card (Premium): nothing is charged', () => {
+    const rows = cancelTimeline({ ...MOMENTS, fee_cents: 0, card_back_cents: 0 }, KICKOFF, at('2026-12-08T20:00:00Z'), { back: 'cash' });
+    expect(rows[0].details).toEqual(["Cash: you haven't paid anything yet, so nothing is charged."]);
+  });
+
+  it('cash in Greek: «κρατούνται τα 0,45 €», no refund promised', async () => {
+    await i18n.changeLanguage('el');
+    const rows = cancelTimeline({ ...MOMENTS, fee_cents: 45, card_back_cents: 0 }, KICKOFF, at('2026-12-08T20:00:00Z'), { back: 'cash' });
+    expect(rows[0].title).toBe('Χρέωση ακύρωσης 0,45\u00a0€ έως αύριο, 06:00');
+    expect(rows[0].details).toEqual([
+      'Μετρητά: κρατούνται τα 0,45\u00a0€ που πλήρωσες με κάρτα. Τα μετρητά δεν τα έχεις δώσει ακόμα, οπότε δεν χρεώνεσαι τίποτα άλλο.',
+    ]);
+    expect(rows[0].details.join(' ')).not.toMatch(/επιστρέφ/);
   });
 
   it('no back lines when asked (the venue example)', () => {
@@ -109,9 +127,10 @@ describe('cancelTimeline', () => {
     const rows = cancelTimeline(MOMENTS, KICKOFF, at('2026-12-08T15:42:00Z'));
     expect(rows.map((r) => r.title)).toEqual([
       'Δωρεάν ακύρωση έως 18:42',
-      'Χρέωση ακύρωσης 0,50 € έως Αύριο, 06:00',
-      'Χωρίς επιστροφή χρημάτων από Αύριο, 06:00',
-      'Έναρξη Αύριο, 18:00',
+      // Bug hunt 15 December, bug 3: «αύριο» mid-sentence, lower case.
+      'Χρέωση ακύρωσης 0,50 € έως αύριο, 06:00',
+      'Χωρίς επιστροφή χρημάτων από αύριο, 06:00',
+      'Έναρξη αύριο, 18:00',
     ]);
     expect(rows[0].left).toBe('απομένει 1 ώρα');
     expect(rows[1].details).toEqual(['Επιστροφή 5,95 € στην κάρτα σου']);
@@ -130,7 +149,7 @@ describe('cancelTimeline, until kickoff', () => {
     expect(rows.map((r) => r.title)).toEqual([
       'Free cancel until 18:42',
       '€0.50 per person until kickoff',
-      'Kickoff Tomorrow, 18:00',
+      'Kickoff tomorrow, 18:00',
     ]);
     expect(rows[1]).toMatchObject({ key: 'fee', details: ['€5.95 back to your card'] });
   });
@@ -161,6 +180,12 @@ describe('momentLabel', () => {
   });
   it('a UTC late evening that is already tomorrow in Cyprus', () => {
     expect(momentLabel('2026-12-08T22:30:00Z', now)).toBe('Tomorrow, 00:30');
+  });
+  it('inside a sentence: «αύριο» / "tomorrow" in lower case', async () => {
+    expect(momentLabel('2026-12-08T22:30:00Z', now, { inSentence: true })).toBe('tomorrow, 00:30');
+    await i18n.changeLanguage('el');
+    expect(momentLabel('2026-12-08T22:30:00Z', now, { inSentence: true })).toBe('αύριο, 00:30');
+    expect(momentLabel('2026-12-08T22:30:00Z', now)).toBe('Αύριο, 00:30');
   });
   it('a later day: the day and the time', () => {
     expect(momentLabel('2026-12-12T04:00:00Z', now)).toBe('Sat 12 Dec, 06:00');

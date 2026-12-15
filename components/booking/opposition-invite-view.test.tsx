@@ -57,8 +57,18 @@ describe('OppositionInviteView (B3: side B accepts)', () => {
     // Re-check N7: the format once; «5 v 5» only when it differs from it.
     for (const fact of ['Pitch 2', '5-a-side']) expect(facts.getByText(fact)).toBeTruthy();
     expect(facts.queryByText('5 v 5')).toBeNull();
-    expect(screen.getByText("Your team's half: €20.00")).toBeTruthy();
+    // Bug hunt 15 December, bug 7: the same price, said the same way, as the
+    // post's card on Posts (the fee in, and the price per person).
+    expect(screen.getByTestId('opposition-price')).toHaveTextContent('€22.75 for your side, or €4.80 each');
+    expect(screen.queryByText("Your team's half: €20.00")).toBeNull();
     expect(screen.queryByTestId('opposition-side-a-team')).toBeNull();
+  });
+
+  it('bug hunt 15 December, bug 7: Losers pay says its holds the same way', async () => {
+    await render(
+      <OppositionInviteView {...props(invite({ losers_pay: true, losers_pay_all_cents: 4550, losers_each_pays_cents: 960, losers_spot_cents: 960 }))} />,
+    );
+    expect(screen.getByTestId('opposition-price')).toHaveTextContent('€45.50 for your side, or €9.60 each');
   });
 
   it('S20A: side A\u2019s team as the server has it now', async () => {

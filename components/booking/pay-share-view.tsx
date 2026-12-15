@@ -127,6 +127,10 @@ function PayShareReady({
   const cashOption = payable && !alreadyCash && !blocked && detail.cash_allowed ? (me?.cash ?? null) : null;
   const cashOn = cash && cashOption !== null;
   const cardNow = cashOn ? cashOption.card_cents : (me?.amount_cents ?? 0);
+  // Bug hunt 15 December, bug 3 (spec 13 example 14): paying the pitch in
+  // cash, only the card fee is paid now; after the free time that is what's
+  // kept and nothing comes back.
+  const cashNow = cashOn || (alreadyCash && pending);
   const nonRefundable = payable && !demo && showNonRefundable(booking, now);
   // my_owed says the player owes money: they can't pay into a booking (spec 13, "Debt").
   const canPay = payable && !blocked && (!nonRefundable || accepted) && !paying;
@@ -210,10 +214,10 @@ function PayShareReady({
         {demo || lapsed ? null : data.moments ? (
           <IfYouPayNow
             testID="cancellation"
-            moments={data.moments}
+            moments={cashNow ? { ...data.moments, fee_cents: cardNow, card_back_cents: 0, credit_back_cents: 0 } : data.moments}
             kickoffAt={booking.kickoff_at}
             now={now}
-            back={cashOn || alreadyCash ? 'cash' : 'money'}
+            back={cashNow ? 'cash' : alreadyCash ? 'cashPaid' : 'money'}
             title={pending ? undefined : t('cancel.title')}
           />
         ) : (

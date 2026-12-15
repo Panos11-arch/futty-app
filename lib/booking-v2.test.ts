@@ -16,6 +16,7 @@ import {
 import { checkoutDataFixture, premiumQuoteV2Fixture, quoteV2Fixture } from './booking-v2.fixtures';
 import { describeBookingErrorMessage } from './booking-errors';
 import { primeRules } from './rules.fixtures';
+import { i18n } from '@/lib/i18n';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
@@ -318,5 +319,84 @@ describe('checkoutMoments', () => {
     expect(checkoutMoments(m, { ...base, way: 'pay_all', credit: true }).back).toBe('none');
     const older = { ...m, half: undefined, with_credit: undefined };
     expect(checkoutMoments(older, { ...base, kind: 'half' }).back).toBe('none');
+  });
+});
+
+// Bug hunt 15 December, bug 2 (spec 13: the booker carries the leftover
+// cents): a €100.00 7-a-side for 14 players is 13 × €7.14 and the booker
+// €7.18 (+ €0.45 each); a half (€50.00 for 7) has the booker on €7.16. The
+// card says each player's price and the booker's own, both the server's.
+describe('bug hunt 15 December, bug 2: each player’s price and the booker’s own', () => {
+  const sevens = quoteV2Fixture({
+    format: '7-a-side',
+    players_per_side: 7,
+    players: 14,
+    pitch_cents: 10000,
+    whole: {
+      pay_all: { pitch_cents: 10000, fee_cents: 630, card_cents: 10630 },
+      pay_for_myself: { card_cents: 763, pitch_cents: 718, fee_cents: 45, player_cents: 759, guarantee_cents: 10000 },
+      cash: { card_cents: 45, cash_cents: 718, guarantee_cents: 10000 },
+    },
+    half: {
+      ...quoteV2Fixture().half,
+      side_pitch_cents: 5000,
+      pay_all: { pitch_cents: 5000, fee_cents: 315, card_cents: 5315 },
+      pay_for_myself: { card_cents: 761, pitch_cents: 716, fee_cents: 45, player_cents: 759, guarantee_cents: 5000 },
+    },
+  });
+
+  it('whole pitch: €7.59 each, you €7.63', () => {
+    expect(wayPriceLabel(sevens, 'whole', 'pay_for_myself')).toBe('€7.59 each · you €7.63');
+    expect(checkoutAmountsV2(checkoutDataFixture(sevens), { ...whole, way: 'pay_for_myself' })?.totalCents).toBe(763);
+  });
+
+  it('half pitch: €7.59 each, you €7.61', () => {
+    expect(wayPriceLabel(sevens, 'half', 'pay_for_myself')).toBe('€7.59 each · you €7.61');
+  });
+
+  it('with cash: the same €7.63 for the booker (€0.45 by card now, €7.18 in cash)', () => {
+    expect(wayPriceLabel(sevens, 'whole', 'pay_for_myself')).toBe('€7.59 each · you €7.63');
+    expect(checkoutAmountsV2(checkoutDataFixture(sevens), { ...whole, way: 'pay_for_myself', cash: true })).toMatchObject({
+      totalCents: 45,
+      cashCents: 718,
+    });
+  });
+
+  it('in Greek: «7,59 € ανά άτομο · εσύ 7,63 €»', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      expect(wayPriceLabel(sevens, 'whole', 'pay_for_myself')).toBe('7,59\u00a0€ ανά άτομο · εσύ 7,63\u00a0€');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+
+  it('no leftover cents: one price, as before', () => {
+    expect(wayPriceLabel(quoteV2Fixture(), 'whole', 'pay_for_myself')).toBe('€4.45 each');
+  });
+
+  it('a Premium booker pays less than his players: both, from the server', () => {
+    expect(wayPriceLabel(premiumQuoteV2Fixture(), 'whole', 'pay_for_myself')).toBe('€4.45 each · you €4.00');
+  });
+});
+
+// Bug hunt 15 December, bug 3 (spec 13 "Venue cancellation policy", example
+// 14): paying the pitch in cash, only the €0.45 card fee is paid now. After
+// the free hour it is kept and nothing comes back, never "€0.50, the rest
+// back".
+describe('bug hunt 15 December, bug 3: a cash share’s cancel', () => {
+  const m = quoteV2Fixture().cancellation_moments!;
+  const base = { kind: 'whole' as const, way: 'pay_for_myself' as const, cash: true, credit: false, losersPay: false };
+
+  it('the fee is what was paid by card (€0.45), nothing back', () => {
+    expect(checkoutMoments(m, base, quoteV2Fixture().whole.cash)).toEqual({
+      moments: { ...m, fee_cents: 45, card_back_cents: 0, credit_back_cents: 0 },
+      back: 'cash',
+      feePerPlayer: false,
+    });
+  });
+
+  it('a Premium booker paying cash has paid nothing by card: nothing kept', () => {
+    expect(checkoutMoments(m, base, premiumQuoteV2Fixture().whole.cash).moments.fee_cents).toBe(0);
   });
 });

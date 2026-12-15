@@ -376,7 +376,8 @@ describe.each(CASES)('Opposition, Losers pay and Gipedo Pano in Greek, %s, %s', 
       phoneScale,
     );
     expectGreek('Πληρώνουν οι χαμένοι', '5x5', 'Αποδέξου: Πληρώνουν οι χαμένοι');
-    expect(screen.getByText(`Το μισό της ομάδας σου: ${eur('20,00')}`)).toBeTruthy();
+    // Bug hunt 15 December, bug 7: said as the post's card says it.
+    expect(screen.getByText(`${eur('45,50')} για την ομάδα σου ή ${eur('9,60')} ανά άτομο`)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('opposition-accept'));
     expectGreek('Πληρωμή για όλους', 'Πληρωμή μόνο για μένα', 'Διάλεξε τρόπο πληρωμής');
     expect(englishLeft(NAMES)).toEqual([]);
