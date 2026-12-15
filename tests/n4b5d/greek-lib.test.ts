@@ -300,6 +300,7 @@ describe('Dream Team in Greek (lib/dream-teams, lib/dream-team-share)', () => {
     expect(yearsActive(null, 2019)).toBe('Έως 2019');
     expect(yearsActive(2001, 2019)).toBe('2001–2019');
     expect(yearsActive(null, null)).toBeNull();
+    expect(yearsActive(2019, 2019)).toBe('2019');
     expect(footballerLine(messi)).toBe('Argentina · Επίθεση · 2004–σήμερα');
     expect(['GK', 'DEF', 'MID', 'FWD'].map((p) => positionCode(p as Footballer['position']))).toEqual(['ΤΕΡ', 'ΑΜΥ', 'ΚΕΝ', 'ΕΠΙ']);
     expect(['GK', 'DEF', 'MID', 'FWD'].map((p) => positionName(p as Footballer['position']))).toEqual([
