@@ -76,27 +76,18 @@ describe('hasLetters', () => {
 
 // Bug hunt 1a, bug 24: «Προσθήκη στο ημ..» was cut; the label wraps between words.
 // Bug hunt 15 December, bugs 5 and 19: «Κοινοποίη / ση», «ημερο / λόγιο».
-// A label wraps between words only, centred; a word too wide for its
-// column shrinks to fit instead of breaking.
+// Re-check 15 December, New 2: then each word shrank on its own, so one
+// label mixed sizes. Now the label is one Text at one size (WholeWords),
+// centred, wrapping between words only.
 describe('QuickAction', () => {
-  it('its label wraps between words, never inside one, and is centred', async () => {
+  it('its label is one Text that wraps, centred, never cut or shrunk word by word', async () => {
     await render(<QuickAction icon="clock.fill" label="Προσθήκη στο ημερολόγιο" onPress={() => {}} />);
-    const words = screen.getByTestId('quick-action-label', { includeHiddenElements: true });
-    expect(flatStyle(words)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' });
-    for (const word of ['Προσθήκη', 'στο', 'ημερολόγιο']) {
-      const text = screen.getByText(word, { includeHiddenElements: true });
-      expect(text.props.numberOfLines).toBe(1);
-      expect(text.props.adjustsFontSizeToFit).toBe(true);
-      expect(flatStyle(text).maxWidth).toBe('100%');
-    }
-  });
-
-  it('one word: one piece that shrinks to fit', async () => {
-    await render(<QuickAction icon="square.and.arrow.up" label="Κοινοποίηση" onPress={() => {}} />);
-    const word = screen.getByText('Κοινοποίηση', { includeHiddenElements: true });
-    expect(word.props.numberOfLines).toBe(1);
-    expect(word.props.adjustsFontSizeToFit).toBe(true);
-    expect(word.props.minimumFontScale).toBeGreaterThan(0);
+    const text = screen.getByTestId('quick-action-label-text', { includeHiddenElements: true });
+    expect(text).toHaveTextContent('Προσθήκη στο ημερολόγιο');
+    expect(text.props.numberOfLines).toBeUndefined();
+    expect(text.props.adjustsFontSizeToFit).toBeFalsy();
+    expect(flatStyle(text).textAlign).toBe('center');
+    expect(screen.queryByText('στο', { includeHiddenElements: true })).toBeNull();
   });
 
   it('the button keeps the whole label as its name', async () => {

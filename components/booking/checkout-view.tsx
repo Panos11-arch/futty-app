@@ -50,7 +50,7 @@ import {
   modeForWay,
   pitchDetails,
   wayLine,
-  wayPriceLabel,
+  wayPriceParts,
   type BookingKind,
   type CheckoutData,
   type FreePitch,
@@ -408,7 +408,7 @@ function CheckoutReady({
                 key={w.way}
                 testID={w.testID}
                 title={t(w.titleKey)}
-                price={demo ? undefined : wayPriceLabel(quote, kind, w.way, losersPay)}
+                price={demo ? undefined : wayPriceParts(quote, kind, w.way, losersPay)}
                 line={wayLine(kind, w.way, losersPay)}
                 selected={way === w.way}
                 locked={bookingHeld}

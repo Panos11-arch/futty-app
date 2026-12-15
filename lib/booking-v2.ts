@@ -177,6 +177,20 @@ export function wayPriceLabel(quote: BookingQuoteV2, kind: BookingKind, way: Way
     : t('booking.v2.eachAndYou', { each, you: formatEuros(mine.card_cents) });
 }
 
+/** The same price in the parts the way-to-pay row shows (re-check 15
+ *  December, New 1): «7,59 € ανά άτομο» and «· εσύ 7,63 €», so the row can
+ *  wrap between them. Joined with a space they read exactly as the label. */
+export function wayPriceParts(quote: BookingQuoteV2, kind: BookingKind, way: WayToPay, losersPay = false): string[] {
+  const label = wayPriceLabel(quote, kind, way, losersPay);
+  if (losersPay && kind === 'half') return [label];
+  const mine = quote[kind].pay_for_myself;
+  if (way === 'pay_all' || mine.card_cents === mine.player_cents) return [label];
+  return [
+    t('bookSearch.posts.each', { price: formatEuros(mine.player_cents) }),
+    t('booking.v2.andYou', { you: formatEuros(mine.card_cents) }),
+  ];
+}
+
 /** Cash is whole pitch only, paying for myself, where the server allows it. */
 export function cashOffered(quote: BookingQuoteV2, choice: Pick<CheckoutChoiceV2, 'kind' | 'way'>): boolean {
   return choice.kind === 'whole' && choice.way === 'pay_for_myself' && quote.cash_allowed;

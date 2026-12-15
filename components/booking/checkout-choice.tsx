@@ -87,18 +87,28 @@ export function ChoiceCard({ title, line, price, selected, locked = false, onPre
   );
 }
 
-export type WayRowProps = ChoiceCardProps;
+export type WayRowProps = Omit<ChoiceCardProps, 'price'> & {
+  /** The server's price, already in euros: one string, or its parts
+   *  («7,59 € ανά άτομο», «· εσύ 7,63 €») that may wrap between them. */
+  price?: string | readonly string[];
+};
 
-/** A way to pay: a card row, the circle in front, the title and the
- *  server's price, and its one line underneath. */
+/** A way to pay: a card row, the circle in front, the title on a line of its
+ *  own, the server's price under it and its one line underneath.
+ *  Re-check 15 December, New 1: the price used to sit beside the title, and
+ *  once it said the booker's own price too («7,59 € ανά άτομο · εσύ 7,63 €»)
+ *  it squeezed the title into «Πληρ / ωμή / μόνο / για / μένα». The title now
+ *  always has the full width; the price's parts wrap between them. */
 export function WayRow({ title, line, price, selected, locked = false, onPress, testID }: WayRowProps) {
   const styles = useStyles();
   const ink = useInk(selected);
+  const parts = price === undefined ? [] : typeof price === 'string' ? [price] : [...price];
+  const spoken = parts.join(' ');
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={price ? `${title}, ${price}` : title}
+      accessibilityLabel={spoken ? `${title}, ${spoken}` : title}
       accessibilityState={{ selected, disabled: locked && !selected }}
       onPress={() => {
         if (!locked) onPress();
@@ -106,16 +116,18 @@ export function WayRow({ title, line, price, selected, locked = false, onPress, 
       style={[styles.row, selected && styles.selected, locked && !selected && styles.locked]}>
       <Circle selected={selected} testID={testID} />
       <View style={styles.rowText}>
-        <View style={styles.titleLine}>
-          <Text variant="headline" style={[styles.grow, ink]}>
-            {title}
-          </Text>
-          {price ? (
-            <Text variant="headline" tabular style={ink}>
-              {price}
-            </Text>
-          ) : null}
-        </View>
+        <Text variant="headline" style={ink}>
+          {title}
+        </Text>
+        {parts.length > 0 ? (
+          <View testID={`${testID}-price`} style={styles.priceLine}>
+            {parts.map((part, i) => (
+              <Text key={`${i}-${part}`} variant="headline" tabular style={ink}>
+                {part}
+              </Text>
+            ))}
+          </View>
+        ) : null}
         <Text variant="callout" tone="inkMuted" style={ink}>
           {line}
         </Text>
@@ -187,7 +199,9 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.surface,
   },
   rowText: { flex: 1, gap: space.xs },
-  titleLine: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  // A space's width between the price's parts; a part that doesn't fit goes
+  // to the next line whole.
+  priceLine: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs },
   grow: { flex: 1 },
   circle: {
     width: CIRCLE,

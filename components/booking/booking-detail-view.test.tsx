@@ -3,6 +3,7 @@ import { Keyboard } from 'react-native';
 import { Modal, StyleSheet, Text } from 'react-native';
 
 import { BookingDetailView, oldRulesWords, type BookingDetailViewProps } from '@/components/booking/booking-detail-view';
+import { fitScale } from '@/components/booking/whole-words';
 import { loadWithFile } from '@/components/ui/test-utils';
 import { lightPalette } from '@/constants/futty-theme';
 import type { BookingDetailData } from '@/lib/booking-detail';
@@ -1439,10 +1440,38 @@ describe('BookingDetailView: Ask Tina (re-check N5)', () => {
     expect(screen.queryByTestId('booking-detail-ask-tina')).toBeNull();
   });
   // Bug hunt 15 December, bug 19: «Ρώτα την Τίνα» wraps between words only.
+  // Re-check New 2: one Text at one size, like the other quick actions.
   it('its label wraps between words, like the other quick actions', async () => {
     await render(<BookingDetailView {...props(bookerDetail(), { onAskTina: jest.fn() })} />);
-    const ask = screen.getByText('Tina', { includeHiddenElements: true });
-    expect(ask.props.numberOfLines).toBe(1);
-    expect(ask.props.adjustsFontSizeToFit).toBe(true);
+    const ask = screen.getByTestId('booking-detail-ask-tina-label-text', { includeHiddenElements: true });
+    expect(ask).toHaveTextContent('Ask Tina');
+    expect(ask.props.numberOfLines).toBeUndefined();
+    expect(ask.props.adjustsFontSizeToFit).toBeFalsy();
+  });
+
+  // Re-check 15 December, New 2: at 200% «Κοινοποίηση» was tiny next to a
+  // full-size «Κλήση», and «Προσθήκη στο ημερολόγιο» mixed three sizes. The
+  // row's labels share one size: the largest at which every word fits.
+  it('every quick action label in the row is drawn at one size', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      await render(<BookingDetailView {...props({ ...bookerDetail(), venueCallUrl: 'tel:+35725123456' }, { onAskTina: jest.fn(), onCallVenue: jest.fn() })} />);
+      const labels = screen.getAllByTestId(/^booking-detail-(share|calendar|directions|call|ask-tina)-label$/, { includeHiddenElements: true });
+      expect(labels).toHaveLength(5);
+      for (const label of labels) {
+        await fireEvent(label, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 80, height: 40 } } });
+      }
+      // «Κοινοποίηση» needs the most room: about half of its full size.
+      const share = screen.getByTestId('booking-detail-share-label-measure', { includeHiddenElements: true });
+      await fireEvent(share, 'textLayout', { nativeEvent: { lines: [{ width: 160 }] } });
+      const sizes = labels.map((label) => {
+        const text = within(label).getByTestId(/-text$/, { includeHiddenElements: true });
+        return StyleSheet.flatten(text.props.style).fontSize as number;
+      });
+      const full = StyleSheet.flatten(share.props.style).fontSize as number;
+      expect(new Set(sizes)).toEqual(new Set([full * fitScale(80, 160)]));
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 });

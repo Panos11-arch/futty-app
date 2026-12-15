@@ -95,8 +95,9 @@ export function QuickAction({
       <IconButton icon={icon} accessibilityLabel={label} onPress={onPress} variant={variant} circle="quick" testID={testID} />
       {/* Bug hunt 1a, bug 24: «Προσθήκη στο ημ..» was cut at one line; the
           label wraps, centred under its circle. 15 December, bugs 5 and 19:
-          only between words, a long word shrinking to fit. */}
-      <WholeWords testID="quick-action-label" label={label} />
+          only between words. Re-check New 2: one size for the whole label
+          (and, in a LabelRow, for the whole row), never word by word. */}
+      <WholeWords testID={testID ? `${testID}-label` : 'quick-action-label'} label={label} />
     </View>
   );
 }
