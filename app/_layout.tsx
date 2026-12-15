@@ -40,6 +40,7 @@ import { LanguageSync } from '@/components/language-sync';
 import { KickoffSplash } from '@/components/launch/kickoff-splash';
 import { LoadingTip } from '@/components/loading-tip';
 import { LockScreen } from '@/components/lock-screen';
+import { HeaderTitle } from '@/components/navigation/header-title';
 import { Banner } from '@/components/ui/banner';
 import { TAB_BAR_HEIGHT } from '@/components/ui/foundation';
 import { space } from '@/constants/futty-theme';
@@ -76,6 +77,9 @@ function useBrandedHeaderOptions() {
         headerStyle: { backgroundColor: colors.canvas },
         headerTintColor: colors.ink,
         headerTitleStyle: { fontFamily: type.headline.fontFamily, color: colors.ink },
+        // Retest 14 December: on the type scale, one line, shrinks to fit
+        // then "…", clear of the back button (components/navigation/header-title).
+        headerTitle: ({ children }: { children: string }) => <HeaderTitle>{children}</HeaderTitle>,
         // Chevron only, no previous screen's title next to it — the default
         // shows e.g. "< Profile" beside the back arrow on every pushed screen,
         // which reads as clutter rather than useful context.
