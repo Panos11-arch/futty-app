@@ -42,6 +42,33 @@ describe.each([
   });
 });
 
+// Bug hunt 15 December (venue 10): in dark mode a disabled «Αποθήκευση» was
+// dark green text on a dimmed green pill, almost unreadable. A disabled
+// button is the theme's fill with muted text, readable in light and dark;
+// it still says it's disabled.
+describe.each([
+  ['light', lightPalette],
+  ['dark', darkPalette],
+] as const)('a disabled Button in %s mode', (appearance, palette) => {
+  it.each(looks.map(([variant]) => variant))('%s: the fill colour with muted text, never dimmed', async (variant) => {
+    await render(
+      withTheme(<Button label="Save" icon="checkmark" variant={variant} disabled onPress={() => {}} />, { appearance }),
+    );
+    const button = screen.getByRole('button', { name: 'Save' });
+    const style = flatStyle(button);
+    expect(style.opacity).toBeUndefined();
+    expect(style.backgroundColor).toBe(variant === 'plain' ? 'transparent' : palette.fill);
+    if (variant === 'secondary' || variant === 'destructive') expect(style.borderColor).toBe(palette.border);
+    expect(flatStyle(screen.getByText('Save')).color).toBe(palette.inkMuted);
+    expect(button.props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it('loading keeps its own look (it is busy, not disabled)', async () => {
+    await render(withTheme(<Button label="Save" loading onPress={() => {}} />, { appearance }));
+    expect(flatStyle(screen.getByRole('button')).backgroundColor).toBe(palette.green);
+  });
+});
+
 describe('Button', () => {
   beforeEach(() => {
     jest.clearAllMocks();
