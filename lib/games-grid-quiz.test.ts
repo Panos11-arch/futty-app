@@ -76,7 +76,7 @@ describe('Quiz words', () => {
     [{ kind: 'born' }, 'Sample Player was born in?'],
     [{ kind: 'club' }, 'Sample Player played for?'],
     [{ kind: 'first_club' }, 'Sample Player’s first club?'],
-    [{ kind: 'nation_player', subject: { name: 'Spain' } }, 'Who is from Spain?'],
+    [{ kind: 'nation_player', subject: { name: 'Spain' } }, 'Spain: which of these players is from there?'],
     [{ kind: 'club_player', subject: { name: 'Sample FC' } }, 'Who played for Sample FC?'],
   ];
   it.each(cases)('%j', (over, text) => {
@@ -97,7 +97,7 @@ describe('Quiz words', () => {
     expect(q.options.map((_, i) => quizOptionText(q, i))).toEqual(['Spain', 'Netherlands', 'Portugal', 'Atlantis']);
     expect(quizOptionText(question({ options: ['Kingdom of the Netherlands'] }), 0)).toBe('Kingdom of the Netherlands');
     expect(quizQuestionText(question({ kind: 'nation_player', subject: { name: 'Kingdom of the Netherlands', code: 'NL' } }))).toBe(
-      'Who is from Netherlands?',
+      'Netherlands: which of these players is from there?',
     );
     // A code on another kind of question names nothing.
     expect(quizOptionText(question({ kind: 'club', options: ['Spain FC'], optionCodes: ['ES'] }), 0)).toBe('Spain FC');

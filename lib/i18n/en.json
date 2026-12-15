@@ -1982,7 +1982,7 @@
         "born": "{name} was born in?",
         "club": "{name} played for?",
         "first_club": "{name}’s first club?",
-        "nation_player": "Who is from {name}?",
+        "nation_player": "{name}: which of these players is from there?",
         "club_player": "Who played for {name}?"
       }
     },

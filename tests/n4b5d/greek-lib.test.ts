@@ -158,7 +158,7 @@ describe('Futty Games words in Greek (lib/games)', () => {
     });
     expect([0, 1, 2, 3].map((i) => quizOptionText(q, i))).toEqual(['Ισπανία', 'Ολλανδία', 'Πορτογαλία', 'Atlantis']);
     expect(quizQuestionText(question('nation_player', { subject: { name: 'Portugal', code: 'PT' } }))).toBe(
-      'Ποιο από αυτά τα ονόματα είναι από Πορτογαλία;',
+      'Πορτογαλία: ποιο από αυτά τα ονόματα είναι από εκεί;',
     );
     // Footballers' names stay as they are.
     expect(quizOptionText(question('nation_player', { options: ['Cristiano Ronaldo'] }), 0)).toBe('Cristiano Ronaldo');
@@ -174,7 +174,7 @@ describe('Futty Games words in Greek (lib/games)', () => {
       'Lionel Messi: πότε γεννήθηκε;',
       'Lionel Messi: σε ποια ομάδα έπαιξε;',
       'Lionel Messi: ποια ήταν η πρώτη ομάδα;',
-      'Ποιο από αυτά τα ονόματα είναι από Lionel Messi;',
+      'Lionel Messi: ποιο από αυτά τα ονόματα είναι από εκεί;',
       'Ποιο από αυτά τα ονόματα έπαιξε στην ομάδα Lionel Messi;',
     ]);
   });
