@@ -6,6 +6,11 @@ import { colors } from '@/constants/futty-theme';
 import type { ProfileSeason } from '@/lib/match/profile-summary-api';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// The phone at 100% (React Native's own mock says 200%): two columns at large
+// text are tested in tests/profile/profile-200.test.tsx (bug hunt 15 Dec, bug 21).
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../../tests/r4c/scale')>('../../tests/r4c/scale').windowDimensionsMock(),
+);
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );

@@ -25,6 +25,7 @@ import { Card } from '@/components/ui/card';
 import type { Feature } from '@/components/ui/feature-colours';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { StackedSectionHeader } from '@/components/match/stacked-section-header';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
@@ -72,12 +73,16 @@ export function RecentResults({ refreshSignal }: { refreshSignal: number }) {
 
   return (
     <View testID="home-recent-results" style={styles.section}>
-      <SectionHeader
+      {/* Bug hunt 15 Dec, bug 16: at 200% See all goes under the title, so
+          «Πρόσφατα αποτελέσματα» never breaks mid-word. */}
+      <StackedSectionHeader
         title={t('home.recent.title')}
         feature="leagues"
         icon="doc.text.fill"
         action={
-          results.results.length > RECENT_RESULTS_SHOWN ? { label: t('home.seeAll'), onPress: openMatches } : undefined
+          results.results.length > RECENT_RESULTS_SHOWN
+            ? { label: t('home.seeAll'), onPress: openMatches, testID: 'home-recent-see-all' }
+            : undefined
         }
       />
       <RecentResultRows

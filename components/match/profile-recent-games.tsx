@@ -8,10 +8,10 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { ResultCircle } from '@/components/match/result-circle';
+import { StackedSectionHeader } from '@/components/match/stacked-section-header';
 import { Banner } from '@/components/ui/banner';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
@@ -123,7 +123,8 @@ export function ProfileRecentGames({ state, onRetry }: ProfileRecentGamesProps) 
   if (state.status === 'ready' && state.games.length === 0) return null;
   return (
     <View style={styles.section} testID="profile-recent">
-      <SectionHeader
+      {/* Bug hunt 15 Dec, bug 21: at 200% All games goes under the title. */}
+      <StackedSectionHeader
         title={t('stats.profile.recent.title')}
         action={
           state.status === 'ready'
