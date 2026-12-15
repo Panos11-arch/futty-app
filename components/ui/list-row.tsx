@@ -7,6 +7,7 @@ import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useTextScale } from '@/lib/use-text-scale';
 import type { AvatarLook } from '@/lib/avatar';
 
 export type ListRowLeading =
@@ -52,6 +53,11 @@ export function ListRow({
   const styles = useStyles();
   const { colors } = useTheme();
   const pill = variant === 'pill';
+  // The text size the player sees: the app's «Μέγεθος κειμένου» times the
+  // phone's. Large, the trailing part goes under the text (the slider alone
+  // never reaches React Native's fontScale, so the wrap can't see it).
+  const { large } = useTextScale();
+  const stacked = large && trailing != null;
   // Bug hunt 15 December, bug 23: a pill row grown taller than one line
   // keeps the one-line pill's corners (a card), never an oval.
   const [tall, setTall] = useState(false);
@@ -77,8 +83,8 @@ export function ListRow({
           part share a row that wraps; the text claims at least 55% of it,
           so at large text the trailing part moves under the text instead of
           squeezing it into a thin column that breaks inside words. */}
-      <View testID="list-row-body" style={styles.body}>
-        <View testID="list-row-text" style={styles.text}>
+      <View testID="list-row-body" style={[styles.body, stacked && styles.bodyStacked]}>
+        <View testID="list-row-text" style={[styles.text, stacked && styles.textStacked]}>
           <Text variant="body">{title}</Text>
           {subtitle ? (
             <Text variant="callout" tone="inkMuted">
@@ -168,5 +174,7 @@ const useStyles = makeStyles(({ colors }) => ({
   body: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: space.xs },
   text: { flexGrow: 1, flexShrink: 1, flexBasis: TEXT_SHARE, gap: 2 },
   trailing: { flexShrink: 0, maxWidth: '100%' },
+  bodyStacked: { flexDirection: 'column', alignItems: 'flex-start' },
+  textStacked: { flexBasis: 'auto', alignSelf: 'stretch' },
   pressed: { backgroundColor: colors.canvas },
 }));

@@ -7,6 +7,12 @@ jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
 
+let mockFontScale = 1;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale }),
+}));
+
 describe('ListRow', () => {
   it('renders title and subtitle as plain content', async () => {
     await render(<ListRow title="Payment methods" subtitle="Visa ending 4242" />);
@@ -40,6 +46,33 @@ describe('ListRow', () => {
 // two don't fit side by side.
 describe('ListRow at large text', () => {
   const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  const { TestThemeProvider } = jest.requireActual<typeof import('@/lib/theme/theme-provider')>('@/lib/theme/theme-provider');
+  const row = (slider: number, phone: number) => (
+    <TestThemeProvider settings={{ textScale: slider }} system={{ fontScale: phone }}>
+      <ListRow variant="pill" title="Personal Premium" subtitle="€4.99 a month" trailing={<Text>Off</Text>} />
+    </TestThemeProvider>
+  );
+
+  // Review on #546: with the app's «Μέγεθος κειμένου» at 200% and the phone
+  // at 100%, «Ανενεργό» stayed beside «Προ / σωπ / ικό / Pre / miu / m».
+  it('the app setting at 200%, the phone at 100%: the trailing part goes under the text', async () => {
+    mockFontScale = 1;
+    await render(row(2, 1));
+    expect(flatStyle(screen.getByTestId('list-row-body'))).toMatchObject({ flexDirection: 'column', alignItems: 'flex-start' });
+    expect(flatStyle(screen.getByTestId('list-row-text'))).toMatchObject({ flexBasis: 'auto', alignSelf: 'stretch' });
+  });
+
+  it('the phone at 200%, the app at 100%: the same', async () => {
+    mockFontScale = 2;
+    await render(row(1, 2));
+    expect(flatStyle(screen.getByTestId('list-row-body')).flexDirection).toBe('column');
+  });
+
+  it('both at 100%: side by side, wrapping only if they don’t fit', async () => {
+    mockFontScale = 1;
+    await render(row(1, 1));
+    expect(flatStyle(screen.getByTestId('list-row-body'))).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+  });
 
   it('the text and the trailing part wrap, the text keeping at least 55%', async () => {
     await render(<ListRow variant="pill" title="You" subtitle="Made the booking · Paid in the app" trailing={<Text>€106.30</Text>} />);

@@ -166,25 +166,37 @@ exports[`Go Premium list lists Personal Premium with its rules price and opens t
             </View>
             <View
               style={
-                {
-                  "alignItems": "center",
-                  "columnGap": 12,
-                  "flex": 1,
-                  "flexDirection": "row",
-                  "flexWrap": "wrap",
-                  "rowGap": 4,
-                }
+                [
+                  {
+                    "alignItems": "center",
+                    "columnGap": 12,
+                    "flex": 1,
+                    "flexDirection": "row",
+                    "flexWrap": "wrap",
+                    "rowGap": 4,
+                  },
+                  {
+                    "alignItems": "flex-start",
+                    "flexDirection": "column",
+                  },
+                ]
               }
               testID="list-row-body"
             >
               <View
                 style={
-                  {
-                    "flexBasis": "55%",
-                    "flexGrow": 1,
-                    "flexShrink": 1,
-                    "gap": 2,
-                  }
+                  [
+                    {
+                      "flexBasis": "55%",
+                      "flexGrow": 1,
+                      "flexShrink": 1,
+                      "gap": 2,
+                    },
+                    {
+                      "alignSelf": "stretch",
+                      "flexBasis": "auto",
+                    },
+                  ]
                 }
                 testID="list-row-text"
               >
