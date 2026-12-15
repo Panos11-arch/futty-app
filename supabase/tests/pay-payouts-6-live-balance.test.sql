@@ -86,9 +86,11 @@ begin
   perform tests.act_as(g.owner);
   v_overview := public.venue_payouts_overview(g.venue);
   perform tests.act_as_postgres();
-  assert v_overview -> 'before_payouts' = jsonb_build_array(jsonb_build_object(
+  assert v_overview -> 'before_payouts' = (select jsonb_build_array(jsonb_build_object(
            'booking_id', g.booking, 'label', public.booking_label((select b from public.venue_bookings b where b.id = g.booking)),
-           'venue_cents', 6000)),
+           'venue_cents', 6000,
+           'booking_day', b.booking_day, 'start_time', b.start_time, 'venue_name', v.name))
+           from public.venue_bookings b join public.venues v on v.id = b.venue_id where b.id = g.booking),
     format('the Payouts screen lists it as before Futty payouts, got %s', v_overview -> 'before_payouts');
   assert (public.booking_money_breakdown(g.booking) ->> 'before_payouts')::boolean
          and not (public.booking_money_breakdown(v_after.id) ->> 'before_payouts')::boolean, 'each booking says which';
