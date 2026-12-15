@@ -77,7 +77,7 @@ describe('BookingSheet: app booking roster', () => {
     await open(appRoster());
     // Retest 14 December: the booker in their own card, their payment in the next.
     expect(screen.getByTestId('booker-card')).toHaveTextContent(/Nikos Georgiou.*Made the booking/);
-    expect(screen.getByTestId('player-s1')).toHaveTextContent(/Payment.*Paid in app.*Attendance.*Checked in/);
+    expect(screen.getByTestId('player-s1')).toHaveTextContent(/Payment.*Paid in app.*Attendance.*Arrived/);
     expect(screen.getByTestId('player-s2')).toHaveTextContent(/Eleni.*Cash, not yet paid/);
     expect(screen.getByTestId('player-s3')).toHaveTextContent(/Marios.*Cash, paid/);
     expect(screen.getByTestId('player-s4')).toHaveTextContent(/Petros.*Unpaid/);
@@ -434,13 +434,17 @@ describe('BookingSheet: attendance and no-shows', () => {
     rosterPlayer({ share_id: 'a6', profile_id: 'u6', name: 'Fotis', attendance: 'no_show', no_show_count: 2 }),
   ];
 
-  it("shows each player's attendance in words", async () => {
+  // Retest 14 December: QR check-in is gone (spec 05, 30 November), and the
+  // label already says Attendance, so the value is short: Not yet, then
+  // Arrived once staff or the captain marked them.
+  it("shows each player's attendance in short words", async () => {
     await open(appRoster({ players }));
-    expect(screen.getByTestId('player-a1')).toHaveTextContent(/Andreas.*Checked in/);
-    expect(screen.getByTestId('player-a2')).toHaveTextContent(/Bambos.*Checked in/);
-    expect(screen.getByTestId('player-a3')).toHaveTextContent(/Christos.*Ticked by venue/);
-    expect(screen.getByTestId('player-a4')).toHaveTextContent(/Demos.*Not checked in yet/);
-    expect(screen.getByTestId('player-a5')).toHaveTextContent(/Eleni.*Didn't check in/);
+    expect(screen.getByTestId('player-a1')).toHaveTextContent(/Andreas.*Attendance.*Arrived/);
+    expect(screen.getByTestId('player-a2')).toHaveTextContent(/Bambos.*Attendance.*Arrived/);
+    expect(screen.getByTestId('player-a3')).toHaveTextContent(/Christos.*Attendance.*Arrived/);
+    expect(screen.getByTestId('player-a4')).toHaveTextContent(/Demos.*Attendance.*Not yet/);
+    expect(screen.getByTestId('player-a5')).toHaveTextContent(/Eleni.*Attendance.*Didn't arrive/);
+    expect(screen.queryByText(/check(ed)? in/i)).toBeNull();
     expect(screen.getByTestId('player-a6')).toHaveTextContent(/Fotis.*No-show/);
   });
 
@@ -967,7 +971,7 @@ describe('BookingSheet: retest 14 December layout', () => {
     const card = screen.getByTestId('player-s1');
     expect(within(card).getByTestId('player-s1-state')).toHaveTextContent('Paid in app');
     expect(card).toHaveTextContent(/Charged.*€6\.80/);
-    expect(card).toHaveTextContent(/Attendance.*Checked in/);
+    expect(card).toHaveTextContent(/Attendance.*Arrived/);
   });
 
   it('cash: the cash tick stays in the payment card of the player who chose cash', async () => {
