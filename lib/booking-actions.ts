@@ -90,6 +90,28 @@ export type CancellationLine = {
   stripe_intent_id: string | null;
 };
 
+/** One person's money in a cancel quote: their share line and their format
+ *  change's difference, added up by the server (pay_quote_people; spec 13
+ *  worked example J: €106.30 back to the booker). For display only; the
+ *  cancel uses `lines`. */
+export type CancellationPerson = Pick<
+  CancellationLine,
+  | 'share_id'
+  | 'profile_id'
+  | 'is_booker'
+  | 'window'
+  | 'action'
+  | 'paid_cents'
+  | 'fee_cents'
+  | 'credit_used_cents'
+  | 'value_cents'
+  | 'kept_cents'
+  | 'credit_cents'
+  | 'refund_cents'
+  | 'cash_back_cents'
+  | 'cash_kept_cents'
+>;
+
 /** What cancelling would do (public.cancellation_quote). Show it before the
  *  player confirms; confirming sends back its `quote`. */
 export type CancellationQuote = {
@@ -111,6 +133,10 @@ export type CancellationQuote = {
   /** Venue scope only: Stripe's recorded fees on the card payments this
    *  cancel refunds or turns into credit, which the venue will owe. */
   venue_stripe_fee_cents?: number;
+  /** One line per person with a share, each person's lines already added up
+   *  by the server, in the lines' order. Absent from servers before
+   *  pay_quote_people. */
+  people?: CancellationPerson[];
   quote: string;
 };
 

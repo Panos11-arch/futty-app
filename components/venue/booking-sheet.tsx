@@ -24,7 +24,7 @@
 //   chip, amount, attendance, the cash tick); Move and «Πρότεινε άτομο» side
 //   by side, Cancel on its own row; the moves folded under «Μετακινήσεις
 //   (N)». After a format change to a bigger size the cancel quote names the
-//   booker's whole amount, the server's two lines as one (venue-quote.ts).
+//   booker's whole amount, as the server adds it up (its people line).
 // Every amount is the server's, only formatted. Every action sends ids.
 import { Children, useRef, useState, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -49,7 +49,6 @@ import { MIN_TOUCH } from '@/components/ui/foundation';
 import { blockKind, KIND_LOOK, type BlockKind } from '@/components/venue/calendar-block';
 import { GoodwillRefundSection } from '@/components/venue/goodwill-refund-section';
 import { MoveButton, MoveSection } from '@/components/venue/move-section';
-import { withMoveCharges } from '@/components/venue/venue-quote';
 import { controlSize, space } from '@/constants/futty-theme';
 import type { CancellationQuote } from '@/lib/booking-actions';
 import { useTranslation } from '@/lib/i18n';
@@ -446,7 +445,7 @@ function AppGame({
       <>
         <Banner tone="info" message={t('venueToday.sheet.cancelled')} />
         <View testID="booking-sheet-cancelled-amounts" style={styles.quote}>
-          {venueQuoteWords(withMoveCharges(quote.quote), roster)
+          {venueQuoteWords(quote.quote, roster)
             .slice(1)
             .map((line) => (
               <Text key={line} tabular>
@@ -572,8 +571,8 @@ function AppGame({
       {quote.status === 'shown' ? (
         <View style={styles.quote}>
           {quote.changed ? <Banner tone="warning" message={t('venueToday.sheet.quoteChanged')} /> : null}
-          {/* Example E: the booker's share and the format change's difference, as one amount. */}
-          {venueQuoteWords(withMoveCharges(quote.quote), roster).map((line) => (
+          {/* Example E: the booker's share and the format change's difference, as the server's one amount. */}
+          {venueQuoteWords(quote.quote, roster).map((line) => (
             <Text key={line} tabular>
               {line}
             </Text>

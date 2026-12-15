@@ -1054,7 +1054,9 @@ describe('BookingSheet: retest 14 December layout', () => {
   });
 
   // Spec 13 worked example E: the booker paid €64.50, then €41.80 for the
-  // format change. The server's plan sends the difference as its own line.
+  // format change. The server's plan sends the difference as its own line,
+  // and its people line has the booker's two added up (example J: €106.30).
+  // The sheet shows the server's total; it adds nothing itself.
   describe('worked example E: cancelling after a format change to a bigger size', () => {
     const roster = appRoster({
       players: [rosterPlayer({ share_id: 's1', profile_id: 'u1', name: 'E2E Android One', is_booker: true, amount_cents: 6450 })],
@@ -1085,6 +1087,20 @@ describe('BookingSheet: retest 14 December layout', () => {
           stripe_intent_id: 'pi_move',
         } as (typeof quote)['lines'][number],
       ],
+      people: [
+        {
+          ...venueQuote().lines[0],
+          share_id: 's1',
+          profile_id: 'u1',
+          is_booker: true,
+          action: 'refund',
+          paid_cents: 10630,
+          fee_cents: 630,
+          value_cents: 10630,
+          refund_cents: 10630,
+          cash_back_cents: 0,
+        },
+      ],
       venue_stripe_fee_cents: 0,
     });
 
@@ -1102,6 +1118,14 @@ describe('BookingSheet: retest 14 December layout', () => {
       expect(a.venueCancel).toHaveBeenCalledWith('b-app', 'q-1');
       expect(screen.getByText('Booking cancelled. Every player has been told.')).toBeTruthy();
       expect(screen.getByTestId('booking-sheet-cancelled-amounts')).toHaveTextContent('E2E Android One: €106.30 back to their card.');
+    });
+
+    it("the app adds nothing: without the server's people line, only its share line shows", async () => {
+      const { people: _people, ...withoutPeople } = quote;
+      await sheet(roster, appBooking(), actions({ venueQuote: jest.fn(async () => ({ quote: withoutPeople })) }));
+      await fireEvent.press(screen.getByText('Cancel booking'));
+      expect(await screen.findByText('E2E Android One: €64.50 back to their card.')).toBeTruthy();
+      expect(screen.queryByText(/€106\.30/)).toBeNull();
     });
   });
 });

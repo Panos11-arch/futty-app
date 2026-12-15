@@ -6,7 +6,7 @@
 // walk-in or phone booking's price, and only when staff changed the venue's
 // price (spec 13: that money never goes through Futty or Stripe).
 import { describeFunctionError } from '@/lib/edge-functions';
-import { cancelBooking, getCancellationQuote, type CancellationQuote } from '@/lib/booking-actions';
+import { cancelBooking, getCancellationQuote, type CancellationPerson, type CancellationQuote } from '@/lib/booking-actions';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
@@ -894,17 +894,17 @@ export function quoteMovesMoney(quote: CancellationQuote): boolean {
   );
 }
 
-/** What cancelling does to each player's money, with the server's amounts. */
+/** What cancelling does to each player's money, with the server's amounts:
+ *  one sentence per person from the server's `people`, each person's lines
+ *  already added up there (after a format change to a bigger size, the
+ *  booker's share and the difference: spec 13 example J, €106.30). Nothing is
+ *  added here. A server without `people` gives the share lines as they are. */
 export function venueQuoteWords(quote: CancellationQuote, roster: AppRoster): string[] {
   const names = new Map(roster.players.map((p) => [p.profile_id, p.name]));
   const words = [t('venueToday.quote.intro')];
-  for (const line of quote.lines as QuoteLine[]) {
-    if (line.share_id === null) {
-      if (line.guarantee_id !== null && line.action === 'release' && quote.guarantee_hold_placed) {
-        words.push(t('venueToday.quote.guaranteeReleased'));
-      }
-      continue;
-    }
+  const lines = quote.lines as QuoteLine[];
+  const people: CancellationPerson[] = quote.people ?? lines.filter((l) => l.share_id !== null);
+  for (const line of people) {
     const parts: string[] = [];
     if (line.action === 'refund') {
       // P1a: a booking under the 7 December policy: back to the card at once, no choice.
@@ -927,6 +927,11 @@ export function venueQuoteWords(quote: CancellationQuote, roster: AppRoster): st
         details: parts.length ? parts.join(' ') : t('venueToday.quote.nothingTaken'),
       }),
     );
+  }
+  for (const line of lines) {
+    if (line.share_id === null && line.guarantee_id !== null && line.action === 'release' && quote.guarantee_hold_placed) {
+      words.push(t('venueToday.quote.guaranteeReleased'));
+    }
   }
   // The server's figure, as it is; nothing when the venue owes nothing.
   const stripeFee = quote.venue_stripe_fee_cents ?? 0;

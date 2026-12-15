@@ -692,6 +692,58 @@ describe('venueQuoteWords', () => {
     ]);
   });
 
+  // Spec 13 worked examples E and J (Dimitris's review on #535): the plan has
+  // two lines for the booker after a format change to a bigger size; the
+  // server's people line has them added up, and the words use only that.
+  describe("the server's people: one line per person, already added up", () => {
+    const share = {
+      ...venueQuote().lines[0],
+      share_id: 's1',
+      profile_id: 'u1',
+      is_booker: true,
+      window: 'venue' as const,
+      action: 'refund' as const,
+      paid_cents: 6450,
+      fee_cents: 450,
+      value_cents: 6450,
+      refund_cents: 6450,
+    };
+    const difference = { ...share, share_id: null, move_charge_id: 'mc1', paid_cents: 4180, fee_cents: 180, value_cents: 4180, refund_cents: 4180 };
+    const person = { ...share, cash_back_cents: 0, paid_cents: 10630, fee_cents: 630, value_cents: 10630, refund_cents: 10630 };
+
+    it("example J: the booker's €106.30, as the server sends it", () => {
+      const quote = venueQuote({ lines: [share, difference], people: [person], venue_stripe_fee_cents: 0 });
+      expect(venueQuoteWords(quote, appRoster())).toEqual([
+        'Booking cancelled and pitches released. Every player is told.',
+        'Nikos Georgiou: €106.30 back to their card.',
+      ]);
+    });
+
+    it('never adds the lines itself: the people line is what shows', () => {
+      // A people line that isn't the lines' sum still shows as it is.
+      const quote = venueQuote({ lines: [share, difference], people: [{ ...person, paid_cents: 9999 }], venue_stripe_fee_cents: 0 });
+      expect(venueQuoteWords(quote, appRoster())[1]).toBe('Nikos Georgiou: €99.99 back to their card.');
+    });
+
+    it('a guarantee is still worded from the lines', () => {
+      const quote = venueQuote({
+        guarantee_hold_placed: true,
+        lines: [share, { ...venueQuote().lines[3], share_id: null, guarantee_id: 'g1', profile_id: 'u1' }],
+        people: [{ ...share, cash_back_cents: 0 }],
+        venue_stripe_fee_cents: 0,
+      });
+      expect(venueQuoteWords(quote, appRoster()).slice(1)).toEqual([
+        'Nikos Georgiou: €64.50 back to their card.',
+        "The booker's guarantee hold is released.",
+      ]);
+    });
+
+    it('a server without people: the share lines, as they are', () => {
+      const quote = venueQuote({ lines: [share, difference], venue_stripe_fee_cents: 0 });
+      expect(venueQuoteWords(quote, appRoster())[1]).toBe('Nikos Georgiou: €64.50 back to their card.');
+    });
+  });
+
   it("shows nothing about Stripe's fees when the server says 0, or says nothing", () => {
     const zero = venueQuoteWords(venueQuote({ venue_stripe_fee_cents: 0 }), appRoster());
     expect(zero).toHaveLength(5);
