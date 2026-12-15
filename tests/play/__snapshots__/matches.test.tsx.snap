@@ -840,7 +840,8 @@ exports[`Previous games populated: a match opens the match screen, the rest keep
               },
               false,
               {
-                "opacity": 0.4,
+                "backgroundColor": "#F1F3F5",
+                "borderColor": "#E4E7EB",
               },
               false,
             ]
@@ -866,7 +867,7 @@ exports[`Previous games populated: a match opens the match screen, the rest keep
                     "lineHeight": 22,
                   },
                   {
-                    "color": "#03140C",
+                    "color": "#5B6470",
                   },
                   false,
                   {
