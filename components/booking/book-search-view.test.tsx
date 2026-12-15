@@ -301,6 +301,21 @@ describe('BookSearchView: the field and chips', () => {
     expect(screen.getByTestId('book-filter-area-Limassol').props.accessibilityState).toMatchObject({ selected: true });
   });
 
+  // Bug hunt 15 December, bug 4: Reset put Type back but left «Μορφή» on
+  // 11x11 (its default was the format chosen). It goes back to the format the
+  // screen opened with, as every other filter goes back to its default.
+  it('Reset puts the format back to the one the screen opened with, too', async () => {
+    const p = props();
+    const view = await render(<BookSearchView {...p} />);
+    const eleven = { ...query, format: '11-a-side', types: ['indoor' as const] };
+    await view.rerender(<BookSearchView {...p} query={eleven} />);
+    await fireEvent.press(screen.getByTestId('book-chip-filters'));
+    await fireEvent.press(screen.getByTestId('book-filter-reset'));
+    expect(p.onFilterDraft).toHaveBeenLastCalledWith({ ...eleven, format: '5-a-side', types: [] });
+    await fireEvent.press(screen.getByTestId('book-filter-see-results'));
+    expect(p.onQueryChange).toHaveBeenLastCalledWith({ ...eleven, format: '5-a-side', types: [] });
+  });
+
   it('marks Filters when a filter is on', async () => {
     await render(<BookSearchView {...props({ query: { ...query, types: ['indoor'] } })} />);
     expect(screen.getByTestId('book-chip-filters').props.accessibilityState).toMatchObject({ selected: true });

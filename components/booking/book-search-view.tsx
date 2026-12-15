@@ -224,7 +224,11 @@ function BookSearchReady({
   const [favouriteError, setFavouriteError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const blocked = Boolean(debtMessage);
-  const defaults = useMemo(() => defaultBookQuery(options, query.format), [options, query.format]);
+  // Bug hunt 15 December, bug 4: Reset goes back to the format the screen
+  // opened with (the last one used), not to whichever format is chosen now,
+  // or «Μορφή» never reset.
+  const openingFormat = useRef(query.format).current;
+  const defaults = useMemo(() => defaultBookQuery(options, openingFormat), [options, openingFormat]);
   const filtersOn =
     query.includeUnavailable ||
     query.types.length > 0 ||

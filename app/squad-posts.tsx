@@ -313,6 +313,10 @@ function V2OppositionPostCard({
         title={
           post.team_name ? (
             <TeamNameLink teamId={postTeamId(post, t('bookSearch.unknownTeam'))} name={post.team_name} variant="headline" testID={`squad-post-team-${post.id}`} />
+          ) : post.organiser_name ? (
+            // Bug hunt 15 December, bug 7: the organiser, as Find a match
+            // names him; the venue is the first pill (it was there twice).
+            <PlayerNameLink profileId={post.posted_by} name={post.organiser_name} variant="headline" testID={`squad-post-organiser-${post.id}`} />
           ) : (
             <Text variant="headline">{post.venue_name}</Text>
           )

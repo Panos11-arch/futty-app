@@ -34,6 +34,7 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/lib/use-rules', () => ({ useRules: () => undefined }));
 jest.mock('@/lib/booking-posts', () => ({
+  ...jest.requireActual('@/lib/booking-posts'),
   fetchOppositionPost: (...a: unknown[]) => mockFetchPost(...a),
   acceptOppositionPost: (...a: unknown[]) => mockAcceptPost(...a),
 }));

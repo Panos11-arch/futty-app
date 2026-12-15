@@ -156,7 +156,11 @@ export function wayLine(kind: BookingKind, way: WayToPay, losersPay = false): st
 }
 
 /** Each way's price on its card: one payment for everyone, or what each
- *  player pays. */
+ *  player pays. Bug hunt 15 December, bug 2: the booker carries the leftover
+ *  cents (spec 13), so when his own share differs from his players' the card
+ *  says both, «7,59 € ανά άτομο · εσύ 7,63 €», each the server's. With cash
+ *  his share is the same (pitch part in cash, the fee by card): the line
+ *  under the price says how it splits. */
 export function wayPriceLabel(quote: BookingQuoteV2, kind: BookingKind, way: WayToPay, losersPay = false): string {
   if (losersPay && kind === 'half') {
     const holds = quote.half.losers_pay;
@@ -165,9 +169,12 @@ export function wayPriceLabel(quote: BookingQuoteV2, kind: BookingKind, way: Way
       : t('bookSearch.posts.each', { price: formatEuros(holds.pay_for_myself.spot_cents) });
   }
   const prices = quote[kind];
-  return way === 'pay_all'
-    ? formatEuros(prices.pay_all.card_cents)
-    : t('bookSearch.posts.each', { price: formatEuros(prices.pay_for_myself.player_cents) });
+  if (way === 'pay_all') return formatEuros(prices.pay_all.card_cents);
+  const mine = prices.pay_for_myself;
+  const each = formatEuros(mine.player_cents);
+  return mine.card_cents === mine.player_cents
+    ? t('bookSearch.posts.each', { price: each })
+    : t('booking.v2.eachAndYou', { each, you: formatEuros(mine.card_cents) });
 }
 
 /** Cash is whole pitch only, paying for myself, where the server allows it. */
@@ -309,9 +316,20 @@ export function losersPayLine(quote: BookingQuoteV2, way: WayToPay | null): stri
 export function checkoutMoments(
   m: CheckoutMoments,
   choice: { kind: BookingKind; way: WayToPay | null; cash: boolean; credit: boolean; losersPay: boolean },
+  /** The quote's whole.cash: what a cash share pays by card now. */
+  cash?: Pick<BookingQuoteV2['whole']['cash'], 'card_cents'>,
 ): { moments: MomentsData; back: BackLines; feePerPlayer: boolean } {
   const payAll = choice.way === 'pay_all';
-  if (choice.cash) return { moments: m, back: 'cash', feePerPlayer: false };
+  // Bug hunt 15 December, bug 3 (spec 13 example 14): with the pitch in
+  // cash, only the card fee is paid now. After the free time that is what's
+  // kept, and nothing comes back: never "€0.50, the rest back".
+  if (choice.cash) {
+    return {
+      moments: cash ? { ...m, fee_cents: cash.card_cents, card_back_cents: 0, credit_back_cents: 0 } : m,
+      back: 'cash',
+      feePerPlayer: false,
+    };
+  }
   // Bug hunt 1a, bug 33: no way to pay chosen yet, so no amount back: the
   // times only, until the player picks one. Re-check 33: the fee is the
   // per-player one then, and says so («0,50 € ανά άτομο»).

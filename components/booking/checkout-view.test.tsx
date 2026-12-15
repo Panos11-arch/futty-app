@@ -399,13 +399,16 @@ describe('CheckoutView (Booking v2)', () => {
     expect(within(box).getByText('€3.00 back to your credit')).toBeTruthy();
   });
 
-  it('"If you pay now" paying cash: the cash rule, not a card amount', async () => {
+  // Bug hunt 15 December, bug 3 (spec 13 example 14): only the €0.45 card
+  // fee is paid now; after the free time it's kept and nothing comes back.
+  it('"If you pay now" paying cash: the card fee kept, nothing back', async () => {
     await render(<CheckoutView {...props()} />);
     await fireEvent.press(screen.getByTestId('checkout-who-each-pays'));
     await fireEvent(screen.getByTestId('checkout-cash'), 'valueChange', true);
     const box = screen.getByTestId('checkout-cancellation');
-    expect(within(box).getByText('Cash: at most €0.50 kept, the rest handed back.')).toBeTruthy();
-    expect(within(box).queryByText(/back to your card/)).toBeNull();
+    expect(within(box).getByText(/^€0\.45 fee until /)).toBeTruthy();
+    expect(within(box).getByText("Cash: the €0.45 paid by card is kept, nothing more.")).toBeTruthy();
+    expect(within(box).queryByText(/back to your card|handed back|€0\.50/)).toBeNull();
   });
 
   it('"If you pay now" inside the cutoff: no free line', async () => {

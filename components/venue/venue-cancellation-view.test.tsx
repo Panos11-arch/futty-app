@@ -57,7 +57,7 @@ describe('VenueCancellationView', () => {
   it('the example follows the choice before saving', async () => {
     await render(<VenueCancellationView {...props()} />);
     await fireEvent.press(screen.getByTestId('venue-cancellation-24'));
-    expect(screen.getByText('€0.50 fee until Tomorrow, 18:00')).toBeTruthy();
+    expect(screen.getByText('€0.50 fee until tomorrow, 18:00')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('venue-cancellation-6'));
     expect(screen.getByText('€0.50 fee until Thu 10 Dec, 12:00')).toBeTruthy();
   });

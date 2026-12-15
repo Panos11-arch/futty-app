@@ -34,11 +34,11 @@ describe('CancelTimeline', () => {
     expect(within(free).getByText('Now')).toBeTruthy();
     expect(within(free).getByText('1 hour left')).toBeTruthy();
     const fee = screen.getByTestId('cancel-timeline-fee');
-    expect(within(fee).getByText('€0.50 fee until Tomorrow, 06:00')).toBeTruthy();
+    expect(within(fee).getByText('€0.50 fee until tomorrow, 06:00')).toBeTruthy();
     expect(within(fee).getByText('€5.95 back to your card')).toBeTruthy();
     expect(within(fee).queryByText('Now')).toBeNull();
-    expect(screen.getByText('No refund after Tomorrow, 06:00')).toBeTruthy();
-    expect(screen.getByText('Kickoff Tomorrow, 18:00')).toBeTruthy();
+    expect(screen.getByText('No refund after tomorrow, 06:00')).toBeTruthy();
+    expect(screen.getByText('Kickoff tomorrow, 18:00')).toBeTruthy();
     expect(screen.getAllByTestId('cancel-timeline-now')).toHaveLength(1);
   });
 

@@ -719,6 +719,11 @@
     "today": "Today",
     "tomorrow": "Tomorrow",
     "yesterday": "Yesterday",
+    "inSentence": {
+      "today": "today",
+      "tomorrow": "tomorrow",
+      "yesterday": "yesterday"
+    },
     "ukTime": "{time} UK time"
   },
   "ui": {
@@ -1165,7 +1170,9 @@
     "feePerPlayerUntil": "{fee} per player until {time}",
     "cardBack": "{amount} back to your card",
     "creditBack": "{amount} back to your credit",
-    "cashBack": "Cash: at most {fee} kept, the rest handed back.",
+    "cashBack": "Cash: the {fee} paid by card is kept, nothing more.",
+    "cashPaidBack": "Cash: at most {fee} kept, the rest handed back.",
+    "cashNothing": "Cash: you haven't paid anything yet, so nothing is charged.",
     "noRefundAfter": "No refund after {time}",
     "untilKickoff": {
       "fee": "{fee} per person until kickoff",
@@ -7139,6 +7146,7 @@
       "kindWhole": "You bring both teams.",
       "kindHalf": "Opponents pay half.",
       "wayMyself": "You pay your share. You cover unpaid spots.",
+      "eachAndYou": "{each} each · you {you}",
       "wayLosersAll": "The whole pitch is held until the result.",
       "wayWhole": "You pay the whole pitch now.",
       "wayHalf": "You pay your team's half now.",
@@ -7175,7 +7183,6 @@
       "holdPays": "Your hold pays for the whole pitch. Nothing more to pay.",
       "noPlayer": "No player called {name}.",
       "against": "Against {team}",
-      "teamHalf": "Your team's half: {amount}",
       "found": "Opposition found. Another captain accepted first.",
       "acceptCaptain": "Accept as captain",
       "chooseWhoPays": "Choose who pays",

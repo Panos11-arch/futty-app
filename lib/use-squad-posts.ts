@@ -27,6 +27,9 @@ export type SquadPostWithDetails = SquadPost & {
   roster: SquadPostRosterEntry[];
   /** 'opposition' posts only — the requesting (post.team_id) team's XP tier. */
   team_level: XpTier | null;
+  /** Bug hunt 15 December, bug 7: who posted it, named as Find a match
+   *  names the organiser (full name, else username); null with no poster. */
+  organiser_name?: string | null;
 };
 
 type PostsState =
@@ -115,8 +118,12 @@ export function useSquadPosts(postType: 'players' | 'opposition') {
       return;
     }
 
+    // Bug hunt 15 December, bug 7: the posters too, so a card can name its
+    // organiser as Find a match does.
     const joinerProfileIds = [
-      ...new Set((joiners ?? []).map((j) => j.profile_id).filter((id): id is string => !!id)),
+      ...new Set(
+        [...(joiners ?? []).map((j) => j.profile_id), ...rows.map((row) => row.posted_by)].filter((id): id is string => !!id),
+      ),
     ];
     // profiles' RLS only allows reading your own row — a plain
     // .from('profiles') select here would silently come back empty for
@@ -139,6 +146,7 @@ export function useSquadPosts(postType: 'players' | 'opposition') {
       const venue = row.venues as unknown as { name: string; city: string | null } | null;
       const postJoiners = (joiners ?? []).filter((j) => j.post_id === row.id);
       const team = row.team_id ? teamById.get(row.team_id) : null;
+      const poster = row.posted_by ? joinerProfileById.get(row.posted_by) : null;
 
       return {
         ...row,
@@ -168,6 +176,7 @@ export function useSquadPosts(postType: 'players' | 'opposition') {
           };
         }),
         team_level: team ? xpTier(team.xp) : null,
+        organiser_name: row.posted_by ? poster?.full_name || poster?.username || t('venuePage.player') : null,
       };
     });
 

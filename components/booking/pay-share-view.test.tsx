@@ -279,11 +279,15 @@ describe('PayShareView: "If you pay now" (7 December policy)', () => {
     expect(screen.queryByTestId('cancellation-rules')).toBeNull();
   });
 
-  it('paying the pitch in cash: the cash rule', async () => {
+  // Bug hunt 15 December, bug 3 (spec 13 example 14): only the €0.45 card
+  // fee is paid now: kept after the free time, nothing back.
+  it('paying the pitch in cash: the card fee kept, nothing back', async () => {
     const detail = detailFixture({ me: { cash: { cash_cents: 600, card_cents: 45 } }, cash_allowed: true });
     await render(<PayShareView {...props({ detail, moments })} />);
     await fireEvent.press(screen.getByRole('button', { name: CASH_CHIP }));
-    expect(screen.getByText('Cash: at most €0.50 kept, the rest handed back.')).toBeTruthy();
+    expect(screen.getByText(/^€0\.45 fee until /)).toBeTruthy();
+    expect(screen.getByText("Cash: the €0.45 paid by card is kept, nothing more.")).toBeTruthy();
+    expect(screen.queryByText(/handed back/)).toBeNull();
   });
 
   it('a booking made before it keeps its rules lines', async () => {

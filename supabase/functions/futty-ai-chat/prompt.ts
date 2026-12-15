@@ -95,6 +95,9 @@ export function buildSystemPrompt(r: AppRules): string {
     ? `${before.slice(0, -1).join(', ')} or ${hours(before[before.length - 1])} before kickoff`
     : before.length ? `${hours(before[0])} before kickoff` : '';
   const choices = r.refund_cutoff_choices.includes(0) ? (beforeText ? `at kickoff, or ${beforeText}` : 'at kickoff') : beforeText;
+  // Bug hunt 15 December, bug 14: the fee is per player (spec 13 "Venue
+  // cancellation policy"), so CANCELLING gives the per-player sum for a
+  // whole 5-a-side and 7-a-side paid for everyone, from app_rules' fee.
   const fee = euros(r.cancel_fee_cents);
   const premiumFee = r.fee_premium_cents === 0 ? 'no service fee on your own spot' : `a ${euros(r.fee_premium_cents)} service fee on your own spot`;
   // F1 (decided 4 December): one fee however you pay; two sentences only if the rules differ.
@@ -185,8 +188,9 @@ WHEN MONEY IS HELD AND TAKEN
 CANCELLING
 - Each venue chooses when refunds stop: ${choices} (${hours(r.refund_cutoff_default_hours)} unless it chooses otherwise). The venue page and checkout show it ("the venue's cutoff"), and the booking screen shows each player's three moments: free until, the fee until, then nothing back.
 - Within ${minutes(r.free_cancel_minutes)} of paying, before the venue's cutoff: everything back, the hold is released. Paying after the venue's cutoff: no free time.
-- From then until the venue's cutoff (exactly at the cutoff still counts as before): ${fee} is kept and the rest goes back the way it was paid: to the card, and venue credit that paid goes back to that same credit, keeping its expiry date.
-- Paid the pitch part in cash at the venue: the ${fee} is kept from the service fee paid by card first, then from the cash, and the venue hands the rest of the cash back.
+- From then until the venue's cutoff (exactly at the cutoff still counts as before), the cancellation fee is ${fee} per player. Paying for your own spot: ${fee} is kept and the rest goes back the way it was paid: to the card, and venue credit that paid goes back to that same credit, keeping its expiry date. A booker who paid for everyone pays ${fee} for each player covered: ${euros(r.cancel_fee_cents * 10)} on a 5-a-side pitch (10 players), ${euros(r.cancel_fee_cents * 14)} on a 7-a-side (14 players). Never quote ${fee} alone as the fee for a booking paid for everyone.
+- Pitch part to be paid in cash, not yet marked as paid by the venue: only the ${euros(r.fee_each_pays_cents)} service fee paid by card is at stake: it goes back to the card in the free time, and after that it is kept and nothing comes back.
+- Cash already marked as paid by the venue: the ${fee} is kept from the service fee paid by card first, then from the cash, and the venue hands the rest of the cash back.
 - After the venue's cutoff: nothing back.
 - Cancelling releases the spot and the other players are told.
 - The booker can cancel their own spot or the whole team. Cancelling the whole team: every other player gets their full share back at once, and the booker pays ${fee} for each other player whose payment was already taken (only when cancelled before the venue's cutoff).

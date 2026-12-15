@@ -74,8 +74,10 @@ export function joinPriceText(quote: BookingPostQuote): string | null {
     : t('bookSearch.posts.each', { price: formatEuros(quote.join_cents) });
 }
 
-/** Side B's price before accepting: "€22.75 for your side, or €4.80 each". */
-export function sideBPriceText(quote: BookingPostQuote): string | null {
+/** Side B's price before accepting: "€22.75 for your side, or €4.80 each".
+ *  Bug hunt 15 December, bug 7: the post's card and the accept screen both
+ *  say it this way, from the server's amounts. */
+export function sideBPriceText(quote: Pick<BookingPostQuote, 'pay_all_cents' | 'each_pays_cents'>): string | null {
   if (quote.pay_all_cents === null || quote.each_pays_cents === null) return null;
   return t('booking.posts.sideBPrice', { all: formatEuros(quote.pay_all_cents), each: formatEuros(quote.each_pays_cents) });
 }

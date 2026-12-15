@@ -13,6 +13,7 @@ import { Banner, Button, EmptyState, SkeletonBlock, SkeletonText, StickyActionBa
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import type { OppositionInvite } from '@/lib/booking-opposition';
+import { sideBPriceText } from '@/lib/booking-posts';
 import { slotLabel, type LoadState } from '@/lib/booking-search';
 import { guaranteeLine, wayLine, type WayToPay } from '@/lib/booking-v2';
 import { t as translate, useTranslation } from '@/lib/i18n';
@@ -111,8 +112,10 @@ function InviteReady({ invite, onPay, paying, error, accepted }: Omit<Opposition
               {t('booking.opposition.against', { team: invite.side_a_team_name })}
             </Text>
           ) : null}
-          <Text variant="body" tabular>
-            {t('booking.opposition.teamHalf', { amount: formatEuros(invite.side_pitch_cents) })}
+          {/* Bug hunt 15 December, bug 7: the same price, said the same way,
+              as the post's card on Posts (the fee in, and per person). */}
+          <Text variant="body" tabular testID="opposition-price">
+            {sideBPriceText({ pay_all_cents: allCents, each_pays_cents: eachCents })}
           </Text>
         </View>
 
