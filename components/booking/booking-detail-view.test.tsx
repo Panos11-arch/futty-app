@@ -964,6 +964,14 @@ describe('BookingDetailView: Booking v2 (B3)', () => {
     expect(within(screen.getByTestId('booking-detail-pitch')).getByText('Pitch 2')).toBeTruthy();
   });
 
+  // Bug hunt 15 December, bug 19: «E2E Pitch iOS + E2E Pitc…» and «1 από 14
+  // θέσεις πιασμέν…» were cut at large text; the chips wrap instead.
+  it('the pitch and spots chips wrap, never cut to one line', async () => {
+    await render(<BookingDetailView {...props(bookerDetail({ v2: halfV2({ pitch_label: 'E2E Pitch iOS + E2E Pitch Android' }) }))} />);
+    expect(within(screen.getByTestId('booking-detail-pitch')).getByText('E2E Pitch iOS + E2E Pitch Android').props.numberOfLines).toBeUndefined();
+    expect(screen.getByText(/spots taken|of \d+ (spots|places)/).props.numberOfLines).toBeUndefined();
+  });
+
   it('a half pitch shows both sides, their captains, how each pays and who has paid or is held', async () => {
     await render(<BookingDetailView {...props(bookerDetail({ v2: halfV2() }))} />);
     const a = within(screen.getByTestId('booking-detail-side-a'));
@@ -1429,5 +1437,12 @@ describe('BookingDetailView: Ask Tina (re-check N5)', () => {
   it('none without the handler', async () => {
     await render(<BookingDetailView {...props(bookerDetail())} />);
     expect(screen.queryByTestId('booking-detail-ask-tina')).toBeNull();
+  });
+  // Bug hunt 15 December, bug 19: «Ρώτα την Τίνα» wraps between words only.
+  it('its label wraps between words, like the other quick actions', async () => {
+    await render(<BookingDetailView {...props(bookerDetail(), { onAskTina: jest.fn() })} />);
+    const ask = screen.getByText('Tina', { includeHiddenElements: true });
+    expect(ask.props.numberOfLines).toBe(1);
+    expect(ask.props.adjustsFontSizeToFit).toBe(true);
   });
 });

@@ -10,6 +10,8 @@ import { t } from '@/lib/i18n';
 import { formatSize, gameFormatLabel } from '@/lib/i18n/game-format';
 import { makeStyles } from '@/lib/theme';
 
+import { WholeWords } from '@/components/booking/whole-words';
+
 const LETTER = /\p{L}/u;
 
 /** The format pill: «5x5», or «5x5 · 6x6» only when the game is played at
@@ -92,14 +94,9 @@ export function QuickAction({
     <View style={styles.action}>
       <IconButton icon={icon} accessibilityLabel={label} onPress={onPress} variant={variant} circle="quick" testID={testID} />
       {/* Bug hunt 1a, bug 24: «Προσθήκη στο ημ..» was cut at one line; the
-          label wraps between words, centred under its circle. */}
-      <Text
-        variant="caption"
-        style={styles.actionLabel}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants">
-        {label}
-      </Text>
+          label wraps, centred under its circle. 15 December, bugs 5 and 19:
+          only between words, a long word shrinking to fit. */}
+      <WholeWords testID="quick-action-label" label={label} />
     </View>
   );
 }
@@ -117,5 +114,4 @@ const useStyles = makeStyles(({ colors }) => ({
   nightStatus: { alignSelf: 'flex-start', borderRadius: radius.pill, backgroundColor: colors.surface },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   action: { alignItems: 'center', gap: space.xs, flex: 1 },
-  actionLabel: { textAlign: 'center' },
 }));

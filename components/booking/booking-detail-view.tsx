@@ -23,6 +23,7 @@ import {
 } from '@/components/ui';
 import { ICON } from '@/components/ui/foundation';
 import { FactPill, FactRow, formatFact, NightStatusPill, QuickAction } from '@/components/booking/booking-pills';
+import { WholeWords } from '@/components/booking/whole-words';
 import { AskTinaButton } from '@/components/futty-ai/tina-avatar';
 import { GipedoPanel } from '@/components/booking/gipedo-panel';
 import { InviteMany, type InviteManyProps } from '@/components/booking/invite-many';
@@ -469,10 +470,10 @@ function BookingDetailReady({
             {venue.name}
           </Text>
           <FactRow>
-            <FactPill onNight label={day} />
-            {time ? <FactPill onNight label={time} /> : null}
-            <FactPill onNight testID="booking-detail-format" label={formatFact(booking.format, booking.players_per_side)} />
-            {v2?.pitch_label ? <FactPill onNight testID="booking-detail-pitch" label={v2.pitch_label} /> : null}
+            <FactPill onNight wrap label={day} />
+            {time ? <FactPill onNight wrap label={time} /> : null}
+            <FactPill onNight wrap testID="booking-detail-format" label={formatFact(booking.format, booking.players_per_side)} />
+            {v2?.pitch_label ? <FactPill onNight wrap testID="booking-detail-pitch" label={v2.pitch_label} /> : null}
           </FactRow>
           {countdown ? (
             <View style={styles.countdown}>
@@ -578,13 +579,8 @@ function BookingDetailReady({
           {!cancelled && onAskTina ? (
             <View style={styles.tinaAction}>
               <AskTinaButton testID="booking-detail-ask-tina" accessibilityLabel={t('ai.ask')} onPress={onAskTina} />
-              <Text
-                variant="caption"
-                style={styles.tinaLabel}
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants">
-                {t('ai.ask')}
-              </Text>
+              {/* Bug hunt 15 December, bug 19: between words only. */}
+              <WholeWords label={t('ai.ask')} />
             </View>
           ) : null}
         </View>
@@ -684,7 +680,7 @@ function BookingDetailReady({
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <SectionHeader title={t('booking.detail.whosPlaying')} />
-              <FactPill label={t('booking.detail.spotsTaken', { taken: spotsTaken(detail), capacity: booking.capacity })} />
+              <FactPill wrap label={t('booking.detail.spotsTaken', { taken: spotsTaken(detail), capacity: booking.capacity })} />
             </View>
             {/* N2: one slot, so asking and cancelling swap in place. */}
             {live && (canRequest || openRequest) ? (
@@ -692,7 +688,7 @@ function BookingDetailReady({
                 {openRequest ? (
                   <>
                     <View testID="player-requested">
-                      <FactPill label={t('booking.detail.playerRequested')} />
+                      <FactPill wrap label={t('booking.detail.playerRequested')} />
                     </View>
                     <Button
                       testID="cancel-player-request"
@@ -725,12 +721,12 @@ function BookingDetailReady({
               {groups ? (
                 <>
                   <View testID="booking-detail-roster-a" style={styles.list}>
-                    <FactPill label={t('booking.detail.sideA')} />
+                    <FactPill wrap label={t('booking.detail.sideA')} />
                     {rosterRows(groups.a)}
                   </View>
                   {groups.b.length > 0 ? (
                     <View testID="booking-detail-roster-b" style={styles.list}>
-                      <FactPill label={t('booking.detail.sideB')} />
+                      <FactPill wrap label={t('booking.detail.sideB')} />
                       {rosterRows(groups.b)}
                     </View>
                   ) : null}
@@ -990,7 +986,6 @@ const useStyles = makeStyles(({ colors }) => ({
   grow: { flex: 1 },
   quick: { flexDirection: 'row', justifyContent: 'space-around', gap: space.sm },
   tinaAction: { alignItems: 'center', gap: space.xs, flex: 1 },
-  tinaLabel: { textAlign: 'center' },
   // Cards: surface, radius 24, no heavy border.
   card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: space.lg, gap: space.md },
   cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, flexWrap: 'wrap' },
