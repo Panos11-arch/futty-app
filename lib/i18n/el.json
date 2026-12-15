@@ -5060,6 +5060,14 @@
       "ap": "ΠΕΝ",
       "shootout": "ΠΕΝ {score}",
       "final": "Τελικός",
+      "slot": {
+        "qf": "Προημ. {n}",
+        "sf": "Ημιτ. {n}"
+      },
+      "source": {
+        "winner": "Νικήτρια {slot}",
+        "group": "Όμιλος {group} #{position}"
+      },
       "champion": "Νικήτρια ομάδα",
       "knockoutFailed": "Δεν ήταν δυνατή η φόρτωση των νοκ άουτ.",
       "facts": "Τουρνουά {format}",

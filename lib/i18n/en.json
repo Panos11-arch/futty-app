@@ -5060,6 +5060,14 @@
       "ap": "AP",
       "shootout": "AP {score}",
       "final": "Final",
+      "slot": {
+        "qf": "QF{n}",
+        "sf": "SF{n}"
+      },
+      "source": {
+        "winner": "Winner {slot}",
+        "group": "Group {group} #{position}"
+      },
       "champion": "Champion",
       "knockoutFailed": "Couldn’t load the knockout.",
       "facts": "{format} tournament",
