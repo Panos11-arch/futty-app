@@ -93,15 +93,27 @@ export type AfterPayViewProps = {
 };
 
 /** Bug 28: what the caller paid, in the server's amount: "€64.50 held" while
- *  the card is only held (its free hour), "€64.50 paid" once taken, the bare
- *  amount while the payment is being confirmed. Nothing when they paid
- *  nothing (a spot the booker covered). */
+ *  the card is only held (its free hour), "€64.50 paid" once taken. Nothing
+ *  while the payment is being confirmed (retest 14 December: the screen
+ *  shows "Confirming" then, never a guess), nor when they paid nothing (a
+ *  spot the booker covered). */
 export function afterPayAmount(me: BookingDetailData['me']): string | null {
   if (!me || !me.amount_cents) return null;
   if (me.status === 'authorized') return heldLabel(me.amount_cents);
   if (me.status === 'paid') return translate('payments.afterPay.paidAmount', { amount: formatEuros(me.amount_cents) });
-  if (me.status === 'pending') return formatEuros(me.amount_cents);
   return null;
+}
+
+/** The hero's status, from the server's state only (retest 14 December: it
+ *  said Paid before the webhook, then held). Confirmed once the booking is;
+ *  before that Held while the card is only held, Paid once taken. null
+ *  while the caller's share is still pending: the screen shows "Confirming
+ *  your payment…" in place of the status and the amount. */
+export function afterPayStatus(booking: BookingDetailData['booking'], me: BookingDetailData['me']): 'confirmed' | 'held' | 'paid' | null {
+  if (booking.status === 'confirmed') return 'confirmed';
+  if (!me || me.status === 'pending') return null;
+  if (me.status === 'authorized') return 'held';
+  return 'paid';
 }
 
 export function AfterPayView(props: AfterPayViewProps) {
@@ -220,6 +232,7 @@ function AfterPayReady({
   const { colors } = useTheme();
   const { booking, venue } = detail;
   const paidLine = afterPayAmount(detail.me);
+  const heroStatus = afterPayStatus(booking, detail.me);
   const v2 = detail.v2 ?? null;
   const half = v2?.kind === 'half';
   // Whole pitch: the booker. Half pitch: each side's captain for his side.
@@ -425,10 +438,16 @@ function AfterPayReady({
             {v2?.pitch_label ? <FactPill onNight label={venue.name} /> : null}
             <FactPill onNight label={slotLabel(booking.booking_day, booking.start_time, booking.end_time)} />
             {/* QA 24 November, S4: the payment went through; Confirmed once
-                the payment webhook has confirmed the booking on the server. */}
-            <NightStatusPill testID="after-pay-status" status={booking.status === 'confirmed' ? 'confirmed' : 'paid'} />
+                the payment webhook has confirmed the booking on the server.
+                Retest 14 December: Held or Paid as the server says, and
+                "Confirming" until it has said. */}
+            {heroStatus ? (
+              <NightStatusPill testID="after-pay-status" status={heroStatus} />
+            ) : (
+              <FactPill onNight wrap testID="after-pay-confirming" label={t('payments.inFlight.confirming')} />
+            )}
           </FactRow>
-          {paidLine ? <FactPill onNight testID="after-pay-amount" label={paidLine} /> : null}
+          {heroStatus && paidLine ? <FactPill onNight testID="after-pay-amount" label={paidLine} /> : null}
         </View>
 
         {captain ? (
