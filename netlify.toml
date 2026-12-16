@@ -1,0 +1,13 @@
+# Netlify (futty.app). The website is site/, plain HTML with no build step.
+#
+# Each production deploy costs Netlify credits, and most merges into master
+# change only the app. So production builds only when something in site/
+# changed since the last deploy (decided by Panos, 16 December, after the
+# team ran out of credits and production deploys were paused). Deploy Previews
+# for pull requests are free and always build, so the PR checks keep running.
+# The ignore command skips the build when it exits 0. Without a build cache
+# Netlify sets CACHED_COMMIT_REF to the commit being built, so there's nothing
+# to compare: then it always builds.
+[build]
+  publish = "site"
+  ignore = "if [ \"$CONTEXT\" = \"production\" ] && [ -n \"$CACHED_COMMIT_REF\" ] && [ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ]; then git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site/ netlify.toml; else exit 1; fi"

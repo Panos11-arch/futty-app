@@ -538,7 +538,7 @@ describe('Gipedo Pano (P8)', () => {
     const player = playerDetail();
     const row = rosterRow({ ...player.roster[0], state: 'held' }, false, true);
     expect(row.pill).toBe('held');
-    expect(row.subtitle).toContain('Card held for Gipedo Pano');
+    expect(row.subtitle).toContain('Card held for Losers pay');
   });
 
   it('a covered spot is covered by the captains’ holds, not "the booker paid"', () => {

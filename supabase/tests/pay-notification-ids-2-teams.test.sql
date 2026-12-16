@@ -455,7 +455,7 @@ begin
   assert n.data ->> 'reason' = 'withdrawn' and n.title = 'Your opponent withdrew', 'reason and words unchanged';
   perform tests.nid2_words(n, 'withdrawn_reopened');
   assert n.data ->> 'team' = 'Nid2 withdraw Away'
-     and n.body like 'Nid2 withdraw Away withdrew their offer for your Gipedo Pano game at %, so your post is open again.',
+     and n.body like 'Nid2 withdraw Away withdrew their offer for your Losers pay game at %, so your post is open again.',
     format('withdrawn: the team, got %s', n.data);
 
   -- The opponent pulls out at 7 hours (a fee) and at 5 hours (a forfeit).
@@ -469,7 +469,7 @@ begin
                         'bookingId,game_fullday,team,teamId,time,variant,venue,words', 'fee: the team that pulled out');
   assert n.title = 'Your opponent pulled out', 'words unchanged';
   perform tests.nid2_words(n, 'reopened');
-  assert n.body like (n.data ->> 'team') || ' pulled out of your Gipedo Pano game at %. Your hold stays and your post is open again.',
+  assert n.body like (n.data ->> 'team') || ' pulled out of your Losers pay game at %. Your hold stays and your post is open again.',
     'fee: the team';
 
   select * into g from tests.nid2_gp('Nid2 forfeit');
@@ -481,7 +481,7 @@ begin
   n := tests.nid2_check(g.home, 'gipedo_pulled_out', g.away_team,
                         'bookingId,cutoff_minutes,game_fullday,team,teamId,time,variant,venue,words', 'forfeit: the team that pulled out');
   perform tests.nid2_words(n, 'forfeit');
-  assert n.body like format('%s pulled out of your Gipedo Pano game at %% less than %s before kickoff, so they pay the pitch and your hold is released.',
+  assert n.body like format('%s pulled out of your Losers pay game at %% less than %s before kickoff, so they pay the pitch and your hold is released.',
                             n.data ->> 'team', public.rule_duration_words(make_interval(mins => (n.data ->> 'cutoff_minutes')::integer))),
     format('forfeit: the team and the cutoff, got %s / %s', n.data, n.body);
 

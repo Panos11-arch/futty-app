@@ -124,7 +124,7 @@ describe('settlementLine', () => {
 
 describe('rosterWordsForGipedo', () => {
   it('a held card and a covered spot say what they are', () => {
-    expect(rosterWordsForGipedo('held')).toBe('Card held for Gipedo Pano');
+    expect(rosterWordsForGipedo('held')).toBe('Card held for Losers pay');
     expect(rosterWordsForGipedo('covered')).toBe("Covered by the captains' holds");
     expect(rosterWordsForGipedo('in_app')).toBeNull();
   });

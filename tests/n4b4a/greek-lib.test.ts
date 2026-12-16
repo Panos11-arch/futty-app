@@ -259,7 +259,7 @@ describe('posts in Greek', () => {
   });
 
   it('Gipedo Pano terms, the block notice, levels and tiers', () => {
-    expect(describePaymentMode({ payment_mode: 'gipedo_pano' })).toBe('Γήπεδο πάνω: η ομάδα που χάνει πληρώνει όλο το γήπεδο');
+    expect(describePaymentMode({ payment_mode: 'gipedo_pano' })).toBe('Πληρώνουν οι χαμένοι: η ομάδα που χάνει πληρώνει όλο το γήπεδο');
     expect(describePaymentMode({ payment_mode: 'split' })).toBeNull();
     expect(describeBlockNotice('Pitch One')).toEqual({
       title: 'Pitch One: δεν δέχεται νέες κρατήσεις',

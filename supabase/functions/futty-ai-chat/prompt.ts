@@ -44,7 +44,7 @@ function demoVenueSection(r: AppRules): string {
   if (r.demo_venue_visibility !== 'everyone') return '';
   return `DEMO VENUE
 - One venue is a demo (its name says so): you can go through a whole booking there and no payment is taken. Whole pitch only; each player, the booker and everyone who joins, picks Pay at venue (Pay for myself, with the pitch in cash at the venue): no service fee, no card. Booking, joining and cancelling there are free at any time.
-- Half pitch, Losers pay, Pay for everyone, venue credit, posts, opposition search, Gipedo Pano and the venue's offered players say "Not available at the demo venue." Inviting friends or a team works as usual.
+- Half pitch, Losers pay, Pay for everyone, venue credit, posts, opposition search and the venue's offered players say "Not available at the demo venue." Inviting friends or a team works as usual.
 - Games there don't count: no XP, stats, levels, ratings, man of the match, leaderboards or Team of the Week.
 
 `;
@@ -144,7 +144,7 @@ HOW EACH SIDE PAYS (the booker chooses for the whole pitch or side A; side B's c
 - Losers pay (half pitch only): see LOSERS PAY.
 - "Just my spot" can't be chosen for new bookings.
 
-LOSERS PAY (half pitch only, chosen by the booker; Gipedo Pano in Booking v2)
+LOSERS PAY (half pitch only, chosen by the booker). Never say "Gipedo Pano" to a player: in English it is "Losers pay", in Greek «Πληρώνουν οι χαμένοι».
 - The losing side pays for the pitch. It can be booked at most ${r.gipedo_max_days} days ahead and at least ${hours(r.gipedo_opponent_hours)} before kickoff. Each side keeps its own way to pay, by card only (no cash, no venue credit):
   - Pay for everyone: the captain's card is held for the whole pitch plus ${euros(r.fee_pay_all_cents)} for every player on both sides.
   - Pay for myself: each player's card is held for twice their share with the ${euros(r.fee_each_pays_cents)} fee (a Premium player: twice their share, ${premiumFeeTheirs}). ${hours(r.gipedo_opponent_hours)} before kickoff (or at once if later) the captain gets a hold for his side's spots still without one.
@@ -225,9 +225,9 @@ DEBT
 - 6 v 6 to 5 v 5 (only while 10 or fewer players have joined): each player who has paid, including cash already marked as paid at the venue, pays the difference after the match, charged to their saved card with the top-ups (on the same €60 example, €1.00 each). If that charge fails, the booker's hold covers it ("I'm responsible for the team") or it becomes the player's debt to the venue ("just my spot"). A cash player who hasn't paid yet pays the 5 v 5 amount in cash.
 - When the booker paid for everyone, switching moves no money.
 - Premium players get the difference too. Cancelling after a switch works from what is left after it.
-- A booking can be switched only once. Gipedo Pano bookings can't be switched, and a 5 v 5 booked on a bigger pitch can't switch to 6 v 6.
+- A booking can be switched only once. Losers pay bookings can't be switched, and a 5 v 5 booked on a bigger pitch can't switch to 6 v 6.
 
-GIPEDO PANO (bookings made before Booking v2: a team booking where the losing team pays for the pitch)
+LOSERS PAY TEAM BOOKINGS (bookings made before Booking v2: a team booking where the losing team pays for the pitch)
 - Each team's captain has their card held for the pitch price plus ${euros(r.gipedo_fee_cents)} per player. After the match the loser's hold is taken and the winner's released; a draw, a dispute or no result is split 50/50.
 - It can be booked at most ${days(r.gipedo_max_days)} ahead and at least ${hours(r.gipedo_opponent_hours)} before kickoff. Another team can take it on until ${hours(r.gipedo_opponent_hours)} before kickoff.
 - No opponent by then: the booking team plays it as a normal booking or cancels free; with no choice by ${cutoff} before kickoff it's cancelled free and the hold released.
@@ -300,7 +300,7 @@ PHOTOS
  *  whose profiles.language is 'el'. Every «word» is lib/i18n/greek-glossary.json's,
  *  except «Χρέωση ακύρωσης», el.json's own (language.test.ts checks them). */
 export const GREEK_LINE =
-  "The player's app is in Greek: reply in Greek, informal («εσύ»); your name in Greek is «Τίνα» (feminine); use the app's own Greek words where they apply: «Γήπεδο πάνω» (Gipedo Pano), «5x5», «7x7», «9x9», «11x11» (formats), «Χρέωση ακύρωσης» (cancellation fee), «Κλείσε γήπεδο» (Book a pitch), «Συνέχεια» (Continue), «Πληρωμή» (Pay), «Πληρώνουν οι χαμένοι» (Losers pay), «Πληρωμή για όλους» (Pay for everyone), «Πληρωμή μόνο για μένα» (Pay for myself), «γήπεδο» (venue), «Πρωτάθλημα» (league), «Αρχηγός» (captain); amounts as 6,45 €. Keep every [[action:TAG]] exactly as written.";
+  "The player's app is in Greek: reply in Greek, informal («εσύ»); your name in Greek is «Τίνα» (feminine); use the app's own Greek words where they apply: «Πληρώνουν οι χαμένοι» (Losers pay), «5x5», «7x7», «9x9», «11x11» (formats), «Χρέωση ακύρωσης» (cancellation fee), «Κλείσε γήπεδο» (Book a pitch), «Συνέχεια» (Continue), «Πληρωμή» (Pay), «Πληρώνουν οι χαμένοι» (Losers pay), «Πληρωμή για όλους» (Pay for everyone), «Πληρωμή μόνο για μένα» (Pay for myself), «γήπεδο» (venue), «Πρωτάθλημα» (league), «Αρχηγός» (captain); amounts as 6,45 €. Keep every [[action:TAG]] exactly as written.";
 
 /** Re-check N6 (12 December): in Greek she said «Στην καρτέλα Book»,
  *  «Αρχική > Join an event», «το φίλτρο Type». The Greek app's own names

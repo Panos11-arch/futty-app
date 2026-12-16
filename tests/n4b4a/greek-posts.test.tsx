@@ -151,11 +151,11 @@ describe.each(CASES)('the posts list in Greek, %s, %s', (scheme, _label, slider,
     mockPosts = { status: 'ready', posts: [gipedoPost] };
     await show(<SquadsScreen />, scheme, slider, phoneScale);
     await screen.findByText('Πρότεινε αγώνα');
-    for (const word of ['Γήπεδο πάνω', 'Ασημένιο', 'Πού', 'Κατάσταση', 'Ανοιχτή']) expect(screen.getAllByText(word).length).toBeGreaterThan(0);
+    for (const word of ['Πληρώνουν οι χαμένοι', 'Ασημένιο', 'Πού', 'Κατάσταση', 'Ανοιχτή']) expect(screen.getAllByText(word).length).toBeGreaterThan(0);
     expect(screen.getByText('«Ζητείται αντίπαλη ομάδα, επίπεδο Χρυσό»')).toBeTruthy();
     await fireEvent.press(screen.getByText('Πρότεινε αγώνα'));
     const lines = [
-      'Γήπεδο πάνω: πληρώνει η ομάδα που χάνει. Ισοπαλία, διαφωνία ή χωρίς αποτέλεσμα: 50/50.',
+      'Πληρώνουν οι χαμένοι: πληρώνει η ομάδα που χάνει. Ισοπαλία, διαφωνία ή χωρίς αποτέλεσμα: 50/50.',
       'Δεσμεύεται η τιμή του γηπέδου μαζί με τη χρέωση υπηρεσίας. Δεν χρεώνεται τίποτα τώρα.',
       'Κάνε τη δέσμευση αμέσως, αλλιώς η πρόταση λήγει.',
     ];

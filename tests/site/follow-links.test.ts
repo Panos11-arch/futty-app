@@ -1,6 +1,6 @@
 // R5c (spec 05 section 17): the website's footer has the same Follow Futty
 // links as the app's Account menu and Help, read from lib/follow-futty.ts, on
-// every page under site/ and on the marketing homepage (site-marketing/).
+// every page under site/, the homepage included.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -16,7 +16,7 @@ function pages(dir: string): string[] {
   });
 }
 
-const ALL = [...pages('site'), join('site-marketing', 'index.html')];
+const ALL = pages('site');
 
 function footer(file: string): string {
   const source = readFileSync(join(ROOT, file), 'utf8');
@@ -32,7 +32,7 @@ function socialLinks(source: string): string[] {
 
 describe("the website's Follow Futty links match the app", () => {
   it('checks every page', () => {
-    expect(ALL.length).toBeGreaterThanOrEqual(9);
+    expect(ALL.length).toBeGreaterThanOrEqual(8);
   });
 
   it.each(ALL)("%s: the footer links the app's Instagram and Facebook, in that order", (file) => {
