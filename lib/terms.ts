@@ -124,11 +124,11 @@ export function termsSections(r: AppRules): TermsSection[] {
       ],
     },
     {
-      heading: 'Gipedo Pano',
+      heading: 'Losers pay',
       bullets: [
-        `In Gipedo Pano the losing team pays for the pitch. Each team’s captain has their card held for the pitch price plus ${eurosText(r.gipedo_fee_cents)} for each player in the booking.`,
+        `In Losers pay the losing team pays for the pitch. Each team’s captain has their card held for the pitch price plus ${eurosText(r.gipedo_fee_cents)} for each player in the booking.`,
         'After the match, the losing team’s hold is taken in full and the winning team’s released. A draw or a disputed result splits it: half of each hold is taken and the rest released.',
-        `Gipedo Pano can only be booked up to ${daysText(r.gipedo_max_days)} ahead. A team that pulls out up to the venue’s cutoff pays ${fee} per player from its hold; after it, it counts as the losing team.`,
+        `Losers pay can only be booked up to ${daysText(r.gipedo_max_days)} ahead. A team that pulls out up to the venue’s cutoff pays ${fee} per player from its hold; after it, it counts as the losing team.`,
       ],
     },
     // Spec 13 "La Rouleta quick tournaments" (Panos, 7 to 11 December):
@@ -169,7 +169,7 @@ export function termsSections(r: AppRules): TermsSection[] {
     {
       heading: 'Switching format',
       bullets: [
-        `A booking can switch format once, either way, until ${hoursText(r.refund_cutoff_hours)} before kickoff (exactly then included), whatever the venue’s cutoff. Everyone in the booking is told. La Rouleta and Gipedo Pano bookings never switch, and a format change by the venue counts as the booking’s switch.`,
+        `A booking can switch format once, either way, until ${hoursText(r.refund_cutoff_hours)} before kickoff (exactly then included), whatever the venue’s cutoff. Everyone in the booking is told. La Rouleta and Losers pay bookings never switch, and a format change by the venue counts as the booking’s switch.`,
         '5 v 5 and 6 v 6: where the venue allows 6 v 6 on its 5-a-side pitches, the booker can switch between them. 6 v 6 splits the same pitch price between 12 players instead of 10.',
         '5 v 5 to 6 v 6: each player’s part of the pitch gets smaller, and the difference goes back the way they paid: to their card, to the credit they used, or in cash from the venue if their cash was recorded. A payment not yet taken gets it when it is taken; a player who hasn’t paid their cash yet just owes less.',
         `6 v 6 to 5 v 5: allowed only while 10 or fewer players have joined. Each player’s part gets bigger, and the difference is charged ${collection} after the match, as in “Booking and paying”.`,

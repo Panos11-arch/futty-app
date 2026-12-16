@@ -10,6 +10,7 @@ import { radius, space } from '@/constants/futty-theme';
 import { useKeyboardHeight } from '@/lib/keyboard';
 import { makeStyles } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
+import { useScreenCover } from '@/lib/screen-covers';
 
 /** Drag further than this, in points, to close. */
 const SWIPE_CLOSE_DISTANCE = 80;
@@ -58,6 +59,8 @@ export function Sheet({ visible, onClose, title, children, primaryAction, second
   const keyboard = useKeyboardHeight({ follow: !reduceMotion });
   const translateY = useRef(new Animated.Value(offscreen)).current;
   const [mounted, setMounted] = useState(visible);
+  // Counts as a cover until its Modal is gone (lib/screen-covers).
+  useScreenCover(mounted);
   // Whether the owner wants it shown now (read when a slide ends).
   const wanted = useRef(visible);
   wanted.current = visible;

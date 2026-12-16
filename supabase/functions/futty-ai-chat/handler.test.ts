@@ -543,6 +543,7 @@ Deno.test('Booking v2: Losers pay is offered (B1d), and the old modes are for ol
   ok(!prompt.includes("Losers pay isn't available for new bookings yet."), 'B1d has shipped');
   ok(prompt.includes('"Accept Losers pay"'), 'the B1d wording');
   ok(prompt.includes('BOOKINGS MADE BEFORE BOOKING V2 keep the way to pay they were booked with'), 'old modes are labelled');
-  ok(prompt.includes('GIPEDO PANO (bookings made before Booking v2'), 'Gipedo Pano is labelled');
+  ok(prompt.includes('LOSERS PAY TEAM BOOKINGS (bookings made before Booking v2'), 'old Losers pay team bookings are labelled');
+  ok(prompt.includes('Never say "Gipedo Pano" to a player'), 'players never hear the old name (Panos, 16 December)');
   ok(!prompt.includes('From a booking, you can post "need players" or "need opposition"'), 'the old squads line is gone');
 });

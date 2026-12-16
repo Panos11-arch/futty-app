@@ -15,6 +15,7 @@ import { useNow } from '@/lib/booking-search';
 import { useOpponentOffer } from '@/lib/match/use-opponent-offer';
 import { useOpponentOfferPopup } from '@/lib/match/use-opponent-offer-popup';
 import { makeStyles } from '@/lib/theme';
+import { useScreenCover } from '@/lib/screen-covers';
 
 import { OpponentOfferCard } from './opponent-offer-card';
 
@@ -32,6 +33,7 @@ export function OpponentOfferPopup({ onBusyChange }: { onBusyChange?: (busy: boo
 }
 
 function OfferModal({ offerId, onClosed }: { offerId: string; onClosed: () => void }) {
+  useScreenCover(true);
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { initPaymentSheet, presentPaymentSheet } = usePaymentSheet();

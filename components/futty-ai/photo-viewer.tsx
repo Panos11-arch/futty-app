@@ -9,6 +9,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useScreenCover } from '@/lib/screen-covers';
 
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 4;
@@ -25,6 +26,7 @@ export function clampZoom(scale: number): number {
  * still photo.
  */
 export function PhotoViewer({ uri, onClose }: { uri: string | null; onClose: () => void }) {
+  useScreenCover(!!uri);
   const styles = useStyles();
   const { t } = useTranslation();
   const { colors } = useTheme();

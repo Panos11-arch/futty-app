@@ -127,7 +127,7 @@ describe('the day board in Greek', () => {
 
   it('the clash sheet’s lines, with the server’s amounts', () => {
     expect(appClashSummary(appClash())).toMatch(/^Συμμετέχουν 7 από 10 · 1 χωρίς πληρωμή · Πληρώνει κάθε άτομο$/);
-    expect(appClashSummary(appClash({ payment_mode: 'gipedo_pano' }))).toMatch(/Γήπεδο πάνω$/);
+    expect(appClashSummary(appClash({ payment_mode: 'gipedo_pano' }))).toMatch(/Πληρώνουν οι χαμένοι$/);
     expect(counterClashSummary(counterClash({ source: 'walk_in', phone: null, paid: true, refund_cents: 4500 }))).toBe(`Επί τόπου · Πληρώθηκαν 45,00${NBSP}€`);
     expect(clashTitle(counterClash({ contact_name: null, source: 'phone' }))).toBe('Τηλέφωνο');
     expect(blockFeeLine(blockClashes({ venue_stripe_fee_cents: 125 }))).toBe(`Χρεώσεις Stripe για αυτές τις πληρωμές: 1,25${NBSP}€`);

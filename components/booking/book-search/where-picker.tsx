@@ -16,6 +16,7 @@ import { filterPlaces, placeLabel, type BookPlace, type PlaceVenue } from '@/lib
 import { makeStyles, useTheme } from '@/lib/theme';
 import { keyboardListProps, searchInputProps, useKeyboardHeight } from '@/lib/keyboard';
 import { useTranslation } from '@/lib/i18n';
+import { useScreenCover } from '@/lib/screen-covers';
 
 export type WherePickerProps = {
   visible: boolean;
@@ -55,6 +56,7 @@ export function WherePicker({
   onAroundMe,
   comingSoon = [],
 }: WherePickerProps) {
+  useScreenCover(visible);
   const keyboard = useKeyboardHeight();
   const styles = useStyles();
   const { t } = useTranslation();

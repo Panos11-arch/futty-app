@@ -2726,7 +2726,7 @@
       },
       "mode": {
         "losers_pay": "Losers pay",
-        "gipedo_pano": "Gipedo Pano"
+        "gipedo_pano": "Losers pay"
       }
     },
     "la_rouleta_invite": {
@@ -2884,29 +2884,29 @@
     "gipedo_opponent_left": {
       "withdrawn_reopened": {
         "title": "Your opponent withdrew",
-        "body": "{team} withdrew their offer for your Gipedo Pano game at {venue} on {game_fullday} at {time}, so your post is open again."
+        "body": "{team} withdrew their offer for your Losers pay game at {venue} on {game_fullday} at {time}, so your post is open again."
       },
       "withdrawn_closed": {
         "title": "Your opponent withdrew",
-        "body": "{team} withdrew their offer for your Gipedo Pano game at {venue} on {game_fullday} at {time}, It's less than {lead} to kickoff, so the post stays closed and you'll be asked how to play it."
+        "body": "{team} withdrew their offer for your Losers pay game at {venue} on {game_fullday} at {time}, It's less than {lead} to kickoff, so the post stays closed and you'll be asked how to play it."
       },
       "not_confirmed_reopened": {
         "title": "Your opponent didn't confirm",
-        "body": "{team} didn't place their hold within {window} for your Gipedo Pano game at {venue} on {game_fullday} at {time}, so your post is open again."
+        "body": "{team} didn't place their hold within {window} for your Losers pay game at {venue} on {game_fullday} at {time}, so your post is open again."
       },
       "not_confirmed_closed": {
         "title": "Your opponent didn't confirm",
-        "body": "{team} didn't place their hold within {window} for your Gipedo Pano game at {venue} on {game_fullday} at {time}, It's less than {lead} to kickoff, so the post stays closed and you'll be asked how to play it."
+        "body": "{team} didn't place their hold within {window} for your Losers pay game at {venue} on {game_fullday} at {time}, It's less than {lead} to kickoff, so the post stays closed and you'll be asked how to play it."
       }
     },
     "gipedo_pulled_out": {
       "forfeit": {
         "title": "Your opponent pulled out",
-        "body": "{team} pulled out of your Gipedo Pano game at {venue} on {game_fullday} at {time} less than {cutoff} before kickoff, so they pay the pitch and your hold is released."
+        "body": "{team} pulled out of your Losers pay game at {venue} on {game_fullday} at {time} less than {cutoff} before kickoff, so they pay the pitch and your hold is released."
       },
       "reopened": {
         "title": "Your opponent pulled out",
-        "body": "{team} pulled out of your Gipedo Pano game at {venue} on {game_fullday} at {time}. Your hold stays and your post is open again."
+        "body": "{team} pulled out of your Losers pay game at {venue} on {game_fullday} at {time}. Your hold stays and your post is open again."
       }
     },
     "guarantee_hold_failed": {
@@ -2971,19 +2971,19 @@
       },
       "gipedo_auto": {
         "title": "Game cancelled",
-        "body": "Your Gipedo Pano game at {venue} on {game_fullday} at {time} is cancelled. Nobody took it on and no choice was made by {cutoff} before kickoff, so it was cancelled free and the hold released."
+        "body": "Your Losers pay game at {venue} on {game_fullday} at {time} is cancelled. Nobody took it on and no choice was made by {cutoff} before kickoff, so it was cancelled free and the hold released."
       },
       "gipedo_nobody": {
         "title": "Game cancelled",
-        "body": "Your Gipedo Pano game at {venue} on {game_fullday} at {time} is cancelled. Nobody took it on, so it was cancelled free and the hold released."
+        "body": "Your Losers pay game at {venue} on {game_fullday} at {time} is cancelled. Nobody took it on, so it was cancelled free and the hold released."
       },
       "gipedo_team_before": {
         "title": "Game cancelled",
-        "body": "Your Gipedo Pano game at {venue} on {game_fullday} at {time} is cancelled. The booking team cancelled before anyone took it on; holds are released."
+        "body": "Your Losers pay game at {venue} on {game_fullday} at {time} is cancelled. The booking team cancelled before anyone took it on; holds are released."
       },
       "gipedo_team_pulled_out": {
         "title": "Game cancelled",
-        "body": "Your Gipedo Pano game at {venue} on {game_fullday} at {time} is cancelled. The booking team pulled out, so the slot is freed and the other team's hold is released."
+        "body": "Your Losers pay game at {venue} on {game_fullday} at {time} is cancelled. The booking team pulled out, so the slot is freed and the other team's hold is released."
       },
       "by_venue": {
         "title": "Game cancelled",
@@ -3055,7 +3055,7 @@
     },
     "gipedo_no_opponent": {
       "title": "No opponent yet",
-      "body": "Nobody has taken on your Gipedo Pano game at {venue} on {game_fullday} at {time}. Play it as a normal booking for {amount}, or cancel free and your hold is released. If you don't choose by {cutoff} before kickoff, it's cancelled free."
+      "body": "Nobody has taken on your Losers pay game at {venue} on {game_fullday} at {time}. Play it as a normal booking for {amount}, or cancel free and your hold is released. If you don't choose by {cutoff} before kickoff, it's cancelled free."
     },
     "gipedo_settled": {
       "won": {
@@ -4165,7 +4165,7 @@
     "paymentModes": {
       "payAll": "Booker pays all",
       "eachPays": "Each pays",
-      "gipedoPano": "Gipedo Pano"
+      "gipedoPano": "Losers pay"
     },
     "summary": {
       "joinedOf_one": "{joined} of {capacity} in",
@@ -5419,7 +5419,7 @@
       "topUpFailed": "Top-up not paid",
       "guaranteeNotHeld": "Guarantee not held",
       "cancellationFee": "Cancellation fee",
-      "gipedoHoldExpired": "Gipedo Pano hold expired",
+      "gipedoHoldExpired": "Losers pay hold expired",
       "unpaid": "Unpaid"
     },
     "shareStatuses": {
@@ -6765,7 +6765,7 @@
       "blockTitle": "{venue} has closed new bookings",
       "blockBody": "This game was booked before that, so it’s still on and you can join.",
       "opponentLevel": "Looking for a {level}-level opponent",
-      "gipedoPanoTerms": "Gipedo Pano: loser pays the full pitch"
+      "gipedoPanoTerms": "Losers pay: loser pays the full pitch"
     },
     "squadErrors": {
       "not_authenticated": "Sign in again to continue.",
@@ -6851,7 +6851,7 @@
       "captainFirst": "You need to captain a team first.",
       "yourTeam": "Your team",
       "them": "Them",
-      "gipedoLoserPays": "Gipedo Pano: loser pays. Draw, dispute or no result: 50/50.",
+      "gipedoLoserPays": "Losers pay: loser pays. Draw, dispute or no result: 50/50.",
       "gipedoHolds": "Holds pitch price plus fee. Nothing taken now.",
       "holdWithin": "Place the hold within {duration} or the offer lapses.",
       "holdNow": "Place the hold straight away or the offer lapses.",
@@ -6965,15 +6965,15 @@
       "whoPays": "Choose who pays.",
       "team_required": "Choose the team this game is for.",
       "not_captain": "Only a team captain can do this.",
-      "gipedo_too_far_ahead": "Gipedo Pano can only be booked up to {days} ahead.",
-      "gipedo_too_far_ahead_any": "Gipedo Pano can't be booked that far ahead.",
-      "gipedo_too_soon": "Gipedo Pano needs {hours} notice. Pick a later time.",
-      "gipedo_too_soon_any": "Gipedo Pano needs more notice. Pick a later time.",
-      "credit_not_allowed": "Credit can't pay a Gipedo Pano hold. Pay by card.",
-      "use_gipedo_pull_out": "Gipedo Pano teams leave by pulling out. Tap Pull out.",
+      "gipedo_too_far_ahead": "Losers pay can only be booked up to {days} ahead.",
+      "gipedo_too_far_ahead_any": "Losers pay can't be booked that far ahead.",
+      "gipedo_too_soon": "Losers pay needs {hours} notice. Pick a later time.",
+      "gipedo_too_soon_any": "Losers pay needs more notice. Pick a later time.",
+      "credit_not_allowed": "Credit can't pay a Losers pay hold. Pay by card.",
+      "use_gipedo_pull_out": "Losers pay teams leave by pulling out. Tap Pull out.",
       "cannot_pull_out": "You can't pull out of this game.",
       "match_not_ready": "The match isn't ready yet. Try again in a minute.",
-      "not_gipedo": "This isn't a Gipedo Pano game any more.",
+      "not_gipedo": "This isn't a Losers pay game any more.",
       "choice_not_due": "An opponent can still take this on. Check back later.",
       "already_chosen": "You've already chosen what happens to this game.",
       "choice_closed": "Under {hours} to kickoff, so it was cancelled free.",
@@ -7024,8 +7024,8 @@
         "slot_in_past": "That time has passed. Pick a later one.",
         "beyond_booking_window": "Too far ahead for your account. Pick an earlier day.",
         "onTheHour": "Games start on the hour or half hour. Pick another.",
-        "gipedo_too_far_ahead": "Too far ahead for Gipedo Pano. Pick an earlier day.",
-        "gipedo_too_soon": "Too close to kickoff for Gipedo Pano. Pick another time.",
+        "gipedo_too_far_ahead": "Too far ahead for Losers pay. Pick an earlier day.",
+        "gipedo_too_soon": "Too close to kickoff for Losers pay. Pick another time.",
         "losers_pay_too_soon": "Too close to kickoff for Losers pay. Pick another time.",
         "non_refundable_not_accepted": "This game is non-refundable. Accept that to pay.",
         "saved_card_required": "This way needs a saved card. Pay by card instead.",
@@ -7090,7 +7090,7 @@
       "cash_paid": "Paid in cash at the venue",
       "unpaid": "Not paid yet",
       "covered": "The booker paid for this spot",
-      "held": "Card held for Gipedo Pano",
+      "held": "Card held for Losers pay",
       "coveredGipedo": "Covered by the captains' holds",
       "withCash": "{amount} + {cash} cash",
       "booker": "Booker · {words}"
@@ -7235,7 +7235,7 @@
       "backToBooking": "Back to booking"
     },
     "gipedo": {
-      "mode": "Gipedo Pano: the losing team pays for the pitch. Your card is held for {amount} and nothing is taken now.",
+      "mode": "Losers pay: the losing team pays for the pitch. Your card is held for {amount} and nothing is taken now.",
       "settle": "After the match the loser's hold is taken, a draw, a dispute or no result is split 50/50, and the winner's hold is released.",
       "takeOn": "Another team can take it on until {hours} before kickoff.",
       "takeOnAny": "Another team can take it on until shortly before kickoff.",

@@ -160,8 +160,8 @@ describe('every sentence with a rule follows app_rules', () => {
     primeRules(SPEC_RULES);
     const s = sentences();
     expect(s.window).toBe('Too far ahead: up to 7 days, Premium 14.');
-    expect(s.gipedoFar).toBe('Gipedo Pano can only be booked up to 5 days ahead.');
-    expect(s.gipedoSoon).toBe('Gipedo Pano needs 24 hours notice. Pick a later time.');
+    expect(s.gipedoFar).toBe('Losers pay can only be booked up to 5 days ahead.');
+    expect(s.gipedoSoon).toBe('Losers pay needs 24 hours notice. Pick a later time.');
     expect(s.choiceClosed).toBe('Under 6 hours to kickoff, so it was cancelled free.');
     // P1a: refunds follow the booking's own cutoff, so these two name no hours.
     expect(s.nonRefundable).toBe('Kickoff is soon, so non-refundable. Accept that to pay.');
@@ -179,7 +179,7 @@ describe('every sentence with a rule follows app_rules', () => {
     primeRules(CHANGED_RULES);
     const s = sentences();
     expect(s.window).toBe('Too far ahead: up to 3 days, Premium 5.');
-    expect(s.gipedoFar).toBe('Gipedo Pano can only be booked up to 3 days ahead.');
+    expect(s.gipedoFar).toBe('Losers pay can only be booked up to 3 days ahead.');
     expect(s.gipedoSoon).toContain('needs 12 hours notice');
     expect(s.choiceClosed).toContain('Under 4 hours to kickoff');
     expect(s.nonRefundable).not.toMatch(/\d/);

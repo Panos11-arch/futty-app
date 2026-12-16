@@ -153,7 +153,7 @@ describe('Gipedo Pano (P8)', () => {
   });
 
   it('more than 5 days ahead says exactly what spec 13 says', () => {
-    expect(describeBookingErrorMessage('gipedo_too_far_ahead')).toBe('Gipedo Pano can only be booked up to 5 days ahead.');
+    expect(describeBookingErrorMessage('gipedo_too_far_ahead')).toBe('Losers pay can only be booked up to 5 days ahead.');
   });
 
   // S23a: one short line; the ways to pay are on the payment sheet.

@@ -17,6 +17,7 @@ import {
 import { Sheet, shouldCloseOnSwipe, type SheetProps } from '@/components/ui/sheet';
 import { loadWithFile } from '@/components/ui/test-utils';
 import { space } from '@/constants/futty-theme';
+import { openCovers } from '@/lib/screen-covers';
 
 // On a cold cache (CI) the first render here used to take longer than the
 // 5 s timeout: Modal (~10 s to load) and React Native's renderer, pulled in
@@ -267,6 +268,28 @@ describe.each([false, true])('Sheet (Reduce Motion %s)', (reduceMotion) => {
     await settle();
     expect(screen.queryByText('New team')).toBeNull();
     expect(onDismissed).toHaveBeenCalledTimes(1);
+  });
+
+  // The push ask (Panos, 16 December) waits until no sheet covers the screen:
+  // a sheet counts until its Modal is gone, the slide out included.
+  it('counts as a screen cover until it has left the screen', async () => {
+    function Closer() {
+      const [open, setOpen] = useState(true);
+      return (
+        <Sheet visible={open} onClose={() => setOpen(false)} title="Create">
+          <Text>New team</Text>
+        </Sheet>
+      );
+    }
+    const view = await render(<Closer />);
+    await settle();
+    expect(openCovers()).toBe(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    if (!reduceMotion) expect(openCovers()).toBe(1);
+    await settle();
+    expect(openCovers()).toBe(0);
+    await act(async () => view.unmount());
+    expect(openCovers()).toBe(0);
   });
 
   // Panos, 6 December: a slide-out interrupted on the phone left the sheet up

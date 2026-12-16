@@ -24,6 +24,7 @@ import { Text } from '@/components/ui/text';
 import { useReduceMotion } from '@/components/ui/foundation';
 import { darkPalette, fontFamilies, space } from '@/constants/futty-theme';
 import { launchIconPremium } from '@/lib/premium-icon';
+import { useScreenCover } from '@/lib/screen-covers';
 
 /** The timeline, in ms from the moment the splash mounts. */
 export const KICKOFF = {
@@ -107,6 +108,8 @@ export type KickoffSplashProps = {
 };
 
 export function KickoffSplash({ ready, onDone }: KickoffSplashProps) {
+  // Nothing opens over the launch animation (lib/screen-covers).
+  useScreenCover(true);
   const reduceMotion = useReduceMotion();
   const { width: screenWidth } = useWindowDimensions();
   const scheme = useColorScheme();

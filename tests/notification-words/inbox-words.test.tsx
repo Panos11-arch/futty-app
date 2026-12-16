@@ -155,7 +155,7 @@ it('money notices read in Greek on a Greek phone', async () => {
     }),
     note('m2', '2026-11-30T09:40:00Z', {
       type: 'gipedo_settled',
-      title: 'Gipedo Pano: you pay the pitch',
+      title: 'Losers pay: you pay the pitch',
       body: '€40.00 was taken from your hold for Kato Arena on Saturday 05 Dec at 20:00.',
       data: { words: 'values', bookingId: 'b2', amountCents: 4000, variant: 'lost', mode_code: 'gipedo_pano',
               hold_clause: 'taken', amount_cents: 4000, ...label },
@@ -172,7 +172,7 @@ it('money notices read in Greek on a Greek phone', async () => {
   expect(screen.getByText(
     `Το γήπεδο Kato Arena ακύρωσε τον αγώνα σου, Σάββατο 5 Δεκ στις 20:00. Παίρνεις πίσω 10,00${NBSP}€: 6,00${NBSP}€ στην κάρτα σου και 4,00${NBSP}€ στην πίστωσή σου στο Kato Arena.`,
   )).toBeTruthy();
-  expect(screen.getByText('Γήπεδο πάνω: πληρώνεις το γήπεδο')).toBeTruthy();
+  expect(screen.getByText('Πληρώνουν οι χαμένοι: πληρώνεις το γήπεδο')).toBeTruthy();
   expect(screen.getByText(
     `Χρεώθηκαν 40,00${NBSP}€ από τη δέσμευση στην κάρτα σου για τον αγώνα στο Kato Arena, Σάββατο 5 Δεκ στις 20:00.`,
   )).toBeTruthy();

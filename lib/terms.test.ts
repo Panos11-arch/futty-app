@@ -59,7 +59,7 @@ describe('Terms of Use', () => {
     expect(terms).toContain('The booker must finish paying within 15 minutes of booking');
     expect(terms).toContain('their card is held for the full pitch price 3 days before kickoff');
     expect(terms).toContain('plus €0.45 for each player in the booking');
-    expect(terms).toContain('Gipedo Pano can only be booked up to 5 days ahead.');
+    expect(terms).toContain('Losers pay can only be booked up to 5 days ahead.');
     expect(terms).toContain(
       'Personal Premium costs €4.99 a month, as an auto-renewing subscription through the App Store, under Apple’s terms as well as these. Premium players can book up to 14 days ahead instead of 7 days',
     );
@@ -113,7 +113,7 @@ describe('Terms of Use', () => {
       'Cancelling',
       'Venue credit',
       'Money you owe',
-      'Gipedo Pano',
+      'Losers pay',
     ]);
     expect(section('Money you owe')).toHaveLength(3);
   });
@@ -162,7 +162,7 @@ describe('La Rouleta', () => {
 
   it('comes after Gipedo Pano', () => {
     const headings = termsSections(SPEC_RULES).map((s) => s.heading);
-    expect(headings.indexOf('La Rouleta')).toBe(headings.indexOf('Gipedo Pano') + 1);
+    expect(headings.indexOf('La Rouleta')).toBe(headings.indexOf('Losers pay') + 1);
   });
 });
 
@@ -239,7 +239,7 @@ describe('Terms update, 15 December', () => {
 
   it('spells out the player’s own switch, at spec 13’s numbers', () => {
     expect(section('Switching format')).toEqual([
-      'A booking can switch format once, either way, until 6 hours before kickoff (exactly then included), whatever the venue’s cutoff. Everyone in the booking is told. La Rouleta and Gipedo Pano bookings never switch, and a format change by the venue counts as the booking’s switch.',
+      'A booking can switch format once, either way, until 6 hours before kickoff (exactly then included), whatever the venue’s cutoff. Everyone in the booking is told. La Rouleta and Losers pay bookings never switch, and a format change by the venue counts as the booking’s switch.',
       '5 v 5 and 6 v 6: where the venue allows 6 v 6 on its 5-a-side pitches, the booker can switch between them. 6 v 6 splits the same pitch price between 12 players instead of 10.',
       '5 v 5 to 6 v 6: each player’s part of the pitch gets smaller, and the difference goes back the way they paid: to their card, to the credit they used, or in cash from the venue if their cash was recorded. A payment not yet taken gets it when it is taken; a player who hasn’t paid their cash yet just owes less.',
       '6 v 6 to 5 v 5: allowed only while 10 or fewer players have joined. Each player’s part gets bigger, and the difference is charged 2 hours after the match, as in “Booking and paying”.',
@@ -253,7 +253,7 @@ describe('Terms update, 15 December', () => {
 
   it('puts the two sections after La Rouleta, and follows the rules with no code change', () => {
     const headings = termsSections(SPEC_RULES).map((s) => s.heading);
-    expect(headings.slice(6, 10)).toEqual(['Gipedo Pano', 'La Rouleta', 'Moving and changing a booking', 'Switching format']);
+    expect(headings.slice(6, 10)).toEqual(['Losers pay', 'La Rouleta', 'Moving and changing a booking', 'Switching format']);
     const switching = section('Switching format', CHANGED_RULES);
     expect(switching[0]).toContain('until 4 hours before kickoff');
     expect(switching[3]).toContain('charged 3 hours after the match');

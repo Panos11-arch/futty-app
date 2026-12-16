@@ -13,6 +13,7 @@ import {
   kickoffColours,
   KickoffSplash,
 } from '@/components/launch/kickoff-splash';
+import { openCovers } from '@/lib/screen-covers';
 import { TestThemeProvider } from '@/lib/theme';
 
 // SVG elements as plain host elements, so tests read the props the
@@ -86,6 +87,18 @@ async function wait(ms: number) {
     jest.advanceTimersByTime(ms);
   });
 }
+
+// Panos, 16 December: the push ask never opens over the launch animation.
+it('counts as a screen cover while it is on screen', async () => {
+  const view = await render(
+    <TestThemeProvider settings={{ appearance: 'light' }}>
+      <KickoffSplash ready onDone={jest.fn()} />
+    </TestThemeProvider>,
+  );
+  expect(openCovers()).toBe(1);
+  await act(async () => view.unmount());
+  expect(openCovers()).toBe(0);
+});
 
 describe('the timeline', () => {
   it('is the one Panos set', () => {
