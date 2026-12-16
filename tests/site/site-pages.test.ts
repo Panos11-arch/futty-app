@@ -1,16 +1,12 @@
 // The futty.app website (site/): one header and footer on every page, links
 // by path, support@futty.app as the only contact address, https://futty.app/
 // as the primary domain, no external scripts or fonts, no launch date, and
-// the Formspree and Google Analytics IDs in one place, with the forms hidden
-// and analytics off until they're set.
+// no forms and no outside services on the homepage.
 //
-// While Futty isn't launched, the website is private (decided by Panos, 22
-// November): https://futty.app/ is a plain "Coming soon" page, and only the
-// pages App Store Connect and Google need (privacy, terms, their Greek
-// versions, cookies, support) stay public. The marketing homepage and its
-// app screenshots are kept in site-marketing/, which is not deployed. To go
-// public again, move site-marketing/index.html and site-marketing/img/* back
-// into site/ and drop the "private website" tests.
+// The website is public again (decided by Panos, 16 December): the new
+// homepage replaces the private "Coming soon" page and site-marketing/. Its
+// waitlist and venue sign-up forms are left out until the privacy policy
+// covers them; venues email support@futty.app.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -23,11 +19,8 @@ function read(page: string): string {
   return readFileSync(join(SITE, page, 'index.html'), 'utf8');
 }
 
-const MARKETING = join(ROOT, 'site-marketing');
-/** The marketing homepage, kept out of the website while it is private. */
-const home = readFileSync(join(MARKETING, 'index.html'), 'utf8');
-/** What https://futty.app/ serves today. */
-const comingSoon = read('');
+/** The homepage, https://futty.app/. */
+const home = read('');
 /** S20A (c): what futty.app/i/<code> shows where the app isn't installed. */
 const invitePage = read('i');
 const PAGES = ['privacy', 'terms', 'el/privacy', 'el/terms', 'support', 'cookies'];
@@ -96,59 +89,15 @@ describe('every page', () => {
     expect(source).not.toMatch(/fonts\.googleapis|fonts\.gstatic|@import/);
   });
 
-  it('every image and font the pages use is served from site/ (or kept with the marketing homepage)', () => {
-    // Hidden on the homepage until the image exists (noted in the PR).
-    const missingOnPurpose = new Set(['img/venue-dashboard.webp']);
+  it('every image and font the pages use is served from site/', () => {
     const css = readFileSync(join(SITE, 'style.css'), 'utf8');
-    const refs = [home, comingSoon, invitePage, css, ...PAGES.map(read)].flatMap((s) => [
+    const refs = [home, invitePage, css, ...PAGES.map(read)].flatMap((s) => [
       ...[...s.matchAll(/(?:src|href|data-src)="\/?((?:img|fonts)\/[^"]+)"/g)].map((m) => m[1]),
       ...[...s.matchAll(/url\(\/?((?:img|fonts)\/[^)]+)\)/g)].map((m) => m[1]),
     ]);
     expect(refs.length).toBeGreaterThan(20);
     for (const ref of new Set(refs)) {
-      if (missingOnPurpose.has(ref)) continue;
-      expect(existsSync(join(SITE, ref)) || existsSync(join(MARKETING, ref))).toBe(true);
-    }
-  });
-});
-
-describe('the private website (coming soon)', () => {
-  const page = markup(comingSoon);
-
-  it('says Coming soon and asks search engines not to list it', () => {
-    expect(comingSoon).toContain('<title>Futty — Coming soon</title>');
-    expect(comingSoon).toContain('<meta name="robots" content="noindex">');
-    expect(page).toContain('<h1>Coming soon</h1>');
-  });
-
-  it('shows no app screens, forms, scripts or languages', () => {
-    expect(comingSoon).not.toMatch(/<script|<form|<iframe/);
-    const images = [...comingSoon.matchAll(/(?:src|href)="\/?(img\/[^"]+)"/g)].map((m) => m[1]);
-    for (const img of images) expect(img).toMatch(/^img\/(logo\.png|favicon[^/]*|apple-touch-icon[^/]*)$/);
-    expect(comingSoon).not.toContain('og:image');
-  });
-
-  it('links the public pages and support@futty.app', () => {
-    const links = hrefs(comingSoon);
-    for (const link of ['/privacy/', '/terms/', '/cookies/', '/support/', 'mailto:support@futty.app']) {
-      expect(links).toContain(link);
-    }
-    expect(comingSoon).toContain('<link rel="stylesheet" href="/style.css">');
-  });
-
-  it('keeps the marketing homepage out of site/', () => {
-    expect(home).toContain("var LANGS=");
-    for (const file of siteTextFiles()) {
-      expect(readFileSync(file, 'utf8')).not.toContain('var LANGS=');
-    }
-  });
-
-  it('serves only the logo and icons from site/img (the app screenshots stay with the marketing homepage)', () => {
-    for (const file of readdirSync(join(SITE, 'img'))) {
-      expect(file).toMatch(/^(logo\.png|favicon[^/]*|apple-touch-icon[^/]*)$/);
-    }
-    for (const shot of ['s1-home.webp', '01-book.webp', 'player-card.webp', 'og-image.png']) {
-      expect(existsSync(join(MARKETING, 'img', shot))).toBe(true);
+      expect(existsSync(join(SITE, ref))).toBe(true);
     }
   });
 });
@@ -161,7 +110,7 @@ describe('the invite link page (/i/)', () => {
     'https://play.google.com/store/apps/details?id=com.panosalepis.futtyapp',
   ];
 
-  it('has the Coming soon page’s layout and style, and asks search engines not to list it', () => {
+  it('has the site’s plain layout and style, and asks search engines not to list it', () => {
     expect(invitePage).toContain('<meta name="robots" content="noindex">');
     expect(invitePage).toContain('<link rel="stylesheet" href="/style.css">');
     expect(invitePage).toContain('<a class="brandmark" href="/"><img src="/img/logo.png" alt="">Futty</a>');
@@ -219,85 +168,48 @@ describe('_redirects', () => {
   });
 });
 
-describe('the marketing homepage (site-marketing/, not deployed while the website is private)', () => {
-  it('links privacy, terms, cookies and support by path; privacy and terms follow the language', () => {
-    const links = hrefs(home);
-    for (const link of ['/privacy/', '/terms/', '/cookies/', '/support/']) expect(links).toContain(link);
-    expect(markup(home)).toContain('<a class="foot-link" href="/terms/" data-legal="terms">');
-    // Greek (?lang=el) points them at /el/privacy/ and /el/terms/.
-    expect(home).toContain(
-      "document.querySelectorAll('a[data-legal]').forEach(function(a){ a.setAttribute('href',(lang==='el'?'/el/':'/')+a.getAttribute('data-legal')+'/'); });",
-    );
-  });
+describe('the homepage (public again, 16 December)', () => {
+  const page = markup(home);
 
-  it('keeps its 14 languages', () => {
-    expect(home).toContain("var LANGS=['da','de','en','es','fr','it','nl','pl','pt','sv','el','ru','uk','ar'];");
-  });
-
-  it('says "Coming soon", with no launch date', () => {
-    expect(home).not.toMatch(/Launch|Lancering|new Date\(2026|23\/11\/2026/);
-    expect(home).toContain("var soon=T('· coming soon')");
-  });
-
-  it('gives support@futty.app everywhere, venues included', () => {
-    const page = markup(home);
-    const venues = page.slice(page.indexOf('<section class="venues'), page.indexOf('</section>', page.indexOf('<section class="venues')));
-    expect(venues).toContain('<a href="mailto:support@futty.app">support@futty.app</a>');
-    expect(page).toContain('More questions? <a href="mailto:support@futty.app">support@futty.app</a>');
-    expect(page.match(/href="mailto:[^"]*"/g)).toEqual(Array(3).fill('href="mailto:support@futty.app"'));
-    // A failed form send points to support@ too, in every language.
-    expect(home).toContain(".catch(function(){ formMsg(f,T('Something went wrong. Please try again or email support@futty.app.'),false); })");
-  });
-
-  it('names https://futty.app/ as its address: canonical, og:url and every hreflang', () => {
+  it('can be listed by search engines and names https://futty.app/ as its address', () => {
+    expect(home).not.toContain('noindex');
+    expect(home).toContain('<title>Futty – Same dream. Different pitch.</title>');
     expect(home).toContain('<link rel="canonical" href="https://futty.app/">');
     expect(home).toContain('<meta property="og:url" content="https://futty.app/">');
     expect(home).toContain('<link rel="alternate" hreflang="x-default" href="https://futty.app/">');
     expect(home).toContain('<link rel="alternate" hreflang="el" href="https://futty.app/?lang=el">');
-    expect(home.match(/hreflang="[a-z-]+" href="https:\/\/futty\.app\//g)).toHaveLength(15);
   });
 
-  it('sets the Formspree and Google Analytics IDs in one place, empty until filled in', () => {
-    expect(home.match(/var FORMSPREE=/g)).toHaveLength(1);
-    expect(home.match(/var GA_ID=/g)).toHaveLength(1);
-    expect(home).toContain("var FORMSPREE={ waitlist:'', venue:'' };");
-    expect(home).toContain("var GA_ID='';");
-    expect(home).toContain('SETTINGS TO FILL IN');
+  it('has the sections the other pages link to', () => {
+    for (const id of ['features', 'programme', 'venues']) expect(page).toContain(`id="${id}"`);
   });
 
-  it('hides both forms until their Formspree ID is set, with no email fallback', () => {
-    const page = markup(home);
-    expect(page).toContain('<form class="waitlist" id="waitlist" data-form="waitlist" novalidate hidden>');
-    expect(page).toContain('<a class="wl-link" href="#waitlist" id="wlLink" hidden>');
-    expect(page).toMatch(/<button class="btn btn-green rv" id="venueOpen" type="button" hidden/);
-    expect(page).toMatch(/<form class="vform" id="venueForm" data-form="venue" hidden/);
-    expect(home).toContain("if(FORMSPREE.waitlist){ $('waitlist').hidden=false; $('wlLink').hidden=false; }");
-    expect(home).toContain("if(FORMSPREE.venue){ $('venueOpen').hidden=false; }");
-    expect(home).toContain('if(!FORMSPREE[kind]) return;');
-    expect(home).not.toContain('mailtoFallback');
-    // Anything hidden stays hidden, whatever its class sets.
-    expect(home).toContain('[hidden]{display:none !important}');
-  });
-
-  it('loads Google Analytics only after the visitor accepts, and talks to nothing else but Formspree', () => {
-    const external = [...home.matchAll(/https:\/\/([a-z0-9.-]+)\//g)].map((m) => m[1]);
-    const scripts = (home.match(/<script>[\s\S]*?<\/script>/g) ?? []).join('\n');
-    const calledFromScript = [...scripts.matchAll(/https:\/\/([a-z0-9.-]+)\//g)].map((m) => m[1]);
-    expect(new Set(calledFromScript)).toEqual(new Set(['formspree.io', 'www.googletagmanager.com']));
-    expect(external.filter((h) => !['futty.app', 'www.instagram.com', 'www.facebook.com'].includes(h))).toEqual(
-      calledFromScript,
+  it('links privacy and terms by path; Greek points them at /el/', () => {
+    const links = hrefs(home);
+    for (const link of ['/privacy/', '/terms/']) expect(links).toContain(link);
+    expect(home).toContain(
+      "document.querySelectorAll('a[href$=\"/privacy/\"],a[href$=\"/terms/\"]').forEach(function(a){ var base=a.getAttribute('href').replace(/^\\/el\\//,'/'); a.setAttribute('href',(lang==='el'?'/el':'')+base); });",
     );
-    // The tag is only added inside loadGA, which runs on Accept (or a stored yes) and needs an ID.
-    const loadGA = scripts.slice(scripts.indexOf('function loadGA'), scripts.indexOf('function clearGACookies'));
-    expect(loadGA).toContain("if(!GA_ID || window.gtag) return;");
-    expect(loadGA).toContain('googletagmanager.com/gtag/js');
-    expect(scripts.match(/googletagmanager/g)).toHaveLength(1);
-    expect(scripts).toContain("if(v==='yes') loadGA();");
-    expect(scripts).toContain("var cv=getConsent(); if(cv==='yes') loadGA(); else if(cv!=='no') $('cookieBar').hidden=false;");
   });
 
-  it('hides the venue dashboard image until it exists', () => {
-    expect(home).toContain('<div class="venue-shot rv d2" hidden>');
+  it('gives support@futty.app as the only address, venues included', () => {
+    const mailtos = page.match(/href="mailto:[^"?]*/g) ?? [];
+    expect(mailtos.length).toBeGreaterThanOrEqual(3);
+    for (const m of mailtos) expect(m).toBe('href="mailto:support@futty.app');
+    const venues = page.slice(page.indexOf('<section class="venues'), page.indexOf('</section>', page.indexOf('<section class="venues')));
+    expect(venues).toContain('href="mailto:support@futty.app?subject=');
+  });
+
+  it('has no sign-up forms and sends nothing anywhere', () => {
+    expect(page).not.toMatch(/<form class="(waitlist|vform)"/);
+    expect(home).not.toMatch(/web3forms|formspree|googletagmanager|fetch\(/);
+    const external = [...home.matchAll(/https:\/\/([a-z0-9.-]+)\//g)].map((m) => m[1]);
+    for (const host of external) expect(['futty.app', 'www.instagram.com', 'www.facebook.com']).toContain(host);
+  });
+
+  it('says the stores are coming soon, with no store links yet', () => {
+    expect(home).toContain("var STORE={ ios:'', android:'' };");
+    expect(page).not.toMatch(/apps\.apple\.com|play\.google\.com/);
   });
 });
 
