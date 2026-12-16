@@ -1,5 +1,7 @@
 # Release checklist (P7)
 
+> **For production day itself, follow [production-day.md](production-day.md)** (16 December 2026): it brings production up to staging in order. Sections 6 to 13 below still hold the App Store parts.
+
 What has to happen before the first App Store submission, in order. Only Panos changes production; every step that touches production is his. The code part of P7 is in this repo: `supabase/migrations/20261116194830_pay_release.sql`, `scripts/release/`, the 9-a-side and 11-a-side switches (`app_rules.league_9aside_open`, `league_11aside_open`) and the terms (`lib/terms.ts`). Team Premium was dropped on 7 December (#400).
 
 Decided 1 December (replacing 16 November's "no hidden test venue"): there is one demo venue (spec 13, "Demo venue"). The reviewer signs in with the demo account and completes a booking there with Pay at venue; no payment is taken. `release_check` proves that works before each submission: it passes with a signed live venue or the demo venue.
