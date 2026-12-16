@@ -8,9 +8,16 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
 let mockCanGoBack = true;
+// The options the screen sets on itself, every render.
+const mockOwnOptions: unknown[] = [];
 jest.mock('expo-router', () => ({
   router: { back: () => mockBack(), replace: (to: string) => mockReplace(to), canGoBack: () => mockCanGoBack },
-  Stack: { Screen: () => null },
+  Stack: {
+    Screen: ({ options }: { options?: unknown }) => {
+      mockOwnOptions.push(options);
+      return null;
+    },
+  },
 }));
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -32,6 +39,7 @@ import { holdBookingResume, takeBookingResume, type BookingResume } from '@/lib/
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockOwnOptions.length = 0;
   mockCanGoBack = true;
   mockSave.mockResolvedValue(null);
 });
@@ -102,4 +110,22 @@ it('a number another account uses: the spec’s line, and the player stays', asy
   await fireEvent.press(screen.getByTestId('phone-ask-save'));
   expect(screen.getByText('Another Futty account already uses this mobile.')).toBeTruthy();
   expect(mockBack).not.toHaveBeenCalled();
+});
+
+// Launch blocker, TestFlight 1.0.0 (14): on iPhone the keyboard closed after
+// one digit and the field emptied, because the screen set presentation (and
+// its title) on itself after opening. The root layout sets both now
+// (tests/navigation/phone-ask-modal.test.tsx).
+it('keeps the digits typed when it re-renders, and never changes how it is presented', async () => {
+  const view = await render(<PhoneAskScreen />);
+  await fireEvent.changeText(screen.getByTestId('phone-field-number'), '9');
+  await view.rerender(<PhoneAskScreen />);
+  expect(screen.getByTestId('phone-field-number').props.value).toBe('9');
+  await fireEvent.changeText(screen.getByTestId('phone-field-number'), '99123456');
+  await view.rerender(<PhoneAskScreen />);
+  expect(screen.getByTestId('phone-field-number').props.value).toBe('99123456');
+  for (const options of mockOwnOptions) {
+    expect(options ?? {}).not.toHaveProperty('presentation');
+    expect(options ?? {}).not.toHaveProperty('title');
+  }
 });
