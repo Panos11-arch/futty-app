@@ -281,7 +281,7 @@ Both are set only as `service_role` or in the SQL editor; a signed-in session is
 
 ## 10. Before live Stripe keys
 
-- [ ] **Card disputes: decide first.** Spec 13 has no rule for a chargeback. With separate charges and transfers, every payment is on Futty's Stripe account, so a disputed payment and Stripe's dispute fee come out of Futty's balance unless decided otherwise. To decide and write into spec 13: who bears the disputed amount and the fee (Futty, or the venue through its next transfer), who answers the dispute with evidence, and what happens to the player (a debt?). No live keys until it is decided.
+- [x] **Card disputes: decided by Panos, 16 December** (spec 13, "Card disputes on every other payment": Futty bears them and answers them, and the player owes a lost dispute). The original question: Spec 13 has no rule for a chargeback. With separate charges and transfers, every payment is on Futty's Stripe account, so a disputed payment and Stripe's dispute fee come out of Futty's balance unless decided otherwise. To decide and write into spec 13: who bears the disputed amount and the fee (Futty, or the venue through its next transfer), who answers the dispute with evidence, and what happens to the player (a debt?). No live keys until it is decided.
 - [ ] The switch to live keys is its own production step (spec 13, "Payouts"); venues onboard again on live keys before their `payouts_from` is set.
 
 ## 11. Terms of Use
