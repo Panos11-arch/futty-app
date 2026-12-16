@@ -17,9 +17,11 @@ export type FootballerSheetProps = {
   /** Edit screen only. */
   onReplace?: () => void;
   onRemove?: () => void;
+  /** Once the sheet has left the screen (see Sheet's onDismissed). */
+  onDismissed?: () => void;
 };
 
-export function FootballerSheet({ footballer, onClose, onReplace, onRemove }: FootballerSheetProps) {
+export function FootballerSheet({ footballer, onClose, onReplace, onRemove, onDismissed }: FootballerSheetProps) {
   const styles = useStyles();
   const { t } = useTranslation();
   const years = footballer ? yearsActive(footballer.activeFrom, footballer.activeTo) : null;
@@ -35,6 +37,7 @@ export function FootballerSheet({ footballer, onClose, onReplace, onRemove }: Fo
     <Sheet
       visible={footballer !== null}
       onClose={onClose}
+      onDismissed={onDismissed}
       title={footballer?.name ?? ''}
       primaryAction={onReplace ? { label: t('games.dream.replace'), onPress: onReplace, testID: 'dream-team-replace' } : undefined}
       secondaryAction={onRemove ? { label: t('games.dream.remove'), onPress: onRemove, testID: 'dream-team-remove' } : undefined}>

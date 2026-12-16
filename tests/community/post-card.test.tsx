@@ -218,6 +218,8 @@ describe('the "..." menu on someone else\'s post', () => {
     await fireEvent.press(screen.getByTestId('post-menu-p1'));
     expect(screen.queryByTestId('post-menu-p1-delete')).toBeNull();
     await fireEvent.press(screen.getByTestId('post-menu-p1-report'));
+    // The report sheet opens once the menu has gone (iOS).
+    await screen.findByTestId('report-sheet-submit');
     expect(screen.getByTestId('report-sheet-submit')).toBeDisabled();
     await fireEvent.press(screen.getByTestId('report-reason-spam'));
     await fireEvent.press(screen.getByTestId('report-sheet-submit'));
@@ -230,6 +232,7 @@ describe('the "..." menu on someone else\'s post', () => {
     await render(<PostCard item={post()} />);
     await fireEvent.press(screen.getByTestId('post-menu-p1'));
     await fireEvent.press(screen.getByTestId('post-menu-p1-report'));
+    await screen.findByTestId('report-sheet-submit');
     await fireEvent.press(screen.getByTestId('report-reason-hate'));
     await fireEvent.press(screen.getByTestId('report-sheet-submit'));
     expect(screen.getByTestId('report-sheet-error')).toHaveTextContent("This post isn't available.");
@@ -239,6 +242,7 @@ describe('the "..." menu on someone else\'s post', () => {
     await render(<PostCard item={post()} />);
     await fireEvent.press(screen.getByTestId('post-menu-p1'));
     await fireEvent.press(screen.getByTestId('post-menu-p1-report'));
+    await screen.findByTestId('report-sheet-submit');
     await fireEvent.press(screen.getByTestId('report-sheet-child-safety'));
     expect(router.push).toHaveBeenCalledWith('/account/child-safety');
   });
@@ -334,6 +338,7 @@ describe('ContentMenu on a comment and a profile', () => {
     await render(<ContentMenu testID="m" target={{ kind: 'comment', id: 'c1', authorId: 'u2', authorName: 'Bo', mine: false }} />);
     await fireEvent.press(screen.getByTestId('m'));
     await fireEvent.press(screen.getByTestId('m-report'));
+    await screen.findByTestId('report-sheet-submit');
     await fireEvent.press(screen.getByTestId('report-reason-threat'));
     await fireEvent.press(screen.getByTestId('report-sheet-submit'));
     expect(mockReport).toHaveBeenCalledWith('me', 'comment', 'c1', 'Threat');
@@ -347,6 +352,7 @@ describe('ContentMenu on a comment and a profile', () => {
     await fireEvent.press(screen.getByTestId('m'));
     expect(screen.queryByTestId('m-delete')).toBeNull();
     await fireEvent.press(screen.getByTestId('m-report'));
+    await screen.findByTestId('report-sheet-submit');
     await fireEvent.press(screen.getByTestId('report-reason-harassment'));
     await fireEvent.press(screen.getByTestId('report-sheet-submit'));
     expect(mockSubmitReport).toHaveBeenCalledWith({ reporterId: 'me', reportedUserId: 'u2', context: 'player', reason: 'Harassment' });

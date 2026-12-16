@@ -171,7 +171,8 @@ it('Replace opens the search for that spot', async () => {
   await layout();
   await fireEvent.press(screen.getByTestId('dream-team-slot-S1'));
   await fireEvent.press(screen.getByTestId('dream-team-replace'));
-  expect(screen.getByText('Pick a Goalkeeper')).toBeTruthy();
+  // The search opens once the footballer sheet has gone (iOS).
+  expect(await screen.findByText('Pick a Goalkeeper')).toBeTruthy();
 });
 
 it('Auto-fill fills every empty spot; the count turns green when full', async () => {
