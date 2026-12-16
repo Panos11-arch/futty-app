@@ -1,10 +1,11 @@
-// Launch animation "Kick-off" (Panos, 11 December): the native launch screen
-// is plain Futty Night, with no logo, in light and dark mode alike. The
-// animation (components/launch/kickoff-splash.tsx) then draws the logo.
+// The native launch screen follows the phone's light or dark mode (Panos,
+// 16 December): plain white in light mode, plain black in dark mode, with no
+// logo. The animation (components/launch/kickoff-splash.tsx) then draws the
+// logo on the same colour.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { darkPalette } from '@/constants/futty-theme';
+import { lightPalette } from '@/constants/futty-theme';
 import { decodePng } from '@/scripts/logo/logo';
 
 const ROOT = join(__dirname, '..', '..');
@@ -17,12 +18,19 @@ const splash = (app.plugins as Plugin[]).find((p) => Array.isArray(p) && p[0] ==
 ];
 
 describe('the native launch screen', () => {
-  it('is the Futty Night canvas in light mode', () => {
-    expect(splash[1].backgroundColor).toBe(darkPalette.canvas);
+  it('is pure white in light mode', () => {
+    expect(splash[1].backgroundColor).toBe(lightPalette.logoWhite);
+    expect(splash[1].backgroundColor).toBe('#FFFFFF');
   });
 
-  it('is the Futty Night canvas in dark mode too', () => {
-    expect(splash[1].dark?.backgroundColor).toBe(darkPalette.canvas);
+  it('is pure black in dark mode', () => {
+    expect(splash[1].dark?.backgroundColor).toBe(lightPalette.logoBlack);
+    expect(splash[1].dark?.backgroundColor).toBe('#000000');
+  });
+
+  // iOS shows the dark launch screen only when the app follows the phone.
+  it('follows the phone: userInterfaceStyle is automatic', () => {
+    expect(app.userInterfaceStyle).toBe('automatic');
   });
 
   // The plugin always points Android 12+ at a splash drawable, so it gets
