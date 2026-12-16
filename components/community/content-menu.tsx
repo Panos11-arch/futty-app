@@ -2,7 +2,7 @@
 // someone else's, Delete for your own. Deleting asks first ("Delete this
 // post?" with Delete and Cancel). After a block, both players disappear from
 // each other everywhere at once (markBlocked; the server hides the rest).
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { PostReportSheet } from '@/components/community/post-report-sheet';
@@ -51,6 +51,9 @@ export function ContentMenu({
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [reporting, setReporting] = useState(false);
+  // iOS can't present the report sheet while the menu's Modal is still up,
+  // so Report closes the menu and the report sheet opens once it has gone.
+  const reportNext = useRef(false);
   // The sheets are made on first use, not for every card in a feed.
   const [used, setUsed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -127,7 +130,18 @@ export function ContentMenu({
       ) : null}
       {used ? (
         <>
-          <Sheet visible={open} onClose={() => setOpen(false)} title={target.kind === 'player' ? target.authorName : t(`community.menu.this.${target.kind}`)}>
+          <Sheet
+            visible={open}
+            onClose={() => {
+              reportNext.current = false;
+              setOpen(false);
+            }}
+            onDismissed={() => {
+              if (!reportNext.current) return;
+              reportNext.current = false;
+              setReporting(true);
+            }}
+            title={target.kind === 'player' ? target.authorName : t(`community.menu.this.${target.kind}`)}>
             <Card padded={false}>
               {canDelete ? (
                 <ListRow
@@ -144,8 +158,8 @@ export function ContentMenu({
                     title={t(`community.menu.reportItem.${target.kind}`)}
                     leading={{ icon: 'flag.fill' }}
                     onPress={() => {
+                      reportNext.current = true;
                       setOpen(false);
-                      setReporting(true);
                     }}
                   />
                   <ListRow

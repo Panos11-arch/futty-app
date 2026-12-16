@@ -170,6 +170,8 @@ describe('Chat', () => {
     await render(<ChatScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'More' }));
     await fireEvent.press(screen.getByTestId('chat-report'));
+    // The report sheet opens once the ⋯ sheet has gone (iOS).
+    await screen.findByLabelText('Reason');
     await fireEvent.changeText(screen.getByLabelText('Reason'), 'spam');
     await fireEvent.press(screen.getByRole('button', { name: 'Send report' }));
     await waitFor(() =>
@@ -189,6 +191,7 @@ describe('Chat', () => {
     await render(<ChatScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'More' }));
     await fireEvent.press(screen.getByTestId('chat-report'));
+    await screen.findByLabelText('Reason');
     await fireEvent.changeText(screen.getByLabelText('Reason'), 'spam');
     await fireEvent.press(screen.getByRole('button', { name: 'Send report' }));
     expect(await screen.findByText('Could not send. Try again.')).toBeTruthy();
@@ -199,6 +202,7 @@ describe('Chat', () => {
     await render(<ChatScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'More' }));
     await fireEvent.press(screen.getByTestId('chat-block'));
+    await screen.findByTestId('chat-block-confirm');
     expect(mockBlock).not.toHaveBeenCalled();
     expect(screen.getByText('Block Ben?')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('chat-block-confirm'));
@@ -212,6 +216,7 @@ describe('Chat', () => {
     await render(<ChatScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'More' }));
     await fireEvent.press(screen.getByTestId('chat-block'));
+    await screen.findByTestId('chat-block-confirm');
     await fireEvent.press(screen.getByTestId('chat-block-confirm'));
     expect(await screen.findByText('Could not update. Try again.')).toBeTruthy();
   });

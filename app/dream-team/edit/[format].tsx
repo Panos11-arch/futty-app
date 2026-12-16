@@ -59,6 +59,7 @@ export default function DreamTeamEditScreen() {
   const [lineup, setLineup] = useState<Lineup>({});
   const [searchFor, setSearchFor] = useState<Target | null>(null);
   const [selected, setSelected] = useState<Target | null>(null);
+  const replaceNext = useRef<Target | null>(null);
   const [saving, setSaving] = useState(false);
   const [filling, setFilling] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -209,10 +210,20 @@ export default function DreamTeamEditScreen() {
       />
       <FootballerSheet
         footballer={shown}
-        onClose={() => setSelected(null)}
-        onReplace={() => {
-          setSearchFor(selected);
+        onClose={() => {
+          replaceNext.current = null;
           setSelected(null);
+        }}
+        // iOS can't present a sheet while this one's Modal is still up, so
+        // Replace closes it and the search opens once it has gone.
+        onReplace={() => {
+          replaceNext.current = selected;
+          setSelected(null);
+        }}
+        onDismissed={() => {
+          const target = replaceNext.current;
+          replaceNext.current = null;
+          if (target) setSearchFor(target);
         }}
         onRemove={() => {
           if (selected) setLineup((l) => removeSlot(l, selected.slot));

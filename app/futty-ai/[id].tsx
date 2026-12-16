@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
 
 import { AiAnswer, MyAiMessage } from '@/components/futty-ai/ai-bubbles';
@@ -87,8 +87,24 @@ export default function FuttyAiChatScreen() {
     }
   }
 
-  async function attach(source: 'camera' | 'library') {
+  // iOS can't present the photo picker while the sheet's Modal is still up
+  // (TestFlight 1.0.0 (14): the picker did nothing and the app stopped
+  // responding), so a choice closes the sheet and the picker opens from its
+  // onDismissed, once the Modal is gone.
+  const pendingSource = useRef<'camera' | 'library' | null>(null);
+
+  function choose(source: 'camera' | 'library') {
+    pendingSource.current = source;
     setAttachOpen(false);
+  }
+
+  function onAttachDismissed() {
+    const source = pendingSource.current;
+    pendingSource.current = null;
+    if (source) void attach(source);
+  }
+
+  async function attach(source: 'camera' | 'library') {
     setAttachError(null);
     const picked = await pickAiPhotos(source, MAX_AI_PHOTOS - attachments.length).catch(() => []);
     if (picked === 'denied') {
@@ -168,10 +184,18 @@ export default function FuttyAiChatScreen() {
         }}
       />
 
-      <Sheet visible={attachOpen} onClose={() => setAttachOpen(false)} title={t('ai.addPhotos')}>
+      <Sheet
+        visible={attachOpen}
+        onClose={() => {
+          pendingSource.current = null;
+          setAttachOpen(false);
+        }}
+        onDismissed={onAttachDismissed}
+        title={t('ai.addPhotos')}
+      >
         <View style={styles.sheetRows}>
-          <ListRow testID="ai-attach-camera" title={t('ai.takePhoto')} onPress={() => void attach('camera')} />
-          <ListRow testID="ai-attach-library" title={t('ai.choosePhotos')} onPress={() => void attach('library')} />
+          <ListRow testID="ai-attach-camera" title={t('ai.takePhoto')} onPress={() => choose('camera')} />
+          <ListRow testID="ai-attach-library" title={t('ai.choosePhotos')} onPress={() => choose('library')} />
         </View>
       </Sheet>
 

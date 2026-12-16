@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
@@ -53,6 +53,16 @@ function ChatScreenContent() {
   const [blockBusy, setBlockBusy] = useState(false);
   const [blockError, setBlockError] = useState<string | null>(null);
   const [reporting, setReporting] = useState<Reporting | null>(null);
+  // iOS can't present a sheet while the ⋯ sheet's Modal is still up, so Report
+  // and Block close it and their sheet opens once it has gone (onDismissed).
+  const afterMore = useRef<'report' | 'block' | null>(null);
+
+  function onMoreDismissed() {
+    const next = afterMore.current;
+    afterMore.current = null;
+    if (next === 'report') setReporting({ kind: 'conversation' });
+    else if (next === 'block') setBlockOpen(true);
+  }
 
   const ready = chat.state.status === 'ready' ? chat.state : null;
   const header = ready?.header ?? null;
@@ -164,15 +174,22 @@ function ChatScreenContent() {
         onReport={(m) => setReporting({ kind: 'message', message: m })}
       />
 
-      <Sheet visible={moreOpen} onClose={() => setMoreOpen(false)} title={header?.title ?? t('nav.titles.fixtureChat')}>
+      <Sheet
+        visible={moreOpen}
+        onClose={() => {
+          afterMore.current = null;
+          setMoreOpen(false);
+        }}
+        onDismissed={onMoreDismissed}
+        title={header?.title ?? t('nav.titles.fixtureChat')}>
         <View style={styles.menu}>
           <ListRow
             testID="chat-report"
             title={t('messages.report.title')}
             leading={{ icon: 'flag.fill' }}
             onPress={() => {
+              afterMore.current = 'report';
               setMoreOpen(false);
-              setReporting({ kind: 'conversation' });
             }}
           />
           {otherId && !former ? (
@@ -183,7 +200,7 @@ function ChatScreenContent() {
               onPress={() => {
                 setMoreOpen(false);
                 if (header?.blocked_by_me) void setBlocked(false);
-                else setBlockOpen(true);
+                else afterMore.current = 'block';
               }}
             />
           ) : null}
