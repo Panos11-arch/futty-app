@@ -13,6 +13,7 @@ import { initials } from '@/components/ui/avatar';
 import { radius, space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
+import { useScreenCover } from '@/lib/screen-covers';
 
 /** The photos' height as a share of the screen's width. */
 const HERO_RATIO = 0.62;
@@ -63,6 +64,7 @@ export function VenueGallery({ name, urls, onBack }: VenueGalleryProps) {
 }
 
 function PhotoViewer({ urls, name, first, onClose }: { urls: string[]; name: string; first: number; onClose: () => void }) {
+  useScreenCover(true);
   const styles = useStyles();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();

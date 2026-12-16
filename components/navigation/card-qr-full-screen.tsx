@@ -12,6 +12,7 @@ import { useTranslation } from '@/lib/i18n';
 import { cardLink } from '@/lib/player-card';
 import { raiseBrightness } from '@/lib/screen-brightness';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useScreenCover } from '@/lib/screen-covers';
 
 /** The QR fills the width, up to this. */
 const MAX_QR = space.xxl * 12;
@@ -30,6 +31,7 @@ export function CardQrFullScreen({
   const { width } = useWindowDimensions();
   const { t } = useTranslation();
   const size = Math.min(width - space.xl * 2, MAX_QR);
+  useScreenCover(visible);
 
   useEffect(() => {
     if (!visible) return;
