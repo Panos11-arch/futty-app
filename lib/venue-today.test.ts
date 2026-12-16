@@ -359,7 +359,7 @@ describe('block clashes: words', () => {
     expect(appClashSummary(appClash())).toBe('7 of 10 in · 1 unpaid · Each pays');
     expect(appClashSummary(appClash({ unpaid: 0, payment_mode: 'pay_all' }))).toBe('7 of 10 in · Booker pays all');
     expect(appClashSummary(appClash({ payment_mode: 'each_pays_responsible', unpaid: 0 }))).toBe('7 of 10 in · Each pays');
-    expect(appClashSummary(appClash({ payment_mode: 'gipedo_pano', unpaid: 0 }))).toBe('7 of 10 in · Gipedo Pano');
+    expect(appClashSummary(appClash({ payment_mode: 'gipedo_pano', unpaid: 0 }))).toBe('7 of 10 in · Losers pay');
     expect(appClashSummary(appClash({ payment_mode: null, unpaid: 0, capacity: null }))).toBe('7 of 0 in');
   });
 

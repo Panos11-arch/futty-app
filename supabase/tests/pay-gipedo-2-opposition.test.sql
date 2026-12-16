@@ -190,7 +190,7 @@ begin
        and (n.data ->> 'window_minutes')::integer = public.rule_duration_minutes(public.rule_payment_window()),
       format('not confirmed: the values, got %s', n.data);
     assert n.title = 'Your opponent didn''t confirm'
-       and n.body = format('%s didn''t place their hold within %s for your Gipedo Pano game at %s, so your post is open again.',
+       and n.body = format('%s didn''t place their hold within %s for your Losers pay game at %s, so your post is open again.',
                            n.data ->> 'team', public.rule_duration_words(public.rule_payment_window()), public.booking_label(bk)),
       format('not confirmed: the English unchanged, got %s', n.body);
   end;

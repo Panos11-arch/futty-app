@@ -1633,7 +1633,7 @@ export const FIXTURES: Fixture[] = [
     en: { title: 'New deadline', body: 'Winter Cup' },
     el: { title: 'Νέα προθεσμία', body: 'Winter Cup' },
   },
-  // ---- N4c-1d: bookings, opponents and Gipedo Pano (no money) ----
+  // ---- N4c-1d: bookings, opponents and Losers pay (no money) ----
   // The booking label (booking_label_values: venue, game_fullday, time) is
   // "Kato Arena on Saturday 05 Dec at 20:00" (to_char 'FMDay DD Mon') /
   // «στο Kato Arena, Σάββατο 5 Δεκ στις 20:00».
@@ -1759,8 +1759,8 @@ function n4c1e(): Fixture[] {
   const cancelledEl = { title: 'Ο αγώνας ακυρώθηκε' };
   const FREE_EN = `Your game at ${EN} is cancelled. `;
   const FREE_EL = `Ο αγώνας σου ${EL} ακυρώθηκε. `;
-  const GIP_EN = `Your Gipedo Pano game at ${EN} is cancelled. `;
-  const GIP_EL = `Ο αγώνας σου (Γήπεδο πάνω) ${EL} ακυρώθηκε. `;
+  const GIP_EN = `Your Losers pay game at ${EN} is cancelled. `;
+  const GIP_EL = `Ο αγώνας σου (Πληρώνουν οι χαμένοι) ${EL} ακυρώθηκε. `;
   const BY = { by_venue: ['Kato Arena', 'Το γήπεδο Kato Arena ακύρωσε τον αγώνα σου, Σάββατο 5 Δεκ στις 20:00. '],
                by_captain: ['Your captain', `Ο/Η αρχηγός της ομάδας σου ακύρωσε τον αγώνα ${EL}. `],
                by_booker: ['The booker', `Το άτομο που έκανε την κράτηση ακύρωσε τον αγώνα σου ${EL}. `] };
@@ -1931,16 +1931,16 @@ function n4c1e(): Fixture[] {
       { title: 'Επιβεβαίωσε ξανά την πληρωμή σου', body: 'Η δέσμευση στην κάρτα σου για έναν επόμενο αγώνα έληξε. Επιβεβαίωσε ξανά το μερίδιό σου για να κρατήσεις τη θέση σου.' }),
     fixture('gipedo_no_opponent', 'gipedo_no_opponent',
       { bookingId: 'b1', amount_cents: 4000, cutoff_minutes: 1440, ...label },
-      { title: 'No opponent yet', body: `Nobody has taken on your Gipedo Pano game at ${EN}. Play it as a normal booking for €40.00, or cancel free and your hold is released. If you don't choose by 24 hours before kickoff, it's cancelled free.` },
-      { title: 'Γήπεδο πάνω: δεν υπάρχει ακόμα αντίπαλη ομάδα', body: `Καμία ομάδα δεν έχει αναλάβει ακόμα τον αγώνα σου (Γήπεδο πάνω) ${EL}. Παίξε τον ως κανονική κράτηση για ${eur('40,00')} ή ακύρωσέ τον δωρεάν και η δέσμευση στην κάρτα σου αποδεσμεύεται. Αν δεν επιλέξεις έως 24 ώρες πριν από την έναρξη, ακυρώνεται δωρεάν.` }),
+      { title: 'No opponent yet', body: `Nobody has taken on your Losers pay game at ${EN}. Play it as a normal booking for €40.00, or cancel free and your hold is released. If you don't choose by 24 hours before kickoff, it's cancelled free.` },
+      { title: 'Πληρώνουν οι χαμένοι: δεν υπάρχει ακόμα αντίπαλη ομάδα', body: `Καμία ομάδα δεν έχει αναλάβει ακόμα τον αγώνα σου (Πληρώνουν οι χαμένοι) ${EL}. Παίξε τον ως κανονική κράτηση για ${eur('40,00')} ή ακύρωσέ τον δωρεάν και η δέσμευση στην κάρτα σου αποδεσμεύεται. Αν δεν επιλέξεις έως 24 ώρες πριν από την έναρξη, ακυρώνεται δωρεάν.` }),
     fixture('gipedo_settled, won', 'gipedo_settled',
       { bookingId: 'b1', amountCents: 0, variant: 'won', mode_code: 'gipedo_pano', hold_clause: 'taken', amount_cents: 0, ...label },
       { title: 'You won: hold released', body: `Your hold for ${EN} is released.` },
       { title: 'Κέρδισες: η δέσμευση στην κάρτα αποδεσμεύτηκε', body: `Η δέσμευση στην κάρτα σου για τον αγώνα ${EL} αποδεσμεύτηκε.` }),
     fixture('gipedo_settled, lost, taken', 'gipedo_settled',
       { bookingId: 'b1', amountCents: 4000, variant: 'lost', mode_code: 'gipedo_pano', hold_clause: 'taken', amount_cents: 4000, ...label },
-      { title: 'Gipedo Pano: you pay the pitch', body: `€40.00 was taken from your hold for ${EN}.` },
-      { title: 'Γήπεδο πάνω: πληρώνεις το γήπεδο', body: `Χρεώθηκαν ${eur('40,00')} από τη δέσμευση στην κάρτα σου για τον αγώνα ${EL}.` }),
+      { title: 'Losers pay: you pay the pitch', body: `€40.00 was taken from your hold for ${EN}.` },
+      { title: 'Πληρώνουν οι χαμένοι: πληρώνεις το γήπεδο', body: `Χρεώθηκαν ${eur('40,00')} από τη δέσμευση στην κάρτα σου για τον αγώνα ${EL}.` }),
     fixture('gipedo_settled, lost, expired', 'gipedo_settled',
       { bookingId: 'b1', amountCents: 4000, variant: 'lost', mode_code: 'losers_pay', hold_clause: 'expired', amount_cents: 4000, ...label },
       { title: 'Losers pay: you pay the pitch', body: `Your hold for ${EN} had expired, so you owe €40.00.` },
@@ -1951,8 +1951,8 @@ function n4c1e(): Fixture[] {
       { title: 'Πληρώνουν οι χαμένοι: μοιρασιά 50/50', body: `Χρεώθηκαν ${eur('20,00')} από τη δέσμευση στην κάρτα σου για τον αγώνα ${EL}.` }),
     fixture('gipedo_settled, split, expired', 'gipedo_settled',
       { bookingId: 'b1', amountCents: 2000, variant: 'split', mode_code: 'gipedo_pano', hold_clause: 'expired', amount_cents: 2000, ...label },
-      { title: 'Gipedo Pano: split 50/50', body: `Your hold for ${EN} had expired, so you owe €20.00.` },
-      { title: 'Γήπεδο πάνω: μοιρασιά 50/50', body: `Η δέσμευση στην κάρτα σου για τον αγώνα ${EL} είχε λήξει, οπότε χρωστάς ${eur('20,00')}.` }),
+      { title: 'Losers pay: split 50/50', body: `Your hold for ${EN} had expired, so you owe €20.00.` },
+      { title: 'Πληρώνουν οι χαμένοι: μοιρασιά 50/50', body: `Η δέσμευση στην κάρτα σου για τον αγώνα ${EL} είχε λήξει, οπότε χρωστάς ${eur('20,00')}.` }),
     fixture('venue_condition_warning, refund', 'venue_condition_warning',
       { bookingId: 'b1', venueId: 'v1', flagId: 'f1', variant: 'refund', fee_cents: 50, ...conditions },
       { title: 'Conditions may be unsuitable', body: `${CONDITIONS_EN}to get your money back, less €0.50.` },
@@ -1994,7 +1994,7 @@ function n4c1d(): Fixture[] {
   const label = { venue: 'Kato Arena', game_fullday: '2026-12-05', time: '20:00' };
   const EN = 'Kato Arena on Saturday 05 Dec at 20:00';
   const EL = 'στο Kato Arena, Σάββατο 5 Δεκ στις 20:00';
-  const GP = `τον αγώνα σου (Γήπεδο πάνω) ${EL}`;
+  const GP = `τον αγώνα σου (Πληρώνουν οι χαμένοι) ${EL}`;
   const CLOSED = 'Απομένουν λιγότερο από 24 ώρες για την έναρξη, οπότε η ανάρτηση μένει κλειστή και θα σε ρωτήσουμε πώς θα παιχτεί ο αγώνας.';
   const fixture = (
     name: string,
@@ -2112,28 +2112,28 @@ function n4c1d(): Fixture[] {
       { title: 'Ένα γήπεδο που έψαχνες είναι ελεύθερο', body: 'Kato Arena, Σάββατο 5 Δεκεμβρίου στις 20:00: 5x5 για 90 λεπτά.' }),
     fixture('gipedo_opponent_left, withdrawn_reopened', 'gipedo_opponent_left',
       { bookingId: 'b1', variant: 'withdrawn_reopened', team: 'Pano FC', ...label },
-      { title: 'Your opponent withdrew', body: `Pano FC withdrew their offer for your Gipedo Pano game at ${EN}, so your post is open again.` },
-      { title: 'Γήπεδο πάνω: η αντίπαλη ομάδα απέσυρε την πρότασή της', body: `Η ομάδα Pano FC απέσυρε την πρότασή της για ${GP}, οπότε η ανάρτησή σου είναι ξανά ανοιχτή.` }),
+      { title: 'Your opponent withdrew', body: `Pano FC withdrew their offer for your Losers pay game at ${EN}, so your post is open again.` },
+      { title: 'Πληρώνουν οι χαμένοι: η αντίπαλη ομάδα απέσυρε την πρότασή της', body: `Η ομάδα Pano FC απέσυρε την πρότασή της για ${GP}, οπότε η ανάρτησή σου είναι ξανά ανοιχτή.` }),
     fixture('gipedo_opponent_left, withdrawn_closed', 'gipedo_opponent_left',
       { bookingId: 'b1', variant: 'withdrawn_closed', team: 'Pano FC', lead_minutes: 1440, ...label },
-      { title: 'Your opponent withdrew', body: `Pano FC withdrew their offer for your Gipedo Pano game at ${EN}, It's less than 24 hours to kickoff, so the post stays closed and you'll be asked how to play it.` },
-      { title: 'Γήπεδο πάνω: η αντίπαλη ομάδα απέσυρε την πρότασή της', body: `Η ομάδα Pano FC απέσυρε την πρότασή της για ${GP}. ${CLOSED}` }),
+      { title: 'Your opponent withdrew', body: `Pano FC withdrew their offer for your Losers pay game at ${EN}, It's less than 24 hours to kickoff, so the post stays closed and you'll be asked how to play it.` },
+      { title: 'Πληρώνουν οι χαμένοι: η αντίπαλη ομάδα απέσυρε την πρότασή της', body: `Η ομάδα Pano FC απέσυρε την πρότασή της για ${GP}. ${CLOSED}` }),
     fixture('gipedo_opponent_left, not_confirmed_reopened', 'gipedo_opponent_left',
       { bookingId: 'b1', variant: 'not_confirmed_reopened', team: 'Pano FC', window_minutes: 120, ...label },
-      { title: "Your opponent didn't confirm", body: `Pano FC didn't place their hold within 2 hours for your Gipedo Pano game at ${EN}, so your post is open again.` },
-      { title: 'Γήπεδο πάνω: η αντίπαλη ομάδα δεν επιβεβαίωσε', body: `Η ομάδα Pano FC δεν έκανε τη δέσμευση στην κάρτα μέσα σε 2 ώρες για ${GP}, οπότε η ανάρτησή σου είναι ξανά ανοιχτή.` }),
+      { title: "Your opponent didn't confirm", body: `Pano FC didn't place their hold within 2 hours for your Losers pay game at ${EN}, so your post is open again.` },
+      { title: 'Πληρώνουν οι χαμένοι: η αντίπαλη ομάδα δεν επιβεβαίωσε', body: `Η ομάδα Pano FC δεν έκανε τη δέσμευση στην κάρτα μέσα σε 2 ώρες για ${GP}, οπότε η ανάρτησή σου είναι ξανά ανοιχτή.` }),
     fixture('gipedo_opponent_left, not_confirmed_closed', 'gipedo_opponent_left',
       { bookingId: 'b1', variant: 'not_confirmed_closed', team: 'Pano FC', window_minutes: 120, lead_minutes: 1440, ...label },
-      { title: "Your opponent didn't confirm", body: `Pano FC didn't place their hold within 2 hours for your Gipedo Pano game at ${EN}, It's less than 24 hours to kickoff, so the post stays closed and you'll be asked how to play it.` },
-      { title: 'Γήπεδο πάνω: η αντίπαλη ομάδα δεν επιβεβαίωσε', body: `Η ομάδα Pano FC δεν έκανε τη δέσμευση στην κάρτα μέσα σε 2 ώρες για ${GP}. ${CLOSED}` }),
+      { title: "Your opponent didn't confirm", body: `Pano FC didn't place their hold within 2 hours for your Losers pay game at ${EN}, It's less than 24 hours to kickoff, so the post stays closed and you'll be asked how to play it.` },
+      { title: 'Πληρώνουν οι χαμένοι: η αντίπαλη ομάδα δεν επιβεβαίωσε', body: `Η ομάδα Pano FC δεν έκανε τη δέσμευση στην κάρτα μέσα σε 2 ώρες για ${GP}. ${CLOSED}` }),
     fixture('gipedo_pulled_out, forfeit', 'gipedo_pulled_out',
       { bookingId: 'b1', variant: 'forfeit', team: 'Pano FC', cutoff_minutes: 360, ...label },
-      { title: 'Your opponent pulled out', body: `Pano FC pulled out of your Gipedo Pano game at ${EN} less than 6 hours before kickoff, so they pay the pitch and your hold is released.` },
-      { title: 'Γήπεδο πάνω: η αντίπαλη ομάδα αποχώρησε', body: `Η ομάδα Pano FC αποχώρησε από ${GP}, λιγότερο από 6 ώρες πριν από την έναρξη, οπότε εκείνη πληρώνει το γήπεδο και η δέσμευση στην κάρτα σου αποδεσμεύεται.` }),
+      { title: 'Your opponent pulled out', body: `Pano FC pulled out of your Losers pay game at ${EN} less than 6 hours before kickoff, so they pay the pitch and your hold is released.` },
+      { title: 'Πληρώνουν οι χαμένοι: η αντίπαλη ομάδα αποχώρησε', body: `Η ομάδα Pano FC αποχώρησε από ${GP}, λιγότερο από 6 ώρες πριν από την έναρξη, οπότε εκείνη πληρώνει το γήπεδο και η δέσμευση στην κάρτα σου αποδεσμεύεται.` }),
     fixture('gipedo_pulled_out, reopened', 'gipedo_pulled_out',
       { bookingId: 'b1', variant: 'reopened', team: 'Pano FC', ...label },
-      { title: 'Your opponent pulled out', body: `Pano FC pulled out of your Gipedo Pano game at ${EN}. Your hold stays and your post is open again.` },
-      { title: 'Γήπεδο πάνω: η αντίπαλη ομάδα αποχώρησε', body: `Η ομάδα Pano FC αποχώρησε από ${GP}. Η δέσμευση στην κάρτα σου παραμένει και η ανάρτησή σου είναι ξανά ανοιχτή.` }),
+      { title: 'Your opponent pulled out', body: `Pano FC pulled out of your Losers pay game at ${EN}. Your hold stays and your post is open again.` },
+      { title: 'Πληρώνουν οι χαμένοι: η αντίπαλη ομάδα αποχώρησε', body: `Η ομάδα Pano FC αποχώρησε από ${GP}. Η δέσμευση στην κάρτα σου παραμένει και η ανάρτησή σου είναι ξανά ανοιχτή.` }),
   ];
 }
 

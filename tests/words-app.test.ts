@@ -165,17 +165,17 @@ const KEPT: Record<string, string> = {
     'N4c-1d, answer_opponent_offer (server sentence)',
   "Your opponent for x on x at x dropped out. We're looking for another team.":
     'N4c-1d, opponent_on_side_removed (server sentence)',
-  'x withdrew their offer for your Gipedo Pano game at x on x at x, so your post is open again.':
+  'x withdrew their offer for your Losers pay game at x on x at x, so your post is open again.':
     'N4c-1d, gipedo_withdraw_offer (server sentence)',
-  "x withdrew their offer for your Gipedo Pano game at x on x at x, It's less than x to kickoff, so the post stays closed and you'll be asked how to play it.":
+  "x withdrew their offer for your Losers pay game at x on x at x, It's less than x to kickoff, so the post stays closed and you'll be asked how to play it.":
     'N4c-1d, gipedo_withdraw_offer (server sentence)',
-  "x didn't place their hold within x for your Gipedo Pano game at x on x at x, so your post is open again.":
+  "x didn't place their hold within x for your Losers pay game at x on x at x, so your post is open again.":
     'N4c-1d, gipedo_withdraw_offer (server sentence)',
-  "x didn't place their hold within x for your Gipedo Pano game at x on x at x, It's less than x to kickoff, so the post stays closed and you'll be asked how to play it.":
+  "x didn't place their hold within x for your Losers pay game at x on x at x, It's less than x to kickoff, so the post stays closed and you'll be asked how to play it.":
     'N4c-1d, gipedo_withdraw_offer (server sentence)',
-  'x pulled out of your Gipedo Pano game at x on x at x less than x before kickoff, so they pay the pitch and your hold is released.':
+  'x pulled out of your Losers pay game at x on x at x less than x before kickoff, so they pay the pitch and your hold is released.':
     'N4c-1d, gipedo_pull_out (server sentence)',
-  'x pulled out of your Gipedo Pano game at x on x at x. Your hold stays and your post is open again.':
+  'x pulled out of your Losers pay game at x on x at x. Your hold stays and your post is open again.':
     'N4c-1d, gipedo_pull_out (server sentence)',
   // N4c-1e: the money notices' own sentences, kept word for word in the
   // push words.
@@ -219,13 +219,13 @@ const KEPT: Record<string, string> = {
     'N4c-1e, booking_cancel_free and its callers (server sentence)',
   'Your game at x on x at x is cancelled. The captain pulled the side out, so x per player was kept and the rest is released.':
     'N4c-1e, booking_cancel_free and its callers (server sentence)',
-  'Your Gipedo Pano game at x on x at x is cancelled. Nobody took it on and no choice was made by x before kickoff, so it was cancelled free and the hold released.':
+  'Your Losers pay game at x on x at x is cancelled. Nobody took it on and no choice was made by x before kickoff, so it was cancelled free and the hold released.':
     'N4c-1e, gipedo_cancel_booking and its callers (server sentence)',
-  'Your Gipedo Pano game at x on x at x is cancelled. Nobody took it on, so it was cancelled free and the hold released.':
+  'Your Losers pay game at x on x at x is cancelled. Nobody took it on, so it was cancelled free and the hold released.':
     'N4c-1e, gipedo_cancel_booking and its callers (server sentence)',
-  'Your Gipedo Pano game at x on x at x is cancelled. The booking team cancelled before anyone took it on; holds are released.':
+  'Your Losers pay game at x on x at x is cancelled. The booking team cancelled before anyone took it on; holds are released.':
     'N4c-1e, gipedo_cancel_booking and its callers (server sentence)',
-  "Your Gipedo Pano game at x on x at x is cancelled. The booking team pulled out, so the slot is freed and the other team's hold is released.":
+  "Your Losers pay game at x on x at x is cancelled. The booking team pulled out, so the slot is freed and the other team's hold is released.":
     'N4c-1e, gipedo_cancel_booking and its callers (server sentence)',
   'x cancelled your game at x on x at x. x':
     'N4c-1e, cancel_booking_internal_modes (server sentence)',
@@ -255,7 +255,7 @@ const KEPT: Record<string, string> = {
     'N4c-1e, notify-opposition-matched (server sentence)',
   'The hold on your card for an upcoming game expired. Re-confirm your share to keep your spot.':
     'N4c-1e, stripe-webhook (server sentence)',
-  "Nobody has taken on your Gipedo Pano game at x on x at x. Play it as a normal booking for x, or cancel free and your hold is released. If you don't choose by x before kickoff, it's cancelled free.":
+  "Nobody has taken on your Losers pay game at x on x at x. Play it as a normal booking for x, or cancel free and your hold is released. If you don't choose by x before kickoff, it's cancelled free.":
     'N4c-1e, gipedo_no_opponent_due (server sentence)',
   'x says conditions may be unsuitable on x at x. Normal cancellation rules apply: cancel at least x before kickoff to get your money back, less x.':
     'N4c-1e, flag_conditions (server sentence)',
@@ -343,7 +343,7 @@ const KEPT: Record<string, string> = {
   'Anything still unpaid then becomes a debt to Futty, and you can\'t book or join a game until it\'s paid.':
     'spec 13, debt',
   // Gipedo Pano and losers pay.
-  'Gipedo Pano: the losing team pays for the pitch. Your card is held for x and nothing is taken now.':
+  'Losers pay: the losing team pays for the pitch. Your card is held for x and nothing is taken now.':
     'spec 13, Gipedo Pano',
   'After the match the loser\'s hold is taken, a draw, a dispute or no result is split 50/50, and the winner\'s hold is released.':
     'spec 13, Gipedo Pano',

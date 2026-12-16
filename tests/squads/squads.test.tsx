@@ -338,7 +338,7 @@ describe('Squads: offer and pay my share (Gipedo Pano hold)', () => {
   it('offering shows who pays, the hold and its time limit, one line each', async () => {
     await render(<SquadsScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Offer to play' }));
-    expect(screen.getByText('Gipedo Pano: loser pays. Draw, dispute or no result: 50/50.')).toBeTruthy();
+    expect(screen.getByText('Losers pay: loser pays. Draw, dispute or no result: 50/50.')).toBeTruthy();
     expect(screen.getByText('Holds pitch price plus fee. Nothing taken now.')).toBeTruthy();
     // No rules loaded in this test: the line without a number.
     expect(screen.getByText('Place the hold straight away or the offer lapses.')).toBeTruthy();
@@ -350,7 +350,7 @@ describe('Squads: offer and pay my share (Gipedo Pano hold)', () => {
     await render(<SquadsScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Offer to play' }));
     expect(screen.getByText('Split: each side pays half the pitch, whatever the result.')).toBeTruthy();
-    expect(screen.queryByText(/Gipedo Pano:/)).toBeNull();
+    expect(screen.queryByText(/Losers pay:/)).toBeNull();
   });
 
   it('places the hold with the same calls, in order, then tells both rosters', async () => {
