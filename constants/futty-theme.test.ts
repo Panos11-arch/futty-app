@@ -112,6 +112,7 @@ describe('colour tokens (spec 15 section 0.2)', () => {
       cardButtonRing: 'transparent',
       logoMint: '#00FF9C',
       logoBlack: '#000000',
+      logoWhite: '#FFFFFF',
       inkMuted: '#5B6470',
       brand: '#00FF9C',
       brandSoft: 'rgba(0, 255, 156, 0.12)',
@@ -178,7 +179,7 @@ describe('colour tokens (spec 15 section 0.2)', () => {
 
   it('keeps the logo and Card button colours in both modes', () => {
     for (const p of [lightPalette, darkPalette]) {
-      expect(p).toMatchObject({ logoMint: '#00FF9C', logoBlack: '#000000', cardBasicBg: '#00FF9C', cardBasicLogo: '#03140C', cardPremiumBg: '#000000' });
+      expect(p).toMatchObject({ logoMint: '#00FF9C', logoBlack: '#000000', logoWhite: '#FFFFFF', cardBasicBg: '#00FF9C', cardBasicLogo: '#03140C', cardPremiumBg: '#000000' });
     }
     expect(darkPalette.cardButtonRing).toBe('#00FF9C');
   });
@@ -318,7 +319,7 @@ describe('colour tokens (spec 15 section 0.2)', () => {
         const rel = `${dir}/${entry.name}`;
         if (entry.isDirectory()) walk(rel);
         else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) {
-          if (/\b(logoMint|logoBlack)\b/.test(fs.readFileSync(path.join(root, rel), 'utf8'))) hits.push(rel);
+          if (/\b(logoMint|logoBlack|logoWhite)\b/.test(fs.readFileSync(path.join(root, rel), 'utf8'))) hits.push(rel);
         }
       }
     };

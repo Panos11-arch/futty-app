@@ -113,8 +113,12 @@ type BaseTokens = {
   featureTeamOfWeekLine: string;
   /** Logo only (components/ui/futty-logo.tsx). Never UI. The F. */
   logoMint: string;
-  /** Logo only. The Premium logo's background. */
+  /** Logo only. The Premium logo's background, and the dark-mode app icon,
+   * launch screen and Kick-off background (pure black). */
   logoBlack: string;
+  /** Logo only. The light-mode app icon, launch screen and Kick-off
+   * background (pure white). */
+  logoWhite: string;
 };
 
 export type Palette = BaseTokens & {
@@ -144,7 +148,7 @@ export function withAliases(base: BaseTokens): Palette {
   };
 }
 
-const identity = { logoMint: '#00FF9C', logoBlack: '#000000' } as const;
+const identity = { logoMint: '#00FF9C', logoBlack: '#000000', logoWhite: '#FFFFFF' } as const;
 
 export const lightPalette: Palette = withAliases({
   ink: '#0B1215',
