@@ -163,7 +163,8 @@ describe('a chat in Greek', () => {
     await fireEvent.press(screen.getByTestId('chat-more'));
     expect(screen.getByText('Αναφορά')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('chat-block'));
-    expect(screen.getByText(`Αποκλεισμός: ${LONG};`)).toBeTruthy();
+    // The block sheet opens once the ⋯ sheet has gone (iOS).
+    expect(await screen.findByText(`Αποκλεισμός: ${LONG};`)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('chat-block-confirm'));
     expect(await screen.findByText('Δεν ήταν δυνατή η ενημέρωση. Δοκίμασε ξανά.')).toBeTruthy();
     expect(englishLeft()).toEqual([]);
