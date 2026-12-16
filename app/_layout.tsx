@@ -30,7 +30,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, View } from 'react-native';
+import { ActivityIndicator, AppState, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
@@ -51,6 +51,7 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { useNeedsProfileSetup } from '@/lib/auth-providers';
 import { useTranslation } from '@/lib/i18n';
 import { tabsBackTitle } from '@/lib/navigation-a11y';
+import { readLaunchIcon } from '@/lib/premium-icon';
 import { PushTapHandler } from '@/lib/push-tap';
 import { navigationTheme, ThemeProvider, useTheme } from '@/lib/theme';
 
@@ -61,8 +62,14 @@ export const unstable_settings = {
 // Held up until fonts finish loading (below), rather than the default
 // auto-hide — otherwise the splash could hide before Home's brand fonts are
 // ready, flashing the fallback system font for a frame. The native launch
-// screen is plain Futty Night (app.json); KickoffSplash takes over from it.
+// screen is plain white or black, as the phone's light or dark mode
+// (app.json); KickoffSplash takes over from it.
 SplashScreen.preventAutoHideAsync();
+
+// KickoffSplash plays in the Premium colours when the app was launched from
+// the Premium icon. Read now, while the fonts load, so the answer is in
+// before it starts; if it isn't, it plays the Basic colours.
+void readLaunchIcon();
 
 // Applied to every pushed screen with a native header (Book, Squads, Premium)
 // so the header matches the live theme (light or dark) instead of React
@@ -425,6 +432,8 @@ export default Sentry.wrap(function RootLayout() {
     IBMPlexMono_600SemiBold,
   });
   const launch = useKickoff(fontsLoaded);
+  // The phone's own mode, which the launch screen and KickoffSplash follow.
+  const phoneScheme = useColorScheme();
   const [firstScreen, setFirstScreen] = useState(false);
   const onFirstScreen = useCallback(() => setFirstScreen(true), []);
 
@@ -458,8 +467,9 @@ export default Sentry.wrap(function RootLayout() {
               {launch.showing ? (
                 <>
                   <KickoffSplash ready={firstScreen} onDone={launch.finish} />
-                  {/* Light status bar text on the night background, in light mode too. */}
-                  <StatusBar style="light" />
+                  {/* Dark status bar text on the white background (light mode),
+                      light text on the black one (dark mode). */}
+                  <StatusBar style={phoneScheme === 'dark' ? 'light' : 'dark'} />
                 </>
               ) : null}
             </ThemeProvider>

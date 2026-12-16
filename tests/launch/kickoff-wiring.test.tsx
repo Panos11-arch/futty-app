@@ -18,6 +18,26 @@ jest.mock('@/components/launch/kickoff-splash', () => {
   };
 });
 
+// The launch icon read (lib/premium-icon.ts) starts when the layout loads.
+jest.mock('@/lib/premium-icon', () => ({
+  ...jest.requireActual<typeof import('@/lib/premium-icon')>('@/lib/premium-icon'),
+  readLaunchIcon: jest.fn(() => Promise.resolve()),
+}));
+
+// The phone's own light or dark mode.
+let mockScheme: 'light' | 'dark' = 'light';
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
+  __esModule: true,
+  default: () => mockScheme,
+}));
+
+// Each status bar as text, so tests can read its style.
+jest.mock('expo-status-bar', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { StatusBar: ({ style }: { style: string }) => createElement(Text, { testID: 'status-bar' }, style) };
+});
+
 const mockAuthState = { initializing: false };
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/lib/auth', () => ({
@@ -51,6 +71,11 @@ import * as SplashScreen from 'expo-splash-screen';
 
 // eslint-disable-next-line import/first
 import RootLayout, { kickoff } from '@/app/_layout';
+// eslint-disable-next-line import/first
+import { readLaunchIcon } from '@/lib/premium-icon';
+
+/** Counted now, before beforeEach clears the mocks: the layout has just loaded. */
+const launchReadsAtLoad = (readLaunchIcon as jest.Mock).mock.calls.length;
 
 let appStateListeners: ((state: AppStateStatus) => void)[] = [];
 
@@ -92,6 +117,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   mockAuthState.initializing = false;
+  mockScheme = 'light';
   // A fresh app process.
   kickoff.played = false;
   appStateListeners = [];
@@ -131,6 +157,23 @@ describe('a cold start', () => {
     await act(async () => lastProps().onDone());
     expect(screen.queryByTestId('kickoff-splash')).toBeNull();
     expect(screen.getByText('Sign in screen')).toBeTruthy();
+  });
+});
+
+describe('the colours (16 December)', () => {
+  it('starts reading the launch icon as soon as the layout loads, before the fonts are in', () => {
+    expect(launchReadsAtLoad).toBe(1);
+  });
+
+  it.each([
+    ['light', 'dark'],
+    ['dark', 'light'],
+  ] as const)('the status bar over it follows the phone: %s mode, %s text', async (scheme, text) => {
+    mockScheme = scheme;
+    await open();
+    const bars = screen.getAllByTestId('status-bar');
+    // The last one is drawn with KickoffSplash, over the app's own.
+    expect(bars[bars.length - 1]).toHaveTextContent(text);
   });
 });
 

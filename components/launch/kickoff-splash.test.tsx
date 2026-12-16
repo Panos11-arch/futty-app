@@ -3,16 +3,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { act, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import {
   F_STROKE_LENGTH,
   KICKOFF,
-  KICKOFF_COLOURS,
   KICKOFF_END,
   KICKOFF_LETTERS,
+  kickoffColours,
   KickoffSplash,
 } from '@/components/launch/kickoff-splash';
-import { darkPalette } from '@/constants/futty-theme';
 import { openCovers } from '@/lib/screen-covers';
 import { TestThemeProvider } from '@/lib/theme';
 
@@ -37,6 +37,17 @@ jest.mock('react-native-svg', () => {
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
 
+// The phone's own light or dark mode (not the in-app appearance setting).
+let mockScheme: 'light' | 'dark' | null = 'light';
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
+  __esModule: true,
+  default: () => mockScheme,
+}));
+
+// The Premium state kept on the phone: true, false, or null (not known yet).
+let mockPremium: boolean | null = null;
+jest.mock('@/lib/premium-icon', () => ({ launchIconPremium: () => mockPremium }));
+
 let mockReduceMotion = false;
 jest.mock('@/components/ui/foundation', () => ({
   ...jest.requireActual('@/components/ui/foundation'),
@@ -46,6 +57,8 @@ jest.mock('@/components/ui/foundation', () => ({
 beforeEach(() => {
   jest.useFakeTimers();
   mockReduceMotion = false;
+  mockScheme = 'light';
+  mockPremium = null;
 });
 afterEach(() => {
   jest.useRealTimers();
@@ -192,25 +205,82 @@ describe('screen readers', () => {
   });
 });
 
-describe('colours', () => {
-  it('are Futty Night tokens, in light mode too', async () => {
-    expect(KICKOFF_COLOURS).toEqual({
-      background: darkPalette.canvas,
-      logo: darkPalette.logoMint,
-      ballMarks: darkPalette.canvas,
-      letters: darkPalette.ink,
-    });
+const WHITE = '#FFFFFF';
+const BLACK = '#000000';
+const MINT = '#00FF9C';
+
+/** The colours the splash drew: background, F, ball, ball marks, letters. */
+function drawn() {
+  const hidden = { includeHiddenElements: true };
+  const marks = [svgProps('kickoff-pentagon').fill, ...[0, 1, 2, 3].map((i) => svgProps(`kickoff-patch-${i}`).fill)];
+  const letters = [0, 1, 2, 3, 4].map(
+    (i) => StyleSheet.flatten(screen.getByTestId(`kickoff-letter-${i}`, hidden).props.style).color,
+  );
+  return {
+    background: StyleSheet.flatten(screen.getByTestId('kickoff-splash').props.style).backgroundColor,
+    f: svgProps('kickoff-f').fill,
+    ball: svgProps('kickoff-ball').fill,
+    marks: [...new Set(marks)],
+    letters: [...new Set(letters)],
+  };
+}
+
+describe('colours (Panos, 16 December)', () => {
+  it.each([
+    ['Basic, light mode', 'light', false, WHITE, BLACK],
+    ['Basic, dark mode', 'dark', false, BLACK, WHITE],
+    ['Premium, light mode', 'light', true, WHITE, MINT],
+    ['Premium, dark mode', 'dark', true, BLACK, MINT],
+  ] as const)('%s', async (_name, scheme, premium, background, logo) => {
+    mockScheme = scheme;
+    mockPremium = premium;
+    expect(kickoffColours(scheme, premium)).toEqual({ background, logo, ballMarks: background, letters: logo });
     await renderSplash(false);
-    const hidden = { includeHiddenElements: true };
-    expect(svgProps('kickoff-f').fill).toBe(darkPalette.logoMint);
-    expect(svgProps('kickoff-ball').fill).toBe(darkPalette.logoMint);
-    expect(svgProps('kickoff-pentagon').fill).toBe(darkPalette.canvas);
-    for (const i of [0, 1, 2, 3]) {
-      expect(svgProps(`kickoff-patch-${i}`).fill).toBe(darkPalette.canvas);
+    expect(drawn()).toEqual({ background, f: logo, ball: logo, marks: [background], letters: [logo] });
+  });
+
+  it.each([
+    ['light', WHITE, BLACK],
+    ['dark', BLACK, WHITE],
+  ] as const)('Premium not known yet (%s mode): plays the Basic colours', async (scheme, background, logo) => {
+    mockScheme = scheme;
+    mockPremium = null;
+    await renderSplash(false);
+    expect(drawn()).toEqual({ background, f: logo, ball: logo, marks: [background], letters: [logo] });
+  });
+
+  it('a phone with no mode set plays light mode', async () => {
+    mockScheme = null;
+    await renderSplash(false);
+    expect(drawn().background).toBe(WHITE);
+  });
+
+  it('the ball marks always show the background', () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      for (const premium of [true, false]) {
+        const colours = kickoffColours(scheme, premium);
+        expect(colours.ballMarks).toBe(colours.background);
+      }
     }
-    for (const i of [0, 1, 2, 3, 4]) {
-      expect(screen.getByTestId(`kickoff-letter-${i}`, hidden)).toHaveStyle({ color: darkPalette.ink });
-    }
+  });
+
+  it('never switch mid-animation: Premium or the mode arriving later changes nothing', async () => {
+    const { rerender } = await renderSplash(false);
+    mockPremium = true;
+    mockScheme = 'dark';
+    await wait(600);
+    await act(async () => rerender(false));
+    expect(drawn()).toEqual({ background: WHITE, f: BLACK, ball: BLACK, marks: [WHITE], letters: [BLACK] });
+  });
+
+  it('ignore the in-app appearance setting: only the phone\'s mode counts', async () => {
+    mockScheme = 'light';
+    await render(
+      <TestThemeProvider settings={{ appearance: 'dark' }}>
+        <KickoffSplash ready={false} onDone={jest.fn()} />
+      </TestThemeProvider>,
+    );
+    expect(drawn().background).toBe(WHITE);
   });
 
   it('are never written out in the file', () => {
