@@ -1,6 +1,8 @@
-// Venues that aren't live yet (decided by Panos, 1 December): the Book screen
-// reads coming_soon_venues and hands the view the greyed list, and says
-// when no venue is live. A failed read shows the live venues as today.
+// Book names only venues the player can book (decided by Panos, 16
+// December; it replaces the 1 December "Coming soon" list). The Book screen
+// reads book_venues, the server's list of venues open to this player, for
+// the venue names and for "nothing to book" (noneLive): never
+// coming_soon_venues. A failed read shows Book as before.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
@@ -41,13 +43,6 @@ jest.mock('@/lib/supabase', () => ({
 }));
 jest.mock('@/lib/use-owed', () => ({ useDebtBlock: () => ({ message: null }) }));
 jest.mock('@/lib/use-rules', () => ({ useRules: () => undefined }));
-// The live venues (useVenues({ liveOnly: true })); the coming-soon read is the real one.
-let mockLive: { status: string; venues?: { id: string; name: string; city: string }[] };
-const mockLiveReload = jest.fn();
-jest.mock('@/lib/use-venues', () => ({
-  ...jest.requireActual<typeof import('@/lib/use-venues')>('@/lib/use-venues'),
-  useVenues: () => ({ ...mockLive, cities: [], reload: mockLiveReload }),
-}));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 
 const options = {
@@ -70,18 +65,23 @@ const kamares: BookResult = {
   from_player_cents: 680,
   slots: [{ day: '2026-11-24', start: '19:00', end: '20:00', player_cents: 680 }],
 };
-const soon = [
+const demo: BookResult = { ...kamares, venue_id: 'd1', name: 'Futty Demo Arena', town: 'Nicosia' };
+const kamaresVenue = { id: 'v1', name: 'Kamares Sports Centre', city: 'Limassol' };
+const demoVenue = { id: 'd1', name: 'Futty Demo Arena', city: 'Nicosia' };
+// Venues that aren't live: the server still has them, Book never names them.
+const unsigned = [
   { id: 's1', name: 'Alpha Park', city: 'Nicosia' },
   { id: 's2', name: 'Zeta Arena', city: 'Limassol' },
 ];
 
-function serve({ comingSoon = { data: soon, error: null } as unknown, results = [kamares] } = {}) {
+function serve({ bookVenues = { data: [kamaresVenue], error: null } as unknown, results = [kamares] } = {}) {
   mockRpc.mockImplementation((name: string) => {
     if (name === 'booking_search_options') return Promise.resolve({ data: options, error: null });
     if (name === 'saved_search_places') return Promise.resolve({ data: [], error: null });
     if (name === 'book_search') return Promise.resolve({ data: results, error: null });
-    if (name === 'coming_soon_venues')
-      return comingSoon instanceof Error ? Promise.reject(comingSoon) : Promise.resolve(comingSoon);
+    if (name === 'book_venues')
+      return bookVenues instanceof Error ? Promise.reject(bookVenues) : Promise.resolve(bookVenues);
+    if (name === 'coming_soon_venues') return Promise.resolve({ data: unsigned, error: null });
     return Promise.resolve({ data: null, error: null });
   });
 }
@@ -93,42 +93,39 @@ function view(): BookSearchViewProps {
 
 async function settled() {
   await waitFor(() => expect(view().results.status).toBe('ready'));
-  await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('coming_soon_venues'));
+  await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('book_venues'));
   await act(async () => {});
   return view();
+}
+
+/** Every venue name the view was handed, anywhere. */
+function namesIn(v: BookSearchViewProps): string[] {
+  const results = v.results.status === 'ready' ? v.results.data.map((r) => r.name) : [];
+  return [...v.venues.map((x) => x.name), ...(v.noneLive ? [] : results)];
 }
 
 beforeEach(async () => {
   jest.clearAllMocks();
   mockView = null;
   mockHeader = null;
-  mockLive = { status: 'ready', venues: [{ id: 'v1', name: 'Kamares Sports Centre', city: 'Limassol' }] };
   await AsyncStorage.clear();
   serve();
 });
 
-describe('Book screen: coming soon', () => {
-  it('some venues live: the live ones as today, the coming-soon list under them', async () => {
-    await render(<BookScreen />);
-    const v = await settled();
-    expect(v.noneLive).toBe(false);
-    expect(v.comingSoon).toEqual(soon);
-    expect(v.venues).toEqual([{ id: 'v1', name: 'Kamares Sports Centre', city: 'Limassol' }]);
-    expect(v.results).toEqual({ status: 'ready', data: [kamares] });
-  });
-
-  it('no venue live: noneLive, with every coming-soon venue', async () => {
-    mockLive = { status: 'ready', venues: [] };
-    serve({ results: [] });
+describe('Book screen: venues coming soon', () => {
+  it('no venue the player can book: noneLive, no venue names, even with unsigned venues on the server', async () => {
+    serve({ bookVenues: { data: [], error: null }, results: [] });
     await render(<BookScreen />);
     const v = await settled();
     expect(v.noneLive).toBe(true);
-    expect(v.comingSoon).toEqual(soon);
+    expect(v.venues).toEqual([]);
+    expect(namesIn(v)).toEqual([]);
+    expect(mockRpc).not.toHaveBeenCalledWith('coming_soon_venues');
+    expect('comingSoon' in v).toBe(false);
   });
 
-  it('no venue live: View map shows greyed and takes no tap', async () => {
-    mockLive = { status: 'ready', venues: [] };
-    serve({ results: [] });
+  it('no venue the player can book: View map shows greyed and takes no tap', async () => {
+    serve({ bookVenues: { data: [], error: null }, results: [] });
     await render(<BookScreen />);
     await settled();
     const header = await render(mockHeader!.headerRight());
@@ -139,39 +136,53 @@ describe('Book screen: coming soon', () => {
     expect(view().view).toBe('list');
   });
 
-  it('while the live venues load, it is not "none live"', async () => {
-    mockLive = { status: 'loading' };
+  it('venues live for the player: them, as before, and never an unsigned one', async () => {
     await render(<BookScreen />);
     const v = await settled();
     expect(v.noneLive).toBe(false);
+    expect(v.venues).toEqual([kamaresVenue]);
+    expect(v.results).toEqual({ status: 'ready', data: [kamares] });
+    for (const u of unsigned) expect(namesIn(v)).not.toContain(u.name);
+    expect(mockRpc).not.toHaveBeenCalledWith('coming_soon_venues');
+  });
+
+  it('the review account or an admin: the server gives the demo venue, so Book shows and books it', async () => {
+    serve({ bookVenues: { data: [demoVenue], error: null }, results: [demo] });
+    await render(<BookScreen />);
+    const v = await settled();
+    expect(v.noneLive).toBe(false);
+    expect(v.venues).toEqual([demoVenue]);
+    expect(v.results).toEqual({ status: 'ready', data: [demo] });
+  });
+
+  it('while the venues load, it is not "nothing to book"', async () => {
+    mockRpc.mockImplementation((name: string) => {
+      if (name === 'book_venues') return new Promise(() => {});
+      if (name === 'booking_search_options') return Promise.resolve({ data: options, error: null });
+      if (name === 'book_search') return Promise.resolve({ data: [kamares], error: null });
+      return Promise.resolve({ data: [], error: null });
+    });
+    await render(<BookScreen />);
+    await waitFor(() => expect(view().results.status).toBe('ready'));
+    expect(view().noneLive).toBe(false);
   });
 
   it.each([
     ['refuses', { data: null, error: { message: 'not_signed_in' } }],
     ['is out of reach', new Error('offline')],
-  ])('the coming-soon read %s: the live venues as today, no coming-soon list', async (_, failure) => {
-    serve({ comingSoon: failure });
+  ])('the venues read %s: Book as before, never "coming soon"', async (_, failure) => {
+    serve({ bookVenues: failure });
     await render(<BookScreen />);
     const v = await settled();
-    expect(v.comingSoon).toEqual([]);
     expect(v.noneLive).toBe(false);
     expect(v.results).toEqual({ status: 'ready', data: [kamares] });
   });
 
-  it('no venue live and the read fails: as today (the empty state), never greyed with nothing under it', async () => {
-    mockLive = { status: 'ready', venues: [] };
-    serve({ comingSoon: new Error('offline'), results: [] });
+  it('pull to refresh reads the venues again', async () => {
     await render(<BookScreen />);
     const v = await settled();
-    expect(v.noneLive).toBe(false);
-    expect(v.comingSoon).toEqual([]);
-  });
-
-  it('pull to refresh reads the coming-soon list again', async () => {
-    await render(<BookScreen />);
-    const v = await settled();
-    const before = mockRpc.mock.calls.filter(([n]) => n === 'coming_soon_venues').length;
+    const before = mockRpc.mock.calls.filter(([n]) => n === 'book_venues').length;
     await act(async () => v.onRefresh());
-    expect(mockRpc.mock.calls.filter(([n]) => n === 'coming_soon_venues').length).toBe(before + 1);
+    expect(mockRpc.mock.calls.filter(([n]) => n === 'book_venues').length).toBe(before + 1);
   });
 });

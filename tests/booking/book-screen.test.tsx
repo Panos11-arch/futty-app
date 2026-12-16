@@ -38,7 +38,8 @@ jest.mock('@/lib/supabase', () => ({
 jest.mock('@/lib/use-owed', () => ({ useDebtBlock: () => ({ message: null }) }));
 jest.mock('@/lib/use-rules', () => ({ useRules: () => undefined }));
 jest.mock('@/lib/use-venues', () => ({
-  useVenues: () => ({ status: 'ready', venues: [{ id: 'v1', name: 'Kamares Sports Centre', city: 'Limassol' }], cities: [] }),
+  // The venues this player can book (book_venues).
+  fetchBookVenues: () => Promise.resolve([{ id: 'v1', name: 'Kamares Sports Centre', city: 'Limassol' }]),
 }));
 const mockHaptic = jest.fn();
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: () => mockHaptic(), success: jest.fn(), error: jest.fn() } }));

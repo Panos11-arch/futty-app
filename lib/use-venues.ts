@@ -21,17 +21,24 @@ export function mapsUrlForVenue(venue: Pick<Venue, 'name' | 'city'>) {
   return `https://www.google.com/maps/search/?api=1&query=${query}`;
 }
 
-/** A venue that isn't live yet: only what Book shows on its greyed card. */
+/** A venue's id, name and city, and nothing else. Book no longer lists
+ *  venues that aren't live (decided by Panos, 16 December); the old greyed
+ *  card (components/booking/book-search/coming-soon-card.tsx) still takes it. */
 export type ComingSoonVenue = { id: string; name: string; city: string | null };
 
-/** Every venue that isn't live yet, by name (coming_soon_venues; decided by
- *  Panos, 1 December): Book lists them greyed as "Coming soon", and nobody
- *  can open or book them. Only id, name and city: the server gives nothing
- *  else. Rejects when the server refuses or can't be reached. */
-export async function fetchComingSoonVenues(): Promise<ComingSoonVenue[]> {
-  const { data, error } = await supabase.rpc('coming_soon_venues');
+/** A venue the player can book: what Book names. */
+export type BookVenue = { id: string; name: string; city: string | null };
+
+/** The venues the player can book, by city then name (book_venues; decided
+ *  by Panos, 16 December): the live venues, and the demo venue only when the
+ *  server opens it to this player (under 'review', the App Review account
+ *  and app admins). Never a venue that isn't live, even one the player owns
+ *  or has a booking at. Empty means Book shows "Venues coming soon". Rejects
+ *  when the server refuses or can't be reached. */
+export async function fetchBookVenues(): Promise<BookVenue[]> {
+  const { data, error } = await supabase.rpc('book_venues');
   if (error) throw new Error(error.message);
-  return ((data ?? []) as ComingSoonVenue[]).map(({ id, name, city }) => ({ id, name, city }));
+  return ((data ?? []) as BookVenue[]).map(({ id, name, city }) => ({ id, name, city }));
 }
 
 type VenuesState =

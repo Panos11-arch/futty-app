@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react-native';
 
-import { fetchComingSoonVenues, useVenues } from './use-venues';
+import { fetchBookVenues, useVenues } from './use-venues';
 
 // A stand-in for supabase.from('venues'): records the filters, then answers.
 const mockEq = jest.fn();
@@ -32,33 +32,34 @@ it('other screens (My bookings) get every venue the caller may see, a switched-o
   expect(mockEq).not.toHaveBeenCalled();
 });
 
-// Venues that aren't live, greyed as "Coming soon" in Book (decided by Panos,
-// 1 December): only their id, name and city, from coming_soon_venues.
-describe('fetchComingSoonVenues', () => {
-  it('reads coming_soon_venues and keeps only id, name and city', async () => {
+// Book names only venues the player can book (decided by Panos, 16
+// December): book_venues, never coming_soon_venues.
+describe('fetchBookVenues', () => {
+  it('reads book_venues and keeps only id, name and city', async () => {
     mockRpc.mockResolvedValue({
       data: [
-        { id: 'v9', name: 'Alpha Park', city: 'Nicosia', owner_profile_id: 'x' },
-        { id: 'v8', name: 'Zeta Arena', city: null },
+        { id: 'v9', name: 'Kamares Sports Centre', city: 'Limassol', owner_profile_id: 'x' },
+        { id: 'd1', name: 'Futty Demo Arena', city: null },
       ],
       error: null,
     });
-    await expect(fetchComingSoonVenues()).resolves.toEqual([
-      { id: 'v9', name: 'Alpha Park', city: 'Nicosia' },
-      { id: 'v8', name: 'Zeta Arena', city: null },
+    await expect(fetchBookVenues()).resolves.toEqual([
+      { id: 'v9', name: 'Kamares Sports Centre', city: 'Limassol' },
+      { id: 'd1', name: 'Futty Demo Arena', city: null },
     ]);
-    expect(mockRpc).toHaveBeenCalledWith('coming_soon_venues');
+    expect(mockRpc).toHaveBeenCalledWith('book_venues');
+    expect(mockRpc).not.toHaveBeenCalledWith('coming_soon_venues');
   });
 
-  it('an empty list when nothing is coming soon', async () => {
+  it('an empty list when there is nothing to book', async () => {
     mockRpc.mockResolvedValue({ data: null, error: null });
-    await expect(fetchComingSoonVenues()).resolves.toEqual([]);
+    await expect(fetchBookVenues()).resolves.toEqual([]);
   });
 
   it('rejects when the server refuses or is out of reach', async () => {
     mockRpc.mockResolvedValue({ data: null, error: { message: 'not_signed_in' } });
-    await expect(fetchComingSoonVenues()).rejects.toThrow();
+    await expect(fetchBookVenues()).rejects.toThrow();
     mockRpc.mockRejectedValue(new Error('offline'));
-    await expect(fetchComingSoonVenues()).rejects.toThrow('offline');
+    await expect(fetchBookVenues()).rejects.toThrow('offline');
   });
 });
