@@ -33,6 +33,8 @@ const mockReload = jest.fn();
 const mockMarkAll = jest.fn();
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// The push ask has its own tests (tests/notifications/push-ask.test.tsx).
+jest.mock('@/components/notifications/push-ask', () => ({ PushAsk: () => null }));
 jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
 jest.mock('@/lib/use-notifications', () => ({
   useNotifications: () => ({ ...mockNotifications, reload: mockReload }),
