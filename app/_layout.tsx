@@ -300,6 +300,14 @@ export function RootNavigator({ onFirstScreen }: { onFirstScreen?: () => void } 
             name="account/privacy-policy"
             options={{ title: t('nav.titles.privacyPolicy'), ...brandedHeaderOptions }}
           />
+          {/* The phone ask (spec 13, phone numbers, section 1) opens as a modal.
+              Set here, never from inside the screen: on iOS a presentation
+              change after opening re-creates the screen, which closed the
+              keyboard and emptied the field (TestFlight 1.0.0 (14)). */}
+          <Stack.Screen
+            name="account/phone"
+            options={{ presentation: 'modal', title: t('accountPhone.title'), ...brandedHeaderOptions }}
+          />
           <Stack.Screen
             name="venue-dashboard"
             options={{ title: t('nav.titles.venueDashboard'), ...brandedHeaderOptions }}

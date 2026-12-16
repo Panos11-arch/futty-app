@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,7 +18,9 @@ import { makeStyles } from '@/lib/theme';
  *  their next booking or join, or when the server says phone_required
  *  (lib/account-phone.ts). Opened over that screen; saving goes back to it.
  *  A booking it interrupted on the venue page goes on from there with the
- *  same choices (lib/booking-resume.ts, retest 14 December). No SMS code. */
+ *  same choices (lib/booking-resume.ts, retest 14 December). No SMS code.
+ *  Its title and modal presentation are set in app/_layout.tsx, never here:
+ *  changing them after it opens re-creates the screen on iOS. */
 export default function PhoneAskScreen() {
   const styles = useStyles();
   const { t } = useTranslation();
@@ -48,7 +50,6 @@ export default function PhoneAskScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <Stack.Screen options={{ title: t('accountPhone.title'), presentation: 'modal' }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text variant="body">{t('accountPhone.ask')}</Text>
         <Text variant="callout" tone="inkMuted">
