@@ -800,6 +800,15 @@ Closes the gap R7b left (a refund or dispute of a credit purchase only raised an
 - **E.** €50.00 bought, €10.00 spent, a dispute opens: **€40.00** frozen (it can't pay a share), the on-hold notice for €40.00. Won after 10 days: €40.00 can be spent again, its expiry **10 days** later, the released notice. Lost with a €20.00 dispute fee: **€40.00** taken back, the venue owes **€40.00 + €20.00**, the player is told €40.00 was removed and the staff get the dispute-lost notice.
 - **F.** Refunded before the purchase's payout: €20.00 refunded, the payout is **€29.00**, nothing owed; fully refunded, the payout is **€0.00** (no transfer) and **€1.00** is owed from the next payout, so the venue ends at −€1.00 as in A.
 
+### Card disputes on every other payment (decided by Panos, 16 December)
+Closes release-checklist section 10. Bought credit keeps its own rule (above): there the venue pays back a lost dispute, because credit money is the venue's from the moment it's bought. For every other card payment Futty takes (a share, a booking paid for everyone, a top-up, a move difference, a tournament entry, an order), as Playtomic does:
+
+1. **Futty bears it.** The disputed amount and Stripe's dispute fee come out of Futty's Stripe balance. The venue keeps its payout: nothing is taken back from it, before or after its transfer.
+2. **Futty answers the dispute** with evidence in the Stripe dashboard: the booking (venue, day, time), the attendance if it was marked, and the Terms and any "This booking is non-refundable" notice the player accepted.
+3. **The player owes it.** When Futty loses the dispute, the disputed amount becomes the player's debt to Futty (see "Debt"): it blocks booking everywhere on Futty and is paid with "Pay what I owe".
+   - **Still to decide when the debt is built:** whether the debt also includes Stripe's dispute fee.
+4. **Until the debt is built** (a prompt after launch), the webhook does nothing new for these disputes: the founders answer each one from the Stripe dashboard and follow up with the player by hand. That prompt also writes a lost dispute and its fee to the money ledger, each with its reason.
+
 ## Gipedo Pano
 
 **Booking v2 (20 November):** for new bookings Gipedo Pano is **"Losers pay"**, a way to pay on a half-pitch booking where each side keeps its own way to pay (see "Losers pay" under "Booking modes"). Its timings (5 days ahead, the 24-hour result window, the no-opponent choice at 24 hours and the free cancel at 6 hours) are the ones below. The rest of this section is how Gipedo Pano works for bookings made before Booking v2.
