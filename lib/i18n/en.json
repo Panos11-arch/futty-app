@@ -6726,6 +6726,10 @@
     "clear": "Clear",
     "comingSoon": "Coming soon",
     "comingSoonLabel": "{name}, coming soon",
+    "venuesSoon": {
+      "title": "Venues coming soon",
+      "line": "We're adding pitches across Cyprus. Check back soon."
+    },
     "where": {
       "title": "Where do you want to play?",
       "placeholder": "Venue or town",

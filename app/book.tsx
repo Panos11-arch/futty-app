@@ -33,7 +33,7 @@ import { armStartMatch } from '@/lib/start-match';
 import { fetchSearchPlaces } from '@/lib/saved-searches';
 import { useDebtBlock } from '@/lib/use-owed';
 import { useRules } from '@/lib/use-rules';
-import { fetchComingSoonVenues, useVenues } from '@/lib/use-venues';
+import { fetchBookVenues } from '@/lib/use-venues';
 import {
   distanceKm,
   distanceLabel,
@@ -61,10 +61,12 @@ function searchKey(q: BookSearchQuery): string {
  *  the location is never sent to the server. "View map" in the header shows
  *  the same results as pins.
  *
- *  Venues that aren't live yet (coming_soon_venues; decided by Panos, 1
- *  December) follow the results as greyed "Coming soon" cards. With no venue
- *  live, the search controls and View map are greyed too. If that list
- *  can't be read, Book shows the live venues as before. */
+ *  Book names only venues the player can book (book_venues; decided by
+ *  Panos, 16 December, replacing the 1 December "Coming soon" list): the
+ *  live venues, and the demo venue only when the server opens it to this
+ *  player. With none, Book shows only "Venues coming soon", with the search
+ *  controls and View map greyed. If that list can't be read, Book works as
+ *  before. */
 export default function BookScreen() {
   // Spec 13's rules for the numbers in this screen's text (P10).
   useRules();
@@ -93,11 +95,11 @@ export default function BookScreen() {
   }, [inviteProfileId, oppositionTeamId]);
   const options = useLoad('options', fetchSearchOptions);
   const places = useLoad('places', fetchSearchPlaces);
-  const live = useVenues({ liveOnly: true });
-  const soon = useLoad('coming-soon', fetchComingSoonVenues);
-  const comingSoon = soon.state.status === 'ready' ? soon.state.data : [];
-  // Greyed only with something to show under it: a failed read is Book as before.
-  const noneLive = live.status === 'ready' && live.venues.length === 0 && comingSoon.length > 0;
+  // The server decides what this player can book: never a guess on the phone.
+  // Kept on screen while pull to refresh asks again, so "coming soon" doesn't flicker.
+  const bookable = useLoad('book-venues', fetchBookVenues, { keepOnReload: true });
+  // Only once the server has said "none": loading or a failed read is Book as before.
+  const noneLive = bookable.state.status === 'ready' && bookable.state.data.length === 0;
   // Only debt blocks booking (spec 13, "Debt"); checked again on return.
   const debt = useDebtBlock();
 
@@ -111,7 +113,7 @@ export default function BookScreen() {
 
   const optionsData = options.state.status === 'ready' ? options.state.data : null;
   const six = optionsData?.six_on_five_available ?? false;
-  const venues = live.status === 'ready' ? live.venues.map((v) => ({ id: v.id, name: v.name, city: v.city })) : [];
+  const venues = bookable.state.status === 'ready' ? bookable.state.data : [];
   const towns = places.state.status === 'ready' ? places.state.data.map((p) => p.city) : [];
 
   // The opening search: the last format used (on the phone), today, all day.
@@ -186,7 +188,7 @@ export default function BookScreen() {
 
   async function refresh() {
     setRefreshing(true);
-    await Promise.all([results.reload(), soon.reload()]);
+    await Promise.all([results.reload(), bookable.reload()]);
     setRefreshing(false);
   }
 
@@ -259,7 +261,6 @@ export default function BookScreen() {
         nearMe={here !== null}
         distances={distances}
         coordinates={coordinates}
-        comingSoon={comingSoon}
         noneLive={noneLive}
         locationProblem={
           locationProblem === 'denied'

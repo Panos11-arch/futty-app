@@ -12,15 +12,15 @@
 // what I owe" and can't pick a time (spec 13, "Debt"); book_slot refuses
 // anyway.
 //
-// Venues that aren't live yet (decided by Panos, 1 December) follow the
-// live ones as greyed "Coming soon" cards that take no taps, unfiltered.
-// With no venue live, the search, date, format and filters show greyed and
-// take no taps, and there is no "No venues found".
+// Book never names a venue that isn't live (decided by Panos, 16 December,
+// replacing the 1 December "Coming soon" list). With no venue the player can
+// book (noneLive, from the server's book_venues), Book shows only "Venues
+// coming soon": no venue cards or names, and the search, date, format and
+// filters greyed and taking no taps.
 import { memo, type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { AmenitiesSheet } from '@/components/booking/book-search/amenities-sheet';
-import { ComingSoonCard } from '@/components/booking/book-search/coming-soon-card';
 import { ChooseDaysSheet } from '@/components/booking/book-search/choose-days-sheet';
 import { FilterSheet } from '@/components/booking/book-search/filter-sheet';
 import { FormatSheet } from '@/components/booking/book-search/format-sheet';
@@ -51,7 +51,6 @@ import { makeStyles, useTheme } from '@/lib/theme';
 import { cityLabel } from '@/lib/find-match';
 import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { useTranslation } from '@/lib/i18n';
-import type { ComingSoonVenue } from '@/lib/use-venues';
 import type { Coordinates } from '@/lib/venue-location';
 
 export type BookSearchViewProps = {
@@ -94,17 +93,11 @@ export type BookSearchViewProps = {
   coordinates?: Record<string, Coordinates>;
   /** S17: why Around me couldn't start, and what to do (one line). */
   locationProblem?: { message: string; action: { label: string; onPress: () => void } } | null;
-  /** Venues that aren't live yet: greyed cards after the live ones, never filtered. */
-  comingSoon?: ComingSoonVenue[];
-  /** No venue is live: the search, date, format and filters are greyed and
-   *  take no taps, and there is no "No venues found". */
+  /** No venue the player can book (book_venues is empty): only "Venues
+   *  coming soon", with the search, date, format and filters greyed and
+   *  taking no taps. */
   noneLive?: boolean;
 };
-
-type ListItem =
-  | { kind: 'live'; result: BookResult }
-  | { kind: 'none' }
-  | { kind: 'soon'; venue: ComingSoonVenue };
 
 type Open = 'where' | 'format' | 'days' | 'time' | 'amenities' | 'filter' | 'missing' | null;
 
@@ -211,7 +204,6 @@ function BookSearchReady({
   distances = {},
   coordinates = {},
   locationProblem = null,
-  comingSoon = [],
   noneLive = false,
 }: Omit<BookSearchViewProps, 'options' | 'query'> & { options: SearchOptions; query: BookSearchQuery }) {
   const styles = useStyles();
@@ -263,17 +255,6 @@ function BookSearchReady({
           })
         : [],
     [results, favourites],
-  );
-  // The live results (none at all when no venue is live), then the
-  // coming-soon cards. "No venues found" shows only when venues are live
-  // but none fits the search.
-  const items: ListItem[] = useMemo(
-    () => [
-      ...(noneLive ? [] : data.map((result) => ({ kind: 'live' as const, result }))),
-      ...(!noneLive && data.length === 0 && comingSoon.length > 0 ? [{ kind: 'none' as const }] : []),
-      ...comingSoon.map((venue) => ({ kind: 'soon' as const, venue })),
-    ],
-    [data, noneLive, comingSoon],
   );
   const cardHandlers = useRef<CardHandlers | null>(null);
   useLayoutEffect(() => {
@@ -393,7 +374,20 @@ function BookSearchReady({
         </ScrollView>
       </View>
 
-      {results.status === 'error' ? (
+      {noneLive ? (
+        <View testID="book-venues-soon" style={styles.pad}>
+          {header}
+          <View style={styles.empty}>
+            <IconSymbol name="sportscourt.fill" size={ICON.regular * 2} color={colors.inkMuted} />
+            <Text variant="headline" style={styles.centred}>
+              {t('bookSearch.venuesSoon.title')}
+            </Text>
+            <Text variant="callout" tone="inkMuted" style={styles.centred}>
+              {t('bookSearch.venuesSoon.line')}
+            </Text>
+          </View>
+        </View>
+      ) : results.status === 'error' ? (
         <View>
           {header}
           <EmptyState
@@ -421,30 +415,22 @@ function BookSearchReady({
       ) : (
         <FlatList
           testID="book-results"
-          data={items}
-          keyExtractor={(item) =>
-            item.kind === 'live' ? item.result.venue_id : item.kind === 'soon' ? `soon:${item.venue.id}` : 'none'
-          }
+          data={data}
+          keyExtractor={(item) => item.venue_id}
           contentContainerStyle={styles.list}
           ListHeaderComponent={header}
           onRefresh={onRefresh}
           refreshing={refreshing}
           ListEmptyComponent={noResults}
-          renderItem={({ item }) =>
-            item.kind === 'soon' ? (
-              <ComingSoonCard venue={item.venue} />
-            ) : item.kind === 'none' ? (
-              noResults
-            ) : (
-              <LiveVenueRow
-                result={item.result}
-                severalDays={severalDays}
-                blocked={blocked}
-                distance={distances[item.result.venue_id]}
-                handlers={cardHandlers}
-              />
-            )
-          }
+          renderItem={({ item }) => (
+            <LiveVenueRow
+              result={item}
+              severalDays={severalDays}
+              blocked={blocked}
+              distance={distances[item.venue_id]}
+              handlers={cardHandlers}
+            />
+          )}
         />
       )}
 
@@ -453,7 +439,6 @@ function BookSearchReady({
         onClose={close}
         towns={towns}
         venues={venues}
-        comingSoon={comingSoon}
         recents={recents}
         onPick={(place) => {
           close();
@@ -581,5 +566,6 @@ const useStyles = makeStyles(({ colors, hairline }) => ({
   list: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
   map: { flex: 1 },
   empty: { alignItems: 'center', gap: space.md, paddingVertical: space.xxl },
+  centred: { textAlign: 'center' },
   greyed: { opacity: DISABLED_OPACITY },
 }));

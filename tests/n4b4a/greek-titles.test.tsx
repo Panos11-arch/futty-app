@@ -70,6 +70,7 @@ jest.mock('@/lib/use-owed', () => ({ useDebtBlock: () => ({ message: null }) }))
 jest.mock('@/lib/use-rules', () => ({ useRules: () => undefined }));
 jest.mock('@/lib/use-venues', () => ({
   useVenues: () => ({ status: 'ready', venues: [{ id: 'v1', name: 'Arena', city: 'Limassol' }], cities: [] }),
+  fetchBookVenues: () => Promise.resolve([{ id: 'v1', name: 'Arena', city: 'Limassol' }]),
   fetchComingSoonVenues: () => Promise.resolve([]),
 }));
 jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());

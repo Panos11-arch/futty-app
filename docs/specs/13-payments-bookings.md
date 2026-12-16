@@ -981,6 +981,15 @@ One demo venue, so Apple's reviewer (and, for now, every player) can go through 
 - **Games there don't count:** no XP, stats, levels, ratings, man of the match, leaderboards or Team of the Week.
 - **Release:** `release_check` passes with a signed live venue or the demo venue, and checks the demo account reaches its payment screen with Pay at venue as the only way to pay. `release_unlive_unsigned` never switches it off.
 
+### Book before venues are signed (decided by Panos, 16 December)
+
+For launch with no signed venues. It **replaces the 1 December "Coming soon" list** (every venue that isn't live shown greyed in Book, from `coming_soon_venues`): Book never shows a venue that isn't live, greyed or otherwise.
+
+- **What Book names:** only the venues the player can book, from `book_venues()`: the live venues, and the demo venue only when it's open to the player (under `'review'`, the App Review account and app admins). It never has a venue that isn't live, even one the player owns or has a booking at, and under `'review'` never the demo venue for anyone else, even a player who booked it before. The server decides; the app doesn't guess from the `venues` table.
+- **Nothing to book:** when `book_venues()` is empty, Book shows only "Venues coming soon" / «Τα γήπεδα έρχονται σύντομα», with "We're adding pitches across Cyprus. Check back soon." / «Προσθέτουμε γήπεδα σε όλη την Κύπρο. Ξαναδές σύντομα.». No venue cards, no venue names; the search, date, format, filters and View map are greyed and take no taps. If the list can't be read, Book works as before.
+- **Once a venue is live for the player:** Book works as before, with no coming-soon cards and no coming-soon rows in the search.
+- `coming_soon_venues()` stays on the server; the app no longer calls it.
+
 ## Venue dashboard (decided 13 November, Dimitris; for Panos to confirm)
 
 The dashboard (P6) records the money a venue takes in person, so revenue by source can be read from the ledger's `venue_cents`.
