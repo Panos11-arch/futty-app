@@ -18,7 +18,7 @@ const FIXED = ['colors', 'type', 'lightPalette', 'darkPalette', 'paletteFor'];
  */
 const ALLOWED = new Map([
   ['components/match/share-card.tsx', 'the exported share image is always Futty Night (darkPalette), at 100%'],
-  ['components/launch/kickoff-splash.tsx', 'the launch animation continues the native launch screen: always Futty Night (darkPalette)'],
+  ['components/launch/kickoff-splash.tsx', 'the launch animation continues the native launch screen: it follows the phone\'s mode, not the in-app appearance, with the logo tokens'],
 ]);
 
 function fixedImports(text: string): string[] {

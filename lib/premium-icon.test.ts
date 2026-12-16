@@ -3,9 +3,18 @@
 // and back to the standard icon on the next launch after Premium ends. The
 // app only follows profiles.is_premium as the server returns it.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { setAlternateAppIcon } from 'expo-alternate-app-icons';
+import { getAppIconName, setAlternateAppIcon } from 'expo-alternate-app-icons';
 
-import { iconChange, LAUNCH_SWITCH_KEY, PREMIUM_ICON, syncPremiumIcon, syncPremiumIconAfterPurchase } from '@/lib/premium-icon';
+import {
+  iconChange,
+  LAUNCH_SWITCH_KEY,
+  launchIconPremium,
+  PREMIUM_ICON,
+  readLaunchIcon,
+  resetLaunchIconForTests,
+  syncPremiumIcon,
+  syncPremiumIconAfterPurchase,
+} from '@/lib/premium-icon';
 
 const mockDevice = { supported: true, current: null as string | null, failSet: false };
 jest.mock('expo-alternate-app-icons', () => ({
@@ -54,6 +63,7 @@ beforeEach(async () => {
   mockDevice.failSet = false;
   mockServer = { user: { id: 'u1' }, isPremium: true, error: null };
   await AsyncStorage.clear();
+  resetLaunchIconForTests();
 });
 
 describe('iconChange (the decision)', () => {
@@ -168,5 +178,48 @@ describe('syncPremiumIcon at launch', () => {
     mockDevice.current = PREMIUM_ICON;
     expect(await syncPremiumIcon('launch', false)).toBe('unsupported');
     expect(set).not.toHaveBeenCalled();
+  });
+});
+
+// The Kick-off launch animation (16 December) plays in the Premium colours
+// when the home-screen icon the player tapped is the Premium one: the only
+// Premium state the phone keeps from one launch to the next.
+describe('the launch icon (read once at cold start)', () => {
+  it('is unknown until it has been read', () => {
+    expect(launchIconPremium()).toBeNull();
+  });
+
+  it('the Premium icon: Premium', async () => {
+    mockDevice.current = PREMIUM_ICON;
+    await readLaunchIcon();
+    expect(launchIconPremium()).toBe(true);
+  });
+
+  it('the standard icon: not Premium', async () => {
+    mockDevice.current = null;
+    await readLaunchIcon();
+    expect(launchIconPremium()).toBe(false);
+  });
+
+  it('a device without alternate icons: stays unknown', async () => {
+    mockDevice.supported = false;
+    mockDevice.current = PREMIUM_ICON;
+    await readLaunchIcon();
+    expect(launchIconPremium()).toBeNull();
+  });
+
+  it('a read that fails: stays unknown, nothing throws', async () => {
+    (getAppIconName as jest.Mock).mockRejectedValueOnce(new Error('native failure'));
+    await expect(readLaunchIcon()).resolves.toBeUndefined();
+    expect(launchIconPremium()).toBeNull();
+  });
+
+  it('reads once per app process: a later icon switch does not change it', async () => {
+    mockDevice.current = PREMIUM_ICON;
+    await readLaunchIcon();
+    mockDevice.current = null;
+    await readLaunchIcon();
+    expect(getAppIconName).toHaveBeenCalledTimes(1);
+    expect(launchIconPremium()).toBe(true);
   });
 });

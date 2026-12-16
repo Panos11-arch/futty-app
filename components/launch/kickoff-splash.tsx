@@ -1,14 +1,14 @@
 // Launch animation "Kick-off" (Panos, 11 December). Plays once over the app
-// on a cold start, after the native launch screen (plain Futty Night): the
-// ball rolls in, the F draws itself around it, F U T T Y rises letter by
+// on a cold start, after the native launch screen (plain white or black, as
+// the phone's light or dark mode): the ball rolls in, the F draws itself around it, F U T T Y rises letter by
 // letter, then the logo fades out and Home shows through.
 //
 // The logo is drawn from assets/images/logo-f.png (464 x 646): the F's
 // outline is the PNG's exact shape, revealed by a round-capped stroke along
 // its centre line so it draws as one stroke, from the bottom of the stem, up,
 // across and into the hook.
-import { useEffect, useRef } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedProps,
@@ -23,6 +23,7 @@ import Svg, { Circle, Defs, Mask, Path, Polygon } from 'react-native-svg';
 import { Text } from '@/components/ui/text';
 import { useReduceMotion } from '@/components/ui/foundation';
 import { darkPalette, fontFamilies, space } from '@/constants/futty-theme';
+import { launchIconPremium } from '@/lib/premium-icon';
 
 /** The timeline, in ms from the moment the splash mounts. */
 export const KICKOFF = {
@@ -41,17 +42,23 @@ export const KICKOFF_LETTERS = ['F', 'U', 'T', 'T', 'Y'] as const;
 export const KICKOFF_END =
   KICKOFF.letters.start + (KICKOFF_LETTERS.length - 1) * KICKOFF.letters.stagger + KICKOFF.letters.duration;
 
+export type KickoffColours = { background: string; logo: string; ballMarks: string; letters: string };
+
 /**
- * Always Futty Night, whatever the app's theme: it continues the native
- * launch screen (app.json), which is the night canvas in light and dark mode alike.
+ * Follows the phone's light or dark mode (Panos, 16 December), not the in-app
+ * appearance setting, so it continues the native launch screen (app.json):
+ * white in light mode, black in dark mode. The F, the ball and F U T T Y are
+ * black or white for Basic (the opposite of the background) and mint for
+ * Premium, in both modes, like the app icons. The logo tokens are the same in
+ * every palette.
  */
-export const KICKOFF_COLOURS = {
-  background: darkPalette.canvas,
-  logo: darkPalette.logoMint,
+export function kickoffColours(scheme: 'light' | 'dark', premium: boolean): KickoffColours {
+  const { logoBlack, logoWhite, logoMint } = darkPalette;
+  const background = scheme === 'dark' ? logoBlack : logoWhite;
+  const logo = premium ? logoMint : scheme === 'dark' ? logoWhite : logoBlack;
   /** The pentagon and patches show the background through the ball. */
-  ballMarks: darkPalette.canvas,
-  letters: darkPalette.ink,
-} as const;
+  return { background, logo, ballMarks: background, letters: logo };
+}
 
 // --- The logo, in assets/images/logo-f.png's pixels ------------------------
 
@@ -102,6 +109,11 @@ export type KickoffSplashProps = {
 export function KickoffSplash({ ready, onDone }: KickoffSplashProps) {
   const reduceMotion = useReduceMotion();
   const { width: screenWidth } = useWindowDimensions();
+  const scheme = useColorScheme();
+  // Decided once, at mount: the colours never change while it plays. Premium
+  // comes from the icon the app was launched from (lib/premium-icon.ts);
+  // while that isn't known yet, the Basic colours.
+  const [colours] = useState(() => kickoffColours(scheme === 'dark' ? 'dark' : 'light', launchIconPremium() === true));
 
   // Where the ball starts: just off the left edge of the screen.
   const ballFrom = -((screenWidth - LOGO_WIDTH) / 2 + BALL_LEFT + BALL_SIZE);
@@ -197,7 +209,7 @@ export function KickoffSplash({ ready, onDone }: KickoffSplashProps) {
   return (
     <Animated.View
       testID="kickoff-splash"
-      style={[StyleSheet.absoluteFill, styles.root, rootStyle]}
+      style={[StyleSheet.absoluteFill, styles.root, { backgroundColor: colours.background }, rootStyle]}
       accessible
       accessibilityRole="image"
       accessibilityLabel="Futty">
@@ -219,24 +231,24 @@ export function KickoffSplash({ ready, onDone }: KickoffSplashProps) {
                 />
               </Mask>
             </Defs>
-            <Path testID="kickoff-f" d={F_OUTLINE} fill={KICKOFF_COLOURS.logo} mask="url(#kickoff-f-draw)" />
+            <Path testID="kickoff-f" d={F_OUTLINE} fill={colours.logo} mask="url(#kickoff-f-draw)" />
           </Svg>
           <Animated.View style={[styles.ball, ballStyle]}>
             <Svg
               width={BALL_SIZE}
               height={BALL_SIZE}
               viewBox={`${BALL.cx - BALL.r} ${BALL.cy - BALL.r} ${BALL.r * 2} ${BALL.r * 2}`}>
-              <Circle testID="kickoff-ball" cx={BALL.cx} cy={BALL.cy} r={BALL.r} fill={KICKOFF_COLOURS.logo} />
-              <Polygon testID="kickoff-pentagon" points={PENTAGON} fill={KICKOFF_COLOURS.ballMarks} />
+              <Circle testID="kickoff-ball" cx={BALL.cx} cy={BALL.cy} r={BALL.r} fill={colours.logo} />
+              <Polygon testID="kickoff-pentagon" points={PENTAGON} fill={colours.ballMarks} />
               {PATCHES.map((points, i) => (
-                <Polygon key={i} testID={`kickoff-patch-${i}`} points={points} fill={KICKOFF_COLOURS.ballMarks} />
+                <Polygon key={i} testID={`kickoff-patch-${i}`} points={points} fill={colours.ballMarks} />
               ))}
             </Svg>
           </Animated.View>
         </View>
         <View style={styles.word}>
           {KICKOFF_LETTERS.map((letter, i) => (
-            <Letter key={i} index={i} letter={letter} progress={letters[i]} />
+            <Letter key={i} index={i} letter={letter} colour={colours.letters} progress={letters[i]} />
           ))}
         </View>
       </View>
@@ -244,14 +256,24 @@ export function KickoffSplash({ ready, onDone }: KickoffSplashProps) {
   );
 }
 
-function Letter({ letter, index, progress }: { letter: string; index: number; progress: SharedValue<number> }) {
+function Letter({
+  letter,
+  index,
+  colour,
+  progress,
+}: {
+  letter: string;
+  index: number;
+  colour: string;
+  progress: SharedValue<number>;
+}) {
   const style = useAnimatedStyle(() => ({
     opacity: progress.value,
     transform: [{ translateY: (1 - progress.value) * space.sm }],
   }));
   return (
     <Animated.View style={style}>
-      <Text testID={`kickoff-letter-${index}`} variant="title" style={styles.letter}>
+      <Text testID={`kickoff-letter-${index}`} variant="title" style={[styles.letter, { color: colour }]}>
         {letter}
       </Text>
     </Animated.View>
@@ -259,10 +281,10 @@ function Letter({ letter, index, progress }: { letter: string; index: number; pr
 }
 
 const styles = StyleSheet.create({
-  root: { backgroundColor: KICKOFF_COLOURS.background, alignItems: 'center', justifyContent: 'center' },
+  root: { alignItems: 'center', justifyContent: 'center' },
   centre: { alignItems: 'center', gap: space.xl },
   logo: { width: LOGO_WIDTH, height: LOGO_HEIGHT },
   ball: { position: 'absolute', left: BALL_LEFT, top: BALL_TOP, width: BALL_SIZE, height: BALL_SIZE },
   word: { flexDirection: 'row', gap: space.md },
-  letter: { color: KICKOFF_COLOURS.letters, fontFamily: fontFamilies.cairo.extraBold },
+  letter: { fontFamily: fontFamilies.cairo.extraBold },
 });

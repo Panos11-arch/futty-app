@@ -93,6 +93,45 @@ export async function syncPremiumIcon(moment: IconMoment, isPremium: boolean): P
   }
 }
 
+// --- The launch icon (Kick-off, 16 December) -------------------------------
+// The launch animation plays in the Premium colours when the icon the player
+// tapped is the Premium one. That icon is the only Premium state the phone
+// keeps from one launch to the next, so it is read once, as the app starts
+// (app/_layout.tsx), and kept for the rest of the process: a switch later in
+// this launch (PremiumIconSync, a purchase) doesn't change it.
+
+let launchIcon: { premium: boolean } | null = null;
+let launchRead: Promise<void> | null = null;
+
+/** Starts reading the home-screen icon, once per app process. Never throws. */
+export function readLaunchIcon(): Promise<void> {
+  if (!launchRead) {
+    launchRead = (async () => {
+      try {
+        const icons = appIcons();
+        if (!icons?.supportsAlternateIcons) return;
+        const current = (await icons.getAppIconName()) ?? null;
+        launchIcon = { premium: current === PREMIUM_ICON };
+      } catch {
+        // Unknown: the launch animation plays the Basic colours.
+      }
+    })();
+  }
+  return launchRead;
+}
+
+/** Whether the app was launched from the Premium icon: null while not known
+ *  (not read yet, no alternate icons on this device, or the read failed). */
+export function launchIconPremium(): boolean | null {
+  return launchIcon ? launchIcon.premium : null;
+}
+
+/** For tests. */
+export function resetLaunchIconForTests(): void {
+  launchIcon = null;
+  launchRead = null;
+}
+
 /** After verify-purchase confirmed a purchase: the server's is_premium decides. */
 export async function syncPremiumIconAfterPurchase(): Promise<PremiumIconResult> {
   try {
