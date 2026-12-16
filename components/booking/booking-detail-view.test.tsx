@@ -503,7 +503,7 @@ describe('BookingDetailView: Gipedo Pano (P8)', () => {
 
   it('no Gipedo panel on an ordinary booking', async () => {
     await render(<BookingDetailView {...props(playerDetail())} />);
-    expect(screen.queryByText('Gipedo Pano')).toBeNull();
+    expect(screen.queryByText('Losers pay')).toBeNull();
   });
 });
 

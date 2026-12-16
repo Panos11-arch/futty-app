@@ -80,7 +80,7 @@ describe('SquadNeedPanel', () => {
     const p = props();
     await render(<SquadNeedPanel {...p} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Find opposition' }));
-    expect(screen.queryByText(/Gipedo Pano/)).toBeNull();
+    expect(screen.queryByText(/Losers pay/)).toBeNull();
     expect(screen.queryByText(/Split/)).toBeNull();
     const post = () => screen.getByRole('button', { name: 'Post request' });
     expect(post().props.accessibilityState.disabled).toBe(true);

@@ -172,7 +172,7 @@ describe('booking errors in Greek', () => {
   });
 
   it('a rule\'s number reads with a Greek plural', () => {
-    expect(describeBookingErrorMessage('gipedo_too_far_ahead')).toBe('Το Γήπεδο πάνω κλείνεται μόνο έως 5 μέρες νωρίτερα.');
+    expect(describeBookingErrorMessage('gipedo_too_far_ahead')).toBe('Το «Πληρώνουν οι χαμένοι» κλείνεται μόνο έως 5 μέρες νωρίτερα.');
     expect(describeBookingErrorMessage('losers_pay_too_soon')).toBe(
       'Κλείσε «Πληρώνουν οι χαμένοι» τουλάχιστον 24 ώρες πριν από την έναρξη.',
     );
@@ -202,9 +202,9 @@ describe('booking errors in Greek', () => {
 
   it('Dimitris\'s wording (10 Dec)', () => {
     expect(describeBookingErrorMessage('slot_in_past')).toBe('Αυτή η ώρα έχει περάσει. Διάλεξε αργότερη ώρα.');
-    expect(describeBookingErrorMessage('gipedo_too_soon')).toMatch(/^Το Γήπεδο πάνω κλείνεται τουλάχιστον \d+ ώρες πριν\. Διάλεξε αργότερη ώρα\.$/);
-    expect(EL['booking.errors.gipedo_too_soon_any']).toBe('Το Γήπεδο πάνω θέλει να κλειστεί νωρίτερα. Διάλεξε αργότερη ώρα.');
-    expect(EL['booking.errors.gipedo_too_far_ahead_any']).toBe('Το Γήπεδο πάνω δεν κλείνεται τόσες μέρες νωρίτερα.');
+    expect(describeBookingErrorMessage('gipedo_too_soon')).toMatch(/^Το «Πληρώνουν οι χαμένοι» κλείνεται τουλάχιστον \d+ ώρες πριν\. Διάλεξε αργότερη ώρα\.$/);
+    expect(EL['booking.errors.gipedo_too_soon_any']).toBe('Το «Πληρώνουν οι χαμένοι» θέλει να κλειστεί νωρίτερα. Διάλεξε αργότερη ώρα.');
+    expect(EL['booking.errors.gipedo_too_far_ahead_any']).toBe('Το «Πληρώνουν οι χαμένοι» δεν κλείνεται τόσες μέρες νωρίτερα.');
     expect(describeBookingErrorMessage('invalid_pitches')).toBe('Δεν υπάρχουν τόσα γήπεδα εδώ.');
     expect(describeBookingErrorMessage('invalid_type')).toBe('Διάλεξε κλειστό ή ανοιχτό γήπεδο.');
     expect(describeBookingErrorMessage('invalid_choice')).toBe('Παίξε τον αγώνα ως κανονική κράτηση ή ακύρωσέ τον δωρεάν.');
@@ -229,7 +229,7 @@ describe('Pay\'s own lines in Greek (booking-checkout)', () => {
   it('its short wording, or the shared one', () => {
     expect(payErrorLine('slot_in_past')).toBe('Αυτή η ώρα έχει περάσει. Διάλεξε αργότερη ώρα.');
     expect(payErrorLine('beyond_booking_window')).toBe('Πολύ μακριά για τον λογαριασμό σου. Διάλεξε πιο κοντινή μέρα.');
-    expect(payErrorLine('gipedo_too_far_ahead')).toBe('Πολύ μακριά για Γήπεδο πάνω. Διάλεξε πιο κοντινή μέρα.');
+    expect(payErrorLine('gipedo_too_far_ahead')).toBe('Πολύ μακριά για «Πληρώνουν οι χαμένοι». Διάλεξε πιο κοντινή μέρα.');
     expect(payErrorLine('invalid_players_per_side')).toBe('Το 6x6 δεν προσφέρεται εδώ. Κλείσε 5x5.');
     expect(payErrorLine('mode_required')).toBe(describeBookingErrorMessage('just_my_spot_removed'));
     expect(payErrorLine('venue_closed')).toBe(describeBookingErrorMessage('venue_closed'));
@@ -431,7 +431,7 @@ describe('English stays word for word', () => {
   it('the same calls in English', () => {
     expect(describeBookingErrorMessage('pitch_not_free', 'Pitch 2')).toBe('Pitch 2 is no longer free. Pick another.');
     expect(describeBookingErrorMessage('pitch_not_free')).toBe('That pitch is no longer free. Pick another.');
-    expect(describeBookingErrorMessage('gipedo_too_far_ahead')).toBe('Gipedo Pano can only be booked up to 5 days ahead.');
+    expect(describeBookingErrorMessage('gipedo_too_far_ahead')).toBe('Losers pay can only be booked up to 5 days ahead.');
     expect(describeBookingErrorMessage('beyond_booking_window')).toBe('Too far ahead: up to 7 days, Premium 14.');
     expect(serverErrorFallback()).toBe('Something went wrong. Try again.');
     expect(alreadyBookedLine('18:00:00')).toBe('You already have an 18:00 booking here. See My bookings.');

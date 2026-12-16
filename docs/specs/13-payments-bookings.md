@@ -813,6 +813,8 @@ Closes release-checklist section 10. Bought credit keeps its own rule (above): t
 
 **Booking v2 (20 November):** for new bookings Gipedo Pano is **"Losers pay"**, a way to pay on a half-pitch booking where each side keeps its own way to pay (see "Losers pay" under "Booking modes"). Its timings (5 days ahead, the 24-hour result window, the no-opponent choice at 24 hours and the free cancel at 6 hours) are the ones below. The rest of this section is how Gipedo Pano works for bookings made before Booking v2.
 
+**Players never see the name "Gipedo Pano" (Panos, 16 December):** everywhere a player can read it (screens, notifications, error lines, the Terms of Use and the website) it is "Losers pay" in English and «Πληρώνουν οι χαμένοι» in Greek. Internal names (`gipedo_*` rules, the `gipedo_pano` mode, functions, columns and files) stay.
+
 In Gipedo Pano, the losing team pays for the pitch. **Agreed.**
 - **Each team's card is held for the full pitch price.** Today the code holds only half, which is a bug to fix.
 - After the match, players confirm the result. **The loser's hold is taken in full; the winner's is released.**

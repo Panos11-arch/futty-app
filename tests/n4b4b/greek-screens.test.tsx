@@ -411,7 +411,7 @@ describe.each(CASES)('Opposition, Losers pay and Gipedo Pano in Greek, %s, %s', 
       slider,
       phoneScale,
     );
-    expectGreek('Γήπεδο πάνω', 'Απόσυρση', 'Δεν υπάρχει ακόμα αντίπαλη ομάδα');
+    expectGreek('Πληρώνουν οι χαμένοι', 'Απόσυρση', 'Δεν υπάρχει ακόμα αντίπαλη ομάδα');
     expect(screen.getByText(`Παίξε κανονικά: ${eur('30,00')}`)).toBeTruthy();
     expect(screen.getByText(`Πλήρωσε ${eur('30,00')} και παίξε`)).toBeTruthy();
     expect(screen.getAllByText('Δωρεάν ακύρωση').length).toBe(2);

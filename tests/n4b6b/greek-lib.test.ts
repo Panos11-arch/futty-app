@@ -99,7 +99,7 @@ describe('lib/venue-money in Greek', () => {
     expect(bookingStatusLabel('cancelled')).toBe('Ακυρωμένη');
     expect(debtReasonLabel('cash_unpaid')).toBe('Δεν πληρώθηκαν τα μετρητά');
     expect(debtReasonLabel('cancellation_fee')).toBe('Χρέωση ακύρωσης');
-    expect(debtReasonLabel('gipedo_hold_expired')).toBe('Έληξε η δέσμευση για Γήπεδο πάνω');
+    expect(debtReasonLabel('gipedo_hold_expired')).toBe('Έληξε η δέσμευση για «Πληρώνουν οι χαμένοι»');
     expect(debtReasonLabel('something_new')).toBe('Απλήρωτο');
     expect(shareStatusLabel('covered')).toBe('το πλήρωσε το άτομο που έκανε την κράτηση');
     expect(shareStatusLabel('cancelled')).toBe('αποχώρησε');

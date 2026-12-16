@@ -64,16 +64,6 @@
     },
     {
       "en": [
-        "Gipedo Pano"
-      ],
-      "el": "Γήπεδο πάνω",
-      "appliesTo": "The Gipedo Pano game and its notifications.",
-      "decidedBy": "Dimitris",
-      "date": "8 December 2026",
-      "note": "Notification titles start «Γήπεδο πάνω: …»."
-    },
-    {
-      "en": [
         "Captain"
       ],
       "el": "Αρχηγός",
@@ -539,7 +529,7 @@
         "Losers pay"
       ],
       "el": "Πληρώνουν οι χαμένοι",
-      "appliesTo": "The Losers pay payment mode: offer cards, buttons and sentences.",
+      "appliesTo": "The Losers pay payment mode (also the old Gipedo Pano game): offer cards, buttons, sentences and notifications.",
       "decidedBy": "Anghelo",
       "date": "9 December 2026",
       "note": "the payment mode’s name; N4b-4 (booking) reuses it. «Accept Losers pay» is «Αποδέξου: Πληρώνουν οι χαμένοι»."
@@ -756,7 +746,7 @@
       "appliesTo": "Stripe payouts to the venue (titles and sentences; «επόμενη εκκαθάριση» for \"next payout\").",
       "decidedBy": "Dimitris",
       "date": "9 December 2026",
-      "note": "Not Gipedo Pano's prize payout, which stays «πληρωμή»."
+      "note": "Not Losers pay's prize payout, which stays «πληρωμή»."
     },
     {
       "en": [
@@ -1009,6 +999,14 @@
     }
   ],
   "banned": [
+    {
+      "form": "Γήπεδο πάνω",
+      "match": "Γήπεδο πάνω",
+      "why": "Players never see the Gipedo Pano name: it is «Πληρώνουν οι χαμένοι».",
+      "exceptions": [],
+      "decidedBy": "Panos",
+      "date": "16 December 2026"
+    },
     {
       "form": "χώρος",
       "match": "χώρος|χώρου|χώρο|χώροι|χώρων|χώρους",

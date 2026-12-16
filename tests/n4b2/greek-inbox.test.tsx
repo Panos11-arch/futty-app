@@ -215,7 +215,7 @@ it('a live switch to English and back regroups the titles (no frozen words)', as
 
 it('an always-sent type is named in Greek on a Greek phone and exactly as before in English', async () => {
   const { notificationLabel } = jest.requireActual<typeof import('@/lib/notifications')>('@/lib/notifications');
-  expect(notificationLabel('gipedo_no_opponent')).toBe('Γήπεδο πάνω: χωρίς αντίπαλο');
+  expect(notificationLabel('gipedo_no_opponent')).toBe('Πληρώνουν οι χαμένοι: χωρίς αντίπαλο');
   await act(() => i18n.changeLanguage('en'));
   expect(notificationLabel('gipedo_no_opponent')).toBe('Gipedo no opponent');
   expect(notificationLabel('no_opponent')).toBe('No opponent');

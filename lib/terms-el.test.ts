@@ -54,7 +54,7 @@ describe('Greek Terms of use', () => {
     expect(terms).toContain('μέσα σε 15 λεπτά από την κράτηση');
     expect(terms).toContain('ολόκληρη η τιμή του γηπέδου 3 ημέρες πριν από την έναρξη');
     expect(terms).toContain('συν 0,45\u00a0€ για κάθε παίκτη της κράτησης');
-    expect(terms).toContain('Το Γήπεδο πάνω κλείνεται το πολύ 5 ημέρες νωρίτερα.');
+    expect(terms).toContain('Το «Πληρώνουν οι χαμένοι» κλείνεται το πολύ 5 ημέρες νωρίτερα.');
     expect(terms).toContain('(10 για 5x5)');
     expect(terms).not.toContain('Gipedo Pano');
     expect(terms).not.toContain('εναντίον');
