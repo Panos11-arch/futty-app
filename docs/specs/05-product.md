@@ -42,7 +42,7 @@ Attendance is worth doing well: it proves who played for stats, and it gives ven
 | :---- | :---- | :---- | :---- |
 | Form guide | Last 5 confirmed matches the player played in, any team or pickup | Last 5 matches as that team | Coloured W, D, L chips. A forfeit shows as "L (forfeit)". Shown on profiles, team cards and opposition posts |
 | Recent matches | List on the player's profile | List on the team's profile | Score, opponent, venue, date; tap opens the match page |
-| Reminders and notifications | Own games: 24 hours and 2 hours before (who's in, who hasn't paid), and after (captains log the score, vote MOTM, rebook) | Followers of a team: "X play Y tonight", "Result: X 5–3 Y", "X want an opponent on Thursday" | Uses the existing push tokens and notifications table. A scheduled job every 15 minutes finds games in each window. Settings per notification type; quiet hours |
+| Reminders and notifications | Own games: 24 hours and 2 hours before (who's in, who hasn't paid), and after (captains log the score, vote MOTM, rebook) | Followers of a team: "X play Y tonight", "Result: X 5–3 Y", "X want an opponent on Thursday" | Uses the existing push tokens and notifications table. A scheduled job every 15 minutes finds games in each window. Settings per notification type; quiet hours. Asking to turn push on: section 19 |
 | Head-to-head | Optional: "you've played against X 4 times" | Record between two named teams: won, drawn, lost, goals, last 3 results | Shown on the opposition post before accepting, on the fixture and on the match page |
 | Match page | Their goals, assists, rating, MOTM | Score, scorers, lineups, MOTM, venue, date | Opens after the score is confirmed; the captain logs the score, goals, assists and who played after the game (S13B) and can correct them for 24 hours. A lone captain (a pickup, or both sides his) can correct the score too; two captains' agreed score is final, and so is a Losers pay game's (decided 25 November) |
 | Man of the match | Vote once, not for yourself | Shown on the team's match list | Only players who played can vote; voting closes 24 hours after the score is confirmed; ties are shared. Decided by the vote only (S13B), and worth +0.3 in the match rating |
@@ -257,3 +257,14 @@ The rules are in spec 13, "Moving bookings, refunds until kickoff and phone numb
 - "Show phone on profile" stays: it is about other players on Community, not venues.
 - Settings > Privacy, the FAQ, the privacy policy and the venues' part of the Terms say so; the lawyer checks the wording.
 - The venue's own phone is required before it goes live, and players see Call on the venue page and their booking screen.
+
+## 19. Asking to turn push on (decided by Panos, 16 December)
+Push used to be registered only from Settings → Notifications, so almost no phone got pushes. Now:
+- **When:** a new in-app notification arrives while the app is open, or the app opens with an unread one, and push is off for this phone. At most once per app session. Never while signing up, over the Kick-off animation, or over another sheet or modal: it waits until that has gone.
+- **The pop-up:** «Να σε ειδοποιούμε στο κινητό;» / "Get notified on your phone?", «Μάθε αμέσως για κρατήσεις, αγώνες και μηνύματα.» / "Hear about bookings, matches and messages straight away.", and three choices:
+  - «Ενεργοποίηση» / "Turn on": the phone's own prompt, then the token is saved. If the phone has already refused (its prompt can't show again), Futty's page in the phone's settings opens instead.
+  - «Ρώτα με αργότερα» / "Ask me later": not again for 3 days; after that, at the next notification.
+  - «Μην ξαναρωτήσεις» / "Don't ask again": never again on this phone. Settings → Notifications still works.
+- **Per phone:** the answer is kept on the phone, as push is per phone.
+- **Quietly:** when the phone already allows push but this player's token isn't saved (a fresh sign-in), it is registered with no pop-up. Not for a player who turned push off in Settings → Notifications on this phone.
+- Code: `lib/push-ask.ts`, `components/notifications/push-ask.tsx`.

@@ -35,6 +35,13 @@ export const preferences = {
   setBiometricLockEnabled: (enabled: boolean) =>
     write(BIOMETRIC_LOCK, enabled ? 'true' : null),
   isPushNotificationsEnabled: () => read(PUSH_NOTIFICATIONS) === 'true',
+  // Off is kept as 'false', not removed: the player turned push off in
+  // Settings, so the push ask never turns it back on quietly (lib/push-ask).
   setPushNotificationsEnabled: (enabled: boolean) =>
-    write(PUSH_NOTIFICATIONS, enabled ? 'true' : null),
+    write(PUSH_NOTIFICATIONS, enabled ? 'true' : 'false'),
+  isPushTurnedOff: () => read(PUSH_NOTIFICATIONS) === 'false',
+  /** The player chose "Turn on" in the push ask: Settings' off no longer holds. */
+  forgetPushTurnedOff: () => {
+    if (read(PUSH_NOTIFICATIONS) === 'false') write(PUSH_NOTIFICATIONS, null);
+  },
 };

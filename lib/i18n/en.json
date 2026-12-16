@@ -74,6 +74,13 @@
     "colourBlind": "Colour-blind friendly",
     "haptics": "Haptics"
   },
+  "pushAsk": {
+    "title": "Get notified on your phone?",
+    "line": "Hear about bookings, matches and messages straight away.",
+    "turnOn": "Turn on",
+    "later": "Ask me later",
+    "never": "Don't ask again"
+  },
   "notificationSettings": {
     "title": "Notifications",
     "pushNeedsPhoneOs": "Push needs iOS or Android.",

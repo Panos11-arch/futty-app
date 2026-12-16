@@ -12,6 +12,8 @@ jest.mock('@/lib/notifications', () => ({
   markNotificationRead: jest.fn(() => Promise.resolve({ error: null })),
 }));
 const mockNextGameSync = jest.fn((_props: { profileId: string | null }) => null);
+// The push ask has its own tests (tests/notifications/push-ask.test.tsx).
+jest.mock('@/components/notifications/push-ask', () => ({ PushAsk: () => null }));
 jest.mock('@/lib/next-game-sync', () => ({ NextGameSync: (props: { profileId: string | null }) => mockNextGameSync(props) }));
 let mockUser: { id: string } | null = { id: 'me' };
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: mockUser }) }));

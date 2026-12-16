@@ -12,6 +12,7 @@ import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
+import { PushAsk } from '@/components/notifications/push-ask';
 import { useAuth } from '@/lib/auth';
 import { leaderboardHref } from '@/lib/games-leaderboard';
 import { NextGameSync } from '@/lib/next-game-sync';
@@ -194,8 +195,9 @@ function openTappedPush(response: Notifications.NotificationResponse | null) {
   Notifications.clearLastNotificationResponse();
 }
 
-/** Listens for push taps while mounted, and (S20B) keeps the lock screen's
- *  next game in step; draws nothing. */
+/** Listens for push taps while mounted, (S20B) keeps the lock screen's
+ *  next game in step and (Panos, 16 December) asks to turn push on when a
+ *  notification arrives and push is off (components/notifications/push-ask). */
 export function PushTapHandler() {
   const { user } = useAuth();
   useEffect(() => {
@@ -206,5 +208,10 @@ export function PushTapHandler() {
     return () => subscription.remove();
   }, []);
 
-  return <NextGameSync profileId={user?.id ?? null} />;
+  return (
+    <>
+      <NextGameSync profileId={user?.id ?? null} />
+      <PushAsk />
+    </>
+  );
 }
