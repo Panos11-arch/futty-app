@@ -10,13 +10,17 @@
       "url": "https://u.expo.dev/185f673b-393d-45ca-a7b5-bda0da4a0c8f"
     },
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/icon-light.png",
     "scheme": "futtyapp",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.panosalepis.futtyapp",
+      "icon": {
+        "light": "./assets/images/icon-light.png",
+        "dark": "./assets/images/icon-dark.png"
+      },
       "deploymentTarget": "15.0",
       "usesAppleSignIn": true,
       "infoPlist": {
@@ -86,10 +90,10 @@
           "image": "./assets/images/splash-blank.png",
           "imageWidth": 240,
           "resizeMode": "contain",
-          "backgroundColor": "#0C0F17",
+          "backgroundColor": "#FFFFFF",
           "dark": {
             "image": "./assets/images/splash-blank.png",
-            "backgroundColor": "#0C0F17"
+            "backgroundColor": "#000000"
           }
         }
       ],
@@ -149,7 +153,11 @@
         [
           {
             "name": "Premium",
-            "ios": "./assets/images/icon-premium.png",
+            "ios": {
+              "light": "./assets/images/icon-premium-light.png",
+              "dark": "./assets/images/icon-premium-dark.png",
+              "tinted": "./assets/images/icon-premium-dark.png"
+            },
             "android": {
               "foregroundImage": "./assets/images/android-icon-premium-foreground.png",
               "backgroundColor": "#000000"
