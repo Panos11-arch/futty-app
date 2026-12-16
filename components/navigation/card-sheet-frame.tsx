@@ -22,6 +22,7 @@ import { shouldCloseOnSwipe } from '@/components/ui/sheet';
 import { radius, space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
+import { useScreenCover } from '@/lib/screen-covers';
 
 /** The spring the sheet opens with. */
 const SPRING = { damping: 22, stiffness: 220, mass: 1 } as const;
@@ -57,6 +58,8 @@ export function CardSheetFrame({
   const offscreen = Dimensions.get('window').height;
   const translateY = useRef(new Animated.Value(offscreen)).current;
   const [mounted, setMounted] = useState(visible);
+  // Counts as a cover until its Modal is gone (lib/screen-covers).
+  useScreenCover(mounted);
   const [scrollable, setScrollable] = useState(false);
   const box = useRef({ view: 0, content: 0 });
 

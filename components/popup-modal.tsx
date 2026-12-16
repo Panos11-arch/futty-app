@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/text';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
+import { useScreenCover } from '@/lib/screen-covers';
 
 /**
  * The one popup/modal shell for the whole app (items 1 & 2) — every full-
@@ -70,6 +71,7 @@ export function PopupModal({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const plain = !backgroundImage;
+  useScreenCover(visible);
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>

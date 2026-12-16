@@ -9,6 +9,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
 import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
+import { useScreenCover } from '@/lib/screen-covers';
 import { makeStyles } from '@/lib/theme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -63,6 +64,7 @@ export function WizardModal({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
+  useScreenCover(visible);
 
   const slideAnim = useRef(new Animated.Value(0)).current;
   const prevIndexRef = useRef(stepIndex);
